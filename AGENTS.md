@@ -246,6 +246,9 @@ Done and tested locally:
   agentic site (tested with the Riverbend sites and with a real external site from
   Cognizant's public list). `check_site.mjs` on `/app`: **PASS**.
 
+Vercel projects (team "carerouteproject"): careroute, riverbend-clinic, riverbend-rides,
+riverbend-pharmacy, connected to this repository: every push to `main` deploys all four.
+
 Not yet tested: a full errand with a real model (needs an AI key in the panel's settings).
 
 To do, in order:
