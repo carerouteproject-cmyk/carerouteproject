@@ -60,7 +60,7 @@
         "website_get_care_plan",
         "website_update_care_profile",
         "website_save_plan_step",
-        "website_remove_plan_step",
+        "website_unlist_plan_step",
         "health_care",
         "transport",
         "pharmacy",
@@ -80,8 +80,8 @@
       "toolbox": "website_save_plan_step"
     },
     {
-      "name": "website_remove_plan_step",
-      "toolbox": "website_remove_plan_step"
+      "name": "website_unlist_plan_step",
+      "toolbox": "website_unlist_plan_step"
     }
   ]
 }

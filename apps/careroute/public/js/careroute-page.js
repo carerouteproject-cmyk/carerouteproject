@@ -290,14 +290,15 @@ export const App = {
   loading: null,
 
   /**
-   * Create the page object once and wait for the demo services to be described.
+   * Create the page object once, with the demo services connected.
    *
    * @returns {Promise<CarePage>}
    */
   ready() {
     if (!this.loading) {
       this.page = new CarePage(new URL("../", import.meta.url).href);
-      this.loading = this.page.connections.loadDemos().then(() => this.page);
+      this.page.connections.loadDemos();
+      this.loading = Promise.resolve(this.page);
     }
     return this.loading;
   },

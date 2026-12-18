@@ -122,7 +122,7 @@ How to work:
                 "website_get_care_plan",
                 "website_update_care_profile",
                 "website_save_plan_step",
-                "website_remove_plan_step",
+                "website_unlist_plan_step",
                 "health_care",
                 "transport",
                 "pharmacy",

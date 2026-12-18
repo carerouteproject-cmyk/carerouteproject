@@ -24,20 +24,50 @@ export const ROLES = [
 /** Every slot name, for action schemas. */
 export const ROLE_SLOTS = ROLES.map((role) => role.slot);
 
-/** Which Riverbend site fills each role in the demo. */
-const DEMO_SITE_BY_ROLE = { health_care: "clinic", transport: "transport", pharmacy: "pharmacy" };
+/**
+ * The Riverbend demo sites by role, described here rather than read from their
+ * agent-manifest.json: CareRoute must not contact a partner before the visitor agrees
+ * (spec §3.2), and loading the panel is not agreement. The runtime's consent card still
+ * asks before the first real call.
+ */
+const DEMO_SITES = {
+  health_care: {
+    app: "clinic",
+    label: "Riverbend Health Clinic",
+    description: "Doctors, step-free rooms and appointment booking.",
+  },
+  transport: {
+    app: "transport",
+    label: "Riverbend Rides",
+    description: "Rides across Riverbend, including wheelchair-accessible vans, with arrive-by planning.",
+  },
+  pharmacy: {
+    app: "pharmacy",
+    label: "Riverbend Pharmacy",
+    description: "Medicines and health products, for pickup or home delivery.",
+  },
+};
 
 /**
- * The demo network URLs for this build (local or production, from the generated
+ * The demo connections for this build (local or production URLs, from the generated
  * site-urls.js). A role without a demo site starts unconnected.
  *
- * @returns {Record<string, string>} Network URL by slot.
+ * @returns {Record<string, import("./connections.js").Connection>} Connection by slot.
  */
 export function demoServices() {
   const services = {};
-  for (const [slot, app] of Object.entries(DEMO_SITE_BY_ROLE)) {
-    if (SITE_URLS[app]) {
-      services[slot] = SITE_URLS[app].network;
+  for (const [slot, site] of Object.entries(DEMO_SITES)) {
+    const urls = SITE_URLS[site.app];
+    if (urls) {
+      services[slot] = {
+        networkUrl: urls.network,
+        siteUrl: `${urls.origin}/`,
+        label: site.label,
+        description: site.description,
+        sampleQueries: [],
+        sharesActions: true,
+        demo: true,
+      };
     }
   }
   return services;

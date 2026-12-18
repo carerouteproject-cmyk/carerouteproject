@@ -177,22 +177,11 @@ export class Connections {
   }
 
   /**
-   * Describe the demo sites for the roles the visitor has not changed. A demo site that
-   * is down is simply left unconnected.
+   * Use the demo sites for the roles the visitor has not changed. Reads nothing from
+   * those sites: they are contacted only after the visitor agrees on a consent card.
    */
-  async loadDemos() {
-    const defaults = demoServices();
-    await Promise.all(
-      Object.entries(defaults).map(async ([slot, url]) => {
-        if (Object.hasOwn(this.saved, slot)) {
-          return;
-        }
-        const result = await inspectSite(url);
-        if (result.ok) {
-          this.demos[slot] = { ...result.connection, demo: true };
-        }
-      }),
-    );
+  loadDemos() {
+    this.demos = demoServices();
     this.syncRuntime();
     this.onChange();
   }

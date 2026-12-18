@@ -117,7 +117,7 @@ class SiteActions {
   /** Remove a step from the plan. */
   static removeStepAction() {
     return {
-      name: "remove_plan_step",
+      name: "unlist_plan_step",
       description:
         "Remove one step from CareRoute's plan when the visitor asks. It does not cancel anything at the service. Returns ok, or ok false when the stepId is unknown.",
       effect: "write",
