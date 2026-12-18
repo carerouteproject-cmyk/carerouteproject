@@ -93,6 +93,7 @@ apps/<site>/
     js/partners.js            Origins allowed to call this site's writes.
     bridge/bridge-actions.js  Actions shared with OTHER sites (reads for "*", writes for listed origins).
     bridge/*-window.js        The window a partner's booking opens on this site.
+    js/site-urls.js           GENERATED: every site's URL for this environment.
     runtime/ kit/ a11y/       COPIED by npm run agents:sync. Git-ignored. Never edit here.
   src/
     app/page.tsx              Server component: loads data, renders the client app.
@@ -170,6 +171,12 @@ buttons (`.btn-*`), large rounded cards (`.card`, `.tile`). Inspired by nexfyapp
 https://threadly-hazel-six.vercel.app/. Accessibility: 18px base text, AA contrast, visible
 focus, `data-text="large"` and `data-contrast="high"` on `<html>`. The partner sites will be
 restyled with the same system, each keeping its own brand color.
+
+**Site URLs.** Every site's local and production URL lives in `scripts/agent-sites.mjs`.
+`scripts/sync-runtime.mjs` (run before every `dev` and `build`) writes them into each app's
+`public/js/site-urls.js` (generated, git-ignored): local URLs on your machine, production
+URLs on Vercel (`VERCEL=1`). `js/partners.js` and CareRoute's `js/directory.js` import
+it. Never hard-code another site's URL.
 
 **Time zone**: every service runs on `America/New_York`. Every state returned to the model
 includes today's date, and dates/times come in two forms: ISO for actions and a readable
@@ -249,8 +256,8 @@ To do, in order:
    contrast toggles, reading dialogs and consent cards aloud (events
    `careroute:dialog-opened`, `careroute:consent-shown`), written chat always available.
 3. **Restyle the partner sites** with CareRoute's design system (each keeps its brand color).
-4. Production: Supabase project, one Vercel project per app, production origins in every
-   `js/partners.js`, production demo URLs in `apps/careroute/public/js/directory.js`.
+4. **Deploy**: see [DEPLOY.md](DEPLOY.md) (Supabase project, four Vercel projects,
+   production URLs in `scripts/agent-sites.mjs`).
 5. README for judges, demo video, Devpost write-up.
 
 ## 8. Known gotchas

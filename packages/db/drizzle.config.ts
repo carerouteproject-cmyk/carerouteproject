@@ -7,6 +7,14 @@
  */
 import { defineConfig } from "drizzle-kit";
 
+// Read the repository's .env when present (Node's built-in loader; no dotenv needed).
+// Variables already set in the shell win.
+try {
+  process.loadEnvFile("../../.env");
+} catch {
+  // No .env file: the variables must come from the shell.
+}
+
 const migrationUrl = process.env.DATABASE_MIGRATION_URL ?? process.env.DATABASE_URL;
 if (!migrationUrl) {
   throw new Error("Set DATABASE_MIGRATION_URL (or DATABASE_URL) to run migrations. See .env.example.");

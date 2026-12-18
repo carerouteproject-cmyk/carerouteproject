@@ -9,6 +9,12 @@ import { seedClinic } from "./clinic";
 import { seedPharmacy } from "./pharmacy";
 import { seedTransport } from "./transport";
 
+// Read the repository's .env when present; variables already set in the shell win.
+try {
+  process.loadEnvFile("../../.env");
+} catch {
+  // No .env file: DATABASE_URL must come from the shell.
+}
 async function main(): Promise<void> {
   const db = getDb();
   await seedClinic(db);

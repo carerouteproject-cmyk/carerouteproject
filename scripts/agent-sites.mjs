@@ -12,14 +12,27 @@ export const SKILL_DIR = path.join(ROOT, "vendor", "agentic-web", "skills", "age
 
 /**
  * Every site: its app folder name, its network name (the .hocon base name, also used in
- * the network URL), and the local dev port.
+ * the network URL), its local dev URL and its production URL on Vercel.
+ *
+ * The URLs reach the browser code through public/js/site-urls.js, which
+ * scripts/sync-runtime.mjs writes before every dev run and build. Sites use them for
+ * the partner origins allowed to book (js/partners.js) and CareRoute's demo services.
+ * A production URL left null makes that link unavailable in production.
  */
 export const SITES = [
-  { app: "careroute", network: "careroute_coordinator", port: 3000 },
-  { app: "clinic", network: "riverbend_clinic", port: 3001 },
-  { app: "transport", network: "riverbend_rides", port: 3002 },
-  { app: "pharmacy", network: "riverbend_pharmacy", port: 3003 },
+  { app: "careroute", network: "careroute_coordinator", port: 3000, localUrl: "http://careroute.localhost:3000", productionUrl: null },
+  { app: "clinic", network: "riverbend_clinic", port: 3001, localUrl: "http://clinic.localhost:3001", productionUrl: null },
+  { app: "transport", network: "riverbend_rides", port: 3002, localUrl: "http://rides.localhost:3002", productionUrl: null },
+  { app: "pharmacy", network: "riverbend_pharmacy", port: 3003, localUrl: "http://pharmacy.localhost:3003", productionUrl: null },
 ];
+
+/**
+ * Whether this run builds for production: on Vercel, or when asked explicitly.
+ * Vercel sets VERCEL=1 on every build.
+ */
+export function isProductionBuild() {
+  return process.env.VERCEL === "1" || process.env.CAREROUTE_URLS === "production";
+}
 
 /**
  * Find a site by app name, or every site when the name is missing.

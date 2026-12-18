@@ -18,6 +18,7 @@ next-env.d.ts
 apps/*/public/runtime/
 apps/*/public/kit/
 apps/*/public/a11y/
+apps/*/public/js/site-urls.js
 
 # Local tooling
 .vercel/

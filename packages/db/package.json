@@ -9,7 +9,8 @@
     "./schema": "./src/schema/index.ts",
     "./schema/clinic": "./src/schema/clinic.ts",
     "./schema/transport": "./src/schema/transport.ts",
-    "./schema/pharmacy": "./src/schema/pharmacy.ts"
+    "./schema/pharmacy": "./src/schema/pharmacy.ts",
+    "./seed/clinic": "./src/seed/clinic.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",

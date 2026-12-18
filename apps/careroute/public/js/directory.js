@@ -4,6 +4,8 @@
 // visitor can bind any role to any Open Agentic Web site; these defaults only make the
 // demo work out of the box with the fictional Riverbend sites.
 
+import { SITE_URLS } from "./site-urls.js";
+
 /**
  * @typedef {object} Role
  * @property {string} slot - The link slot name, which is also the model's tool name.
@@ -22,27 +24,21 @@ export const ROLES = [
 /** Every slot name, for action schemas. */
 export const ROLE_SLOTS = ROLES.map((role) => role.slot);
 
-/**
- * The Riverbend demo sites, by environment. A role missing here starts unconnected.
- * Fill in the production URLs once the sites are deployed (see AGENTS.md, "Status").
- */
-const DEMO_SERVICES = {
-  local: {
-    health_care: "http://clinic.localhost:3001/riverbend_clinic",
-    transport: "http://rides.localhost:3002/riverbend_rides",
-    pharmacy: "http://pharmacy.localhost:3003/riverbend_pharmacy",
-  },
-  production: {},
-};
+/** Which Riverbend site fills each role in the demo. */
+const DEMO_SITE_BY_ROLE = { health_care: "clinic", transport: "transport", pharmacy: "pharmacy" };
 
 /**
- * The demo network URLs for the environment this page runs in.
+ * The demo network URLs for this build (local or production, from the generated
+ * site-urls.js). A role without a demo site starts unconnected.
  *
- * @param {Location} [where] - The page location (defaults to the current one).
  * @returns {Record<string, string>} Network URL by slot.
  */
-export function demoServices(where = location) {
-  const host = where.hostname;
-  const local = host === "localhost" || host === "127.0.0.1" || host.endsWith(".localhost");
-  return local ? DEMO_SERVICES.local : DEMO_SERVICES.production;
+export function demoServices() {
+  const services = {};
+  for (const [slot, app] of Object.entries(DEMO_SITE_BY_ROLE)) {
+    if (SITE_URLS[app]) {
+      services[slot] = SITE_URLS[app].network;
+    }
+  }
+  return services;
 }
