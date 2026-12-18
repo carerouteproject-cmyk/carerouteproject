@@ -258,7 +258,7 @@ Live on Vercel (team "carerouteproject"); every push to `main` deploys all four:
 - Clinic: https://riverbend-clinic.vercel.app
 - Rides: https://riverbend-rides.vercel.app
 - Pharmacy: https://riverbend-pharmacy.vercel.app
-The partner sites need `DATABASE_URL` (Supabase) set in Vercel before their data loads.
+Supabase is live: the partner sites read `DATABASE_URL` from Vercel (set with `node scripts/push-vercel-env.mjs`). All four sites PASS Cognizant's check (CareRoute at `/app`).
 
 Not yet tested: a full errand with a real model (needs an AI key in the panel's settings).
 
