@@ -49,6 +49,19 @@ For each row of the table above:
      appointment slots for new days.
 4. Deploy.
 
+### Setting the secrets from the command line
+
+Instead of typing them in the dashboard, once `.env` is filled in and you are logged in
+to the Vercel CLI (`npx vercel login`), run from the repository root:
+
+```bash
+node scripts/push-vercel-env.mjs
+```
+
+It sets `DATABASE_URL` on the three partner projects and a random `CRON_SECRET` on the
+clinic, through stdin, without printing them. Supabase's pooler host depends on the
+project (`aws-0`, `aws-1` or `aws-2`): copy it from **Connect**, don't guess it.
+
 ## 3. Link the sites to each other
 
 Each site needs the others' production URLs: the partner sites accept bookings only from
