@@ -18,6 +18,7 @@ export const ROLES = [
   { slot: "health_care", title: "Health care", hint: "A clinic, doctor's office or hospital" },
   { slot: "transport", title: "Transport", hint: "Rides, accessible vans or community transport" },
   { slot: "pharmacy", title: "Pharmacy", hint: "Medicines and health products, pickup or delivery" },
+  { slot: "medication_safety", title: "Medication safety", hint: "Checks medicines for interactions and recalls" },
   { slot: "other_service", title: "Other service", hint: "Any other agentic website you use" },
 ];
 
@@ -49,6 +50,20 @@ const DEMO_SITES = {
 };
 
 /**
+ * Real sites by other teams, connected by default. RxGuard Commons checks medicine names
+ * against interaction tables and live U.S. FDA data; it shares read-only actions with
+ * any site.
+ */
+const EXTERNAL_SITES = {
+  medication_safety: {
+    networkUrl: "https://ihnpop.github.io/rxguard-commons/rxguard_commons.network.json",
+    siteUrl: "https://ihnpop.github.io/rxguard-commons/",
+    label: "RxGuard Commons",
+    description: "Checks medicines for interactions, FDA recalls and boxed warnings. Built by another Open Agentic Web team.",
+  },
+};
+
+/**
  * The demo connections for this build (local or production URLs, from the generated
  * site-urls.js). A role without a demo site starts unconnected.
  *
@@ -69,6 +84,9 @@ export function demoServices() {
         demo: true,
       };
     }
+  }
+  for (const [slot, site] of Object.entries(EXTERNAL_SITES)) {
+    services[slot] = { ...site, sampleQueries: [], sharesActions: true, demo: true };
   }
   return services;
 }
