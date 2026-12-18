@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CareRoute redesign mockup</title>
+<meta name="claude:search" content="Interactive website mockup for CareRoute, an assistant that books a doctor, a ride and medicine from one conversation. An accessible van drives across an animated 3D city of detailed buildings while booking cards appear, with a sample chat and animated product steps below. Clean white, graphite and deep green landing page design prototype.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light;--ink:#0e1513;--soft:#55605b;--faint:#89918d;--green:#0f4c3f;--mint:#bfe8d4;--pale:#f4f6f4;--line:#e2e7e3;--white:#fff;font-size:17px}
+:root[data-text=large]{font-size:21px}
+:root[data-contrast=high]{--ink:#000;--soft:#000;--faint:#3a3a3a;--green:#003c2f;--line:#000}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:90px}
+body{margin:0;background:var(--white);color:var(--ink);font:400 1rem/1.5 Figtree,"Segoe UI",Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ol,ul{margin:0;padding:0}ol,ul{list-style:none}
+h1,h2,h3{font-weight:500;letter-spacing:-.035em;line-height:1.04;text-wrap:balance}
+h1{font-size:clamp(2.8rem,5.6vw,4.7rem)}
+h2{font-size:clamp(2.1rem,4.2vw,3.5rem)}
+h3{font-size:1.4rem;letter-spacing:-.02em;line-height:1.2}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--green);outline-offset:3px}
+.wrap{width:min(1180px,100% - 40px);margin-inline:auto}
+.muted{color:var(--soft)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.55em;min-height:50px;padding:.5em 1.4em;border:1px solid var(--line);border-radius:99px;background:var(--white);font-weight:500;text-decoration:none;color:var(--ink);transition:transform .25s,box-shadow .25s,background .25s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 24px #0e151318}
+.btn svg{width:18px;height:18px;transition:transform .25s}.btn:hover svg{transform:translateY(2px)}
+.dark{background:var(--ink);border-color:var(--ink);color:#fff}.dark:hover{background:var(--green)}
+svg.i{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+nav{position:sticky;top:0;z-index:9;background:#ffffffe8;backdrop-filter:blur(14px)}
+nav .wrap{display:flex;align-items:center;justify-content:space-between;gap:20px;height:76px}
+.logo{display:flex;align-items:center;gap:.45em;font-size:1.3rem;font-weight:600;letter-spacing:-.03em;color:var(--ink);text-decoration:none}
+.logo svg{width:32px;height:32px}
+nav ul{display:flex;gap:30px}nav li a{color:var(--soft);text-decoration:none;padding:12px 0}nav li a:hover{color:var(--ink)}
+nav .btn{min-height:44px;padding:.3em 1.2em}
+
+/* Hero */
+.hero{text-align:center;padding-top:clamp(20px,2.4vw,34px);overflow:hidden}
+.hero h1 span{display:inline-block}
+.hero .g{color:var(--faint)}
+.hl{position:relative;padding:0 .2em;isolation:isolate}
+.hl::before{content:"";position:absolute;inset:.04em 0 -.06em;background:var(--mint);border-radius:.14em;transform:rotate(-1.6deg);transform-origin:left;z-index:-1}
+.hero .sub{font-size:1.22rem;margin:20px auto 22px;max-width:34em;color:var(--soft)}
+.cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;position:relative;z-index:2}
+.city{position:relative;height:500px;margin-top:-4px;text-align:left}
+.city canvas{position:absolute;inset:0;width:100%;height:100%;-webkit-mask:linear-gradient(#000 80%,transparent 99%);mask:linear-gradient(#000 80%,transparent 99%)}
+.pin{position:absolute;left:0;top:0;display:flex;align-items:center;gap:12px;padding:10px 16px 10px 10px;background:var(--white);border-radius:16px;box-shadow:0 1px 2px #0e15131f,0 16px 40px #0e151326;white-space:nowrap;line-height:1.25;opacity:0;transition:opacity .45s;will-change:transform}
+.pin.on{opacity:1}
+.pin b{font-weight:600;display:block}.pin small{font-size:.83rem;color:var(--soft)}
+.ico{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:var(--mint);color:var(--green)}.ico svg{width:22px;height:22px}
+.sim{position:absolute;right:20px;bottom:24px;background:#ffffffe6;border-radius:99px;padding-left:18px;display:flex;align-items:center;gap:14px;font-size:.83rem;color:var(--soft)}
+.sim button{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:99px;background:var(--white)}
+
+/* Section label, as a ruled line */
+.label{display:flex;align-items:center;gap:12px;margin-bottom:34px;font-weight:500}
+.label::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--green)}
+.label::after{content:"";flex:1;height:1px;background:var(--line)}
+section{padding:clamp(60px,8vw,112px) 0}
+
+/* Assistant */
+#assistant{padding-top:24px}
+.board{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);border:1px solid var(--line);border-radius:28px;background:var(--white);box-shadow:0 40px 90px -30px #0f4c3f40;overflow:hidden}
+.chat{display:flex;flex-direction:column;min-height:500px}
+.log{flex:1;padding:30px;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:84%;padding:.75em 1.1em;border-radius:20px;background:var(--pale);align-self:flex-start;animation:up .5s both}
+.me{align-self:flex-end;background:var(--ink);color:#fff}
+.ask{border:1px solid var(--line);background:var(--white);padding:18px 20px;display:grid;gap:14px;box-shadow:0 10px 30px #0e151312}
+.ask b{font-weight:600}.ask div{display:flex;flex-wrap:wrap;gap:8px}
+form{display:flex;align-items:center;gap:8px;margin:0 20px 20px;padding:7px;border:1px solid var(--line);border-radius:99px;transition:border-color .2s,box-shadow .2s}
+form:focus-within{border-color:var(--green);box-shadow:0 0 0 4px var(--mint)}
+form input{flex:1;height:46px;border:0;background:none;outline:0;font-size:max(16px,1rem)}form input::placeholder{color:var(--soft);opacity:1}
+.rnd{width:46px;height:46px;min-height:0;padding:0;flex:none}.rnd svg{width:21px;height:21px}
+.side{background:var(--pale);padding:24px}
+.tabs{position:relative;display:grid;grid-template-columns:repeat(3,1fr);background:var(--white);border:1px solid var(--line);border-radius:99px;padding:4px;margin-bottom:26px}
+.tabs::before{content:"";position:absolute;inset:4px auto 4px 4px;width:calc((100% - 8px)/3);border-radius:99px;background:var(--mint);transform:translateX(calc(var(--t,0)*100%));transition:transform .4s cubic-bezier(.3,1.2,.4,1)}
+.tabs button{position:relative;min-height:44px;border:0;background:none;font-weight:500;padding:0 4px;border-radius:99px}
+.trip li{position:relative;display:grid;grid-template-columns:42px minmax(0,1fr);gap:14px;padding-bottom:24px}
+.trip li:not(:last-child)::after{content:"";position:absolute;left:20px;top:46px;bottom:4px;width:2px;background:var(--mint)}
+.trip b{font-weight:600;display:block}.trip span{color:var(--soft);font-size:.92rem}
+.trip .ico{color:var(--green)}
+.trip .tag{display:inline-block;margin-top:5px;padding:.1em .7em;border-radius:99px;background:var(--white);border:1px solid var(--line);font-size:.85rem;font-weight:500}
+.trip .ok{background:var(--mint);border-color:var(--mint);color:var(--green)}
+.pane{animation:up .4s both}.pane>p{margin-bottom:18px}
+.needs{display:flex;flex-wrap:wrap;gap:8px}.needs .btn{min-height:46px;padding:.3em 1.1em}.needs [aria-pressed=true]{background:var(--green);border-color:var(--green);color:#fff}
+
+/* Steps */
+.steps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(28px,6vw,90px);align-items:center;margin-top:clamp(32px,5vw,60px)}
+.steps ol button{position:relative;display:block;width:100%;text-align:left;border:0;background:none;padding:22px 0;border-top:1px solid var(--line);color:var(--soft);transition:color .3s}
+.steps li:last-child button{border-bottom:1px solid var(--line)}
+.steps ol button:hover,.steps ol button[aria-current]{color:var(--ink)}
+.steps p.d{display:grid;grid-template-rows:0fr;transition:grid-template-rows .45s,margin .45s}.steps .d span{overflow:hidden;color:var(--soft)}
+.steps [aria-current] p.d{grid-template-rows:1fr;margin-top:8px}
+.steps ol button::before{content:"";position:absolute;left:0;top:-1px;height:2px;width:100%;background:var(--green);transform:scaleX(0);transform-origin:left}
+.steps ol button[aria-current]::before{transform:none}
+.auto .steps ol button[aria-current]::before{animation:fill 5s linear}
+.stage{height:440px;border-radius:28px;background:radial-gradient(circle at 75% 10%,var(--mint),transparent 60%),var(--pale);display:grid;place-items:center;padding:26px}
+.scr{width:min(390px,100%);background:var(--white);border-radius:22px;padding:24px;box-shadow:0 30px 70px -20px #0f4c3f4d;display:grid;gap:16px}
+.scr>*{animation:up .55s both}.scr>:nth-child(2){animation-delay:.18s}.scr>:nth-child(3){animation-delay:.36s}
+.row{display:flex;align-items:center;gap:13px}.row>div{flex:1;line-height:1.3}.row b{font-weight:600;display:block}.row small{font-size:.85rem;color:var(--soft)}
+.row em{font-style:normal;color:var(--green);font-weight:600;font-size:.9rem}
+.wave{display:flex;align-items:center;justify-content:center;gap:5px;height:70px;color:var(--green)}
+.wave i{width:5px;height:100%;border-radius:9px;background:currentColor;transform:scaleY(.2);animation:wave 1.1s ease-in-out infinite alternate}
+
+/* Any website */
+.any{padding:0}
+.tape{overflow:hidden;border-block:1px solid var(--line);padding:26px 0}
+.tape div{display:flex;width:max-content}
+#tape{animation:tape 38s linear infinite}
+.tape span{display:flex;align-items:center;font-size:clamp(1.4rem,2.6vw,2.1rem);letter-spacing:-.03em;white-space:nowrap}
+.tape span::after{content:"";width:9px;height:9px;border-radius:50%;background:var(--green);margin:0 30px}
+.join{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:20px;padding-top:34px}
+.join p{font-size:1.22rem}
+
+/* Accessibility */
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:44px}
+.tile{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:26px;background:var(--white);text-align:left;padding:26px;min-height:300px;transition:transform .35s,box-shadow .35s}
+.tile:hover{transform:translateY(-6px);box-shadow:0 30px 60px -24px #0f4c3f4d}
+.tile .art{flex:1;display:grid;place-items:center;font-size:5.4rem;font-weight:500;letter-spacing:-.06em;color:var(--green);width:100%}
+.tile .wave{width:100%}
+.tile strong{font-size:1.35rem;font-weight:500;letter-spacing:-.02em;display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%}
+.sw{flex:none;width:52px;height:30px;border-radius:99px;background:var(--faint);padding:3px;transition:background .3s}.sw::before{content:"";display:block;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .3s}
+[aria-pressed=true] .sw{background:var(--green)}[aria-pressed=true] .sw::before{transform:translateX(22px)}
+.half{width:112px;height:112px;border-radius:50%;border:3px solid var(--green);background:linear-gradient(90deg,var(--green) 50%,transparent 50%);transition:transform .7s}.tile:hover .half{transform:rotate(180deg)}
+
+/* Privacy */
+#privacy{padding-top:0}
+.priv{background:var(--green);color:#fff;border-radius:32px;padding:clamp(32px,6vw,76px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(30px,6vw,80px);align-items:center}
+.priv p{margin-top:20px;font-size:1.15rem;color:#e0f1e8;max-width:27em}
+.veil{display:grid;gap:12px}.veil div{display:flex;justify-content:space-between;gap:14px;padding:16px 20px;border-radius:16px;background:#ffffff17}.veil b{font-weight:500}
+.veil i{width:42%;border-radius:6px;background:linear-gradient(90deg,#ffffff30 30%,#ffffff75 50%,#ffffff30 70%) 0/300% 100%;animation:shine 4s linear infinite}
+footer{padding:44px 0}footer .wrap{display:flex;flex-wrap:wrap;gap:14px 40px;justify-content:space-between;align-items:center}footer p{font-size:.9rem}
+
+.move .rv{opacity:0;transform:translateY(34px)}
+.move .rv.in{opacity:1;transform:none;transition:opacity .8s,transform .9s cubic-bezier(.2,.7,.2,1)}
+.hero h1 .w{animation:word .8s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--n)*90ms)}
+.hl::before{animation:swipe .7s .75s cubic-bezier(.6,0,.2,1) both}
+.hero .sub,.hero .cta{animation:up .8s .7s both}
+@keyframes word{from{opacity:0;transform:translateY(.5em);filter:blur(8px)}}
+@keyframes swipe{from{transform:rotate(-1.6deg) scaleX(0)}}
+@keyframes up{from{opacity:0;transform:translateY(14px)}}
+@keyframes fill{from{transform:scaleX(0)}}
+@keyframes wave{to{transform:scaleY(1)}}
+@keyframes tape{to{transform:translateX(-50%)}}
+@keyframes shine{from{background-position:150% 0}to{background-position:-150% 0}}
+.still .wave i,.still #tape,.still .veil i{animation-play-state:paused}
+@media(max-width:900px){nav ul{display:none}.board,.steps,.priv{grid-template-columns:minmax(0,1fr)}.chat{min-height:0}.grid{grid-template-columns:minmax(0,1fr)}.tile{min-height:230px}.stage{height:400px}}
+@media(max-width:600px){.city{height:350px;margin-top:-6px}.pin{padding:8px 13px 8px 8px;font-size:.92rem}.log{padding:18px}.side{padding:16px}form{margin:0 12px 14px}.sim{bottom:0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<nav aria-label="Main"><div class="wrap">
+  <a class="logo" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="#0f4c3f"/><path d="M9 22h4c6 0 0-12 6-12h4" fill="none" stroke="#bfe8d4" stroke-width="3" stroke-linecap="round"/><circle cx="9" cy="22" r="3" fill="#fff"/><circle cx="23" cy="10" r="3" fill="#fff"/></svg>CareRoute</a>
+  <ul><li><a href="#how">How it works</a></li><li><a href="#access">Accessibility</a></li><li><a href="#privacy">Privacy</a></li></ul>
+  <a class="btn dark" href="#assistant">Ask CareRoute</a>
+</div></nav>
+
+<main id="top">
+<header class="hero">
+  <div class="wrap">
+    <h1 aria-label="Care is not one website. It's a Route."><span class="w" style="--n:0">Care</span> <span class="w" style="--n:1">is</span> <span class="w" style="--n:2">not</span> <span class="w" style="--n:3">one</span><br><span class="w g" style="--n:4">website.</span><br><span class="w" style="--n:5">It's</span> <span class="w" style="--n:6">a</span> <span class="w hl" style="--n:7">Route.</span></h1>
+    <p class="sub">Your doctor, your ride and your medicine, arranged in one conversation.</p>
+    <div class="cta"><a class="btn dark" href="#assistant">Start talking <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></a><a class="btn" href="#how">See how it works</a></div>
+  </div>
+  <div class="city" id="city">
+    <canvas id="base" role="img" aria-label="A small city where an accessible van drives from a home to a clinic and a pharmacy"></canvas><canvas id="live" aria-hidden="true"></canvas><canvas id="solid" aria-hidden="true"></canvas>
+    <div id="pins" aria-hidden="true"></div>
+    <div class="sim"><span>Illustrative simulation</span><button id="pause">Pause</button></div>
+  </div>
+</header>
+
+<section id="assistant"><div class="wrap board rv">
+  <div class="chat">
+    <div class="log" id="log" aria-live="polite">
+      <p class="msg me">I need a heart doctor on Monday, a wheelchair van, and my pills delivered.</p>
+      <p class="msg">Dr. Hana Sato is free at 10:00 AM. The van can collect you at 9:16.</p>
+      <div class="msg ask" id="ask"><b>Book Dr. Sato on Monday, December 21 at 10:00 AM?</b><div><button class="btn dark" id="yes">Yes, book it</button><button class="btn" id="no">Not now</button></div></div>
+    </div>
+    <form id="form"><button type="button" class="btn rnd" id="mic" aria-label="Speak"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><input id="say" aria-label="Your message" placeholder="Say or type what you need" autocomplete="off"><button class="btn dark rnd" aria-label="Send"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
+  </div>
+  <div class="side"><div class="tabs" id="tabs" role="tablist"><button role="tab" aria-controls="pane">Errand</button><button role="tab" aria-controls="pane">Services</button><button role="tab" aria-controls="pane">About me</button></div><div id="pane" role="tabpanel" aria-label="Details"></div></div>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <p class="label">How it works</p>
+  <h2 class="rv">From one request to a finished errand.</h2>
+  <div class="steps rv"><ol id="steps"></ol><div class="stage" id="stage" aria-hidden="true"></div></div>
+</div></section>
+
+<section class="any" aria-label="Works with any website">
+  <div class="tape"><div id="tape"></div></div>
+  <div class="wrap join"><p>Any website with an open agent can join your route.</p><a class="btn" href="#assistant" id="connect">Connect a website</a></div>
+</section>
+
+<section id="access"><div class="wrap">
+  <p class="label">Accessibility</p>
+  <h2 class="rv">Easy to hear, see and use.</h2>
+  <div class="grid">
+    <button class="tile rv" id="read"><span class="art"><span class="wave" id="wave"></span></span><strong><span id="readText">Listen to CareRoute</span></strong></button>
+    <button class="tile rv" data-set="text" aria-pressed="false"><span class="art" aria-hidden="true">Aa</span><strong>Larger text <span class="sw"></span></strong></button>
+    <button class="tile rv" data-set="contrast" aria-pressed="false"><span class="art"><span class="half"></span></span><strong>High contrast <span class="sw"></span></strong></button>
+  </div>
+</div></section>
+
+<section id="privacy"><div class="wrap priv rv">
+  <div><h2>Your details stay yours.</h2><p>You type them only on the site you are booking with. They never pass through the conversation.</p></div>
+  <div class="veil" aria-hidden="true"><div><b>Name</b><i></i></div><div><b>Phone</b><i></i></div><div><b>Address</b><i></i></div></div>
+</div></section>
+</main>
+<footer><div class="wrap"><span class="logo">CareRoute</span><p class="muted">Design mockup with sample bookings. Riverbend and its services are fictional.</p></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="city.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),root=document.documentElement,calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+if(!calm)root.classList.add("move","auto");
+const P={van:'<path d="M3 16V7h11v9M14 10h4l3 3v3h-2M9 16h6M3 16h2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',clinic:'<path d="M12 7v10M7 12h10"/><rect x="3" y="3" width="18" height="18" rx="5"/>',pill:'<rect x="2" y="8" width="20" height="8" rx="4" transform="rotate(-45 12 12)"/><path d="m9 9 6 6"/>',home:'<path d="m3 11 9-8 9 8M6 9v11h12V9"/>'};
+const ico=k=>`<span class="ico"><svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[k]}</svg></span>`;
+let paused=calm;
+
+/* ---- The city: streets, blocks and buildings on a curved horizon ---- */
+const city=$("city"),base=$("base"),live=$("live"),A=.62,BS=.12,BT=.11,LOOP=13.5;
+let W,H,R,cx,top0,dpr,clock=calm?11:0,last=0,onScreen=true,solid=null,run=0;
+// Project street coordinates (s across, t towards the viewer, h height) to the screen.
+const pr=(s,t,h=0)=>{const k=1+h,y=Math.cos(s)*Math.cos(t)*k,z=Math.sin(t)*k;return[cx+Math.sin(s)*Math.cos(t)*k*R,top0+R-(y*Math.cos(A)-z*Math.sin(A))*R,y*Math.sin(A)+z*Math.cos(A)]};
+const rnd=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v)};
+const river=t=>.13+.08*Math.sin(t*7);
+const poly=(c,pts,fill,stroke)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.fillStyle=fill;c.fill();c.strokeStyle=stroke;c.stroke()};
+const box=(c,s,t,w,d,h,[roof,front,side,edge])=>{const a=s-w,b=s+w,n=t-d,f=t+d,x=s<0?b:a;c.lineWidth=1;c.lineJoin="round";
+  poly(c,[pr(x,n),pr(x,f),pr(x,f,h),pr(x,n,h)],side,edge);
+  poly(c,[pr(a,f),pr(b,f),pr(b,f,h),pr(a,f,h)],front,edge);
+  poly(c,[pr(a,n,h),pr(b,n,h),pr(b,f,h),pr(a,f,h)],roof,edge)};
+const stops=[{s:-.42,t:.11,k:"home",b:"Your home",d:"Van at 9:16 AM",h:.036},{s:-.06,t:-.11,k:"clinic",b:"Dr. Hana Sato",d:"10:00 AM, confirmed",h:.075},{s:.42,t:.11,k:"pill",b:"Your medicine",d:"3:00 PM, delivery set",h:.046}];
+$("pins").innerHTML=stops.map(p=>`<div class="pin">${ico(p.k)}<div><b>${p.b}</b><small>${p.d}</small></div></div>`).join("");
+const pins=[...$("pins").children];
+// The route along the streets, with rounded corners.
+const turn=[[-.42,.11],[-.24,.11],[-.24,-.11],[-.06,-.11],[.24,-.11],[.24,.11],[.42,.11]],path=[];
+turn.forEach((p,i)=>{const a=turn[i-1],b=turn[i+1];if(!a||!b||i===3){path.push(p);return}
+  const off=q=>{const l=Math.hypot(q[0]-p[0],q[1]-p[1]);return[p[0]+(q[0]-p[0])/l*.035,p[1]+(q[1]-p[1])/l*.035]},u=off(a),v=off(b);
+  for(let k=0;k<=10;k++){const m=k/10,n=1-m;path.push([n*n*u[0]+2*n*m*p[0]+m*m*v[0],n*n*u[1]+2*n*m*p[1]+m*m*v[1]])}});
+const len=[0];path.forEach((p,i)=>{if(i)len.push(len[i-1]+Math.hypot(p[0]-path[i-1][0],p[1]-path[i-1][1]))});
+const total=len[len.length-1],mid=len[path.findIndex(p=>p[0]===-.06)];
+const at=l=>{let i=len.findIndex(v=>v>=l-1e-9);if(i<1)i=1;const f=Math.max(0,(l-len[i-1])/(len[i]-len[i-1])),a=path[i-1],b=path[i];return{p:[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f],d:[b[0]-a[0],b[1]-a[1]],i}};
+
+const isPark=(i,j)=>rnd(i+3,j+9)>.83;
+// Blocks just in front of the route stay low, so that they never hide it.
+const isQuiet=(i,j)=>{const s=Math.abs((i+.5)*BS);return(j===1&&s>.2&&s<.5)||(j===-1&&s<.26)};
+solid=makeCity3D($("solid"),{tilt:A,blockS:BS,blockT:BT,stops,river,random:rnd,isPark,isQuiet});
+// A patch of ground between two street coordinates, with curved edges.
+const patch=(c,s0,s1,t0,t1,fill)=>{const pts=[];for(let k=0;k<=5;k++)pts.push(pr(s0+(s1-s0)*k/5,t0));for(let k=0;k<=5;k++)pts.push(pr(s1,t0+(t1-t0)*k/5));for(let k=5;k>=0;k--)pts.push(pr(s0+(s1-s0)*k/5,t1));for(let k=5;k>=0;k--)pts.push(pr(s0,t0+(t1-t0)*k/5));poly(c,pts,fill,fill)};
+const seen3=(s,t)=>pr(s,t)[2]>0;
+function build(){
+  W=city.clientWidth;H=city.clientHeight;dpr=Math.min(2,devicePixelRatio||1);cx=W/2;R=Math.min(1050,Math.max(365,W*.62));top0=W<600?86:92;
+  for(const c of[base,live]){c.width=W*dpr;c.height=H*dpr}
+  const c=base.getContext("2d");c.scale(dpr,dpr);
+  const g=c.createRadialGradient(cx,top0+R,R*.97,cx,top0+R,R+85);g.addColorStop(0,"#bfe8d4");g.addColorStop(.4,"#d9f1e5aa");g.addColorStop(1,"#ffffff00");c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.beginPath();c.arc(cx,top0+R,R,0,7);c.fillStyle="#e4e9e6";c.fill();c.strokeStyle="#c9d6ce";c.stroke();
+  // Sidewalks, lawns, the river, its bridges and the lane marks.
+  c.lineWidth=1;
+  for(let j=-6;j<9;j++)for(let i=-10;i<10;i++){const s=i*BS,t=j*BT;if(!seen3(s+BS/2,t+BT/2))continue;
+    patch(c,s+.0165,s+BS-.0165,t+.0155,t+BT-.0155,"#f8faf8");patch(c,s+.021,s+BS-.021,t+.02,t+BT-.02,isPark(i,j)?"#cfe8da":"#eef3ef")}
+  const bank=(w,color)=>{const l=[],r=[];for(let t=-A+.02;t<1;t+=.02){l.push(pr(river(t)-w,t));r.unshift(pr(river(t)+w,t))}poly(c,l.concat(r),color,color)};
+  bank(.034,"#d7eadf");bank(.028,"#b4dcd8");
+  c.strokeStyle="#ffffffb0";c.lineWidth=1.2;for(let n=0;n<70;n++){const t=-A+.05+n*.02,s=river(t)+(rnd(n,4)-.5)*.034,a=pr(s-.005,t),b=pr(s+.005,t);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1]);c.stroke()}
+  for(let j=-5;j<9;j++){const t=j*BT;if(!seen3(river(t),t))continue;patch(c,river(t)-.05,river(t)+.05,t-.0165,t+.0165,"#c3cec8");patch(c,river(t)-.05,river(t)+.05,t-.0135,t+.0135,"#e4e9e6")}
+  c.strokeStyle="#ffffff";c.lineWidth=1.4;c.setLineDash([6,7]);
+  for(let j=-5;j<9;j++){c.beginPath();for(let k=0;k<=60;k++){const p=pr(-1.2+k*.04,j*BT);p[2]>0?c.lineTo(p[0],p[1]):0}c.stroke()}
+  for(let i=-9;i<10;i++){c.beginPath();for(let k=0;k<=40;k++){const p=pr(i*BS,-A+k*.04);p[2]>0?c.lineTo(p[0],p[1]):0}c.stroke()}
+  c.setLineDash([]);
+  if(solid)solid.resize(W,H,R,top0,dpr);else{
+  const all=[];
+  for(let j=-6;j<9;j++)for(let i=-10;i<10;i++){
+    const s=(i+.5)*BS,t=(j+.5)*BT;if(rnd(i+3,j+9)>.83||Math.abs(s-river(t))<.085)continue;
+    if(stops.some(p=>Math.abs(p.s-s)<.01&&Math.abs(p.t-BT/2-t)<.01))continue;
+    const front=(j===1&&Math.abs(s)>.2&&Math.abs(s)<.5)||(j===-1&&Math.abs(s)<.26);
+    for(const[m,o]of[[-.021,1],[.021,2]])if(rnd(i*o+1,j*3+o)>.5)all.push([s+m,t+(rnd(j,i+o)-.5)*.02,.015,.02,(front?.008:.014)+rnd(i+o,j)*(front?.008:.042),["#ffffff","#edf2ef","#dde6e0","#b4c2ba"]])}
+  stops.forEach(p=>all.push([p.s,p.t-BT/2,.034,.026,p.h,["#bfe8d4","#0f4c3f","#0b3a30","#0b3a30"]]));
+  all.sort((a,b)=>a[1]-b[1]).forEach(a=>{const z=pr(a[0],a[1]);if(z[2]>.1&&z[0]>-60&&z[0]<W+60)box(c,...a)});
+  }
+  // A white cross on the clinic's front wall, when the 3D layer is missing.
+  if(!solid){const q0=stops[1],f=q0.t-BT/2+.026,seg=(a,b)=>{c.beginPath();c.moveTo(...pr(...a).slice(0,2));c.lineTo(...pr(...b).slice(0,2));c.stroke()};c.strokeStyle="#fff";c.lineWidth=R*.0075;c.lineCap="round";seg([q0.s-.011,f,.038],[q0.s+.011,f,.038]);seg([q0.s,f,.026],[q0.s,f,.05])}
+  stops.forEach((p,i)=>{const[x,y]=pr(p.s,p.t-BT/2,p.h),w=pins[i].offsetWidth,h=pins[i].offsetHeight,l=Math.max(10,Math.min(W-w-10,x-w/2));pins[i].style.transform=`translate(${l}px,${y-h-16}px)`});
+  draw(clock)}
+
+const ease=x=>x<.5?2*x*x:1-(2-2*x)**2/2;
+function draw(t){
+  const c=live.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);
+  const k=(a,b)=>ease(Math.max(0,Math.min(1,(t-a)/(b-a)))),l=k(1.2,4.6)*mid+k(6,9.4)*(total-mid),fade=1-Math.max(0,Math.min(1,(t-12.7)/.8));
+  const line=(n,color,w,dash)=>{const e=at(n);c.beginPath();path.slice(0,e.i).concat([e.p]).forEach((p,i)=>{const[x,y]=pr(...p);i?c.lineTo(x,y):c.moveTo(x,y)});c.setLineDash(dash);c.lineWidth=w;c.lineCap=c.lineJoin="round";c.strokeStyle=color;c.stroke();c.setLineDash([])};
+  line(total,"#ffffff",W<600?8:11,[]);line(total,"#7fa797",2,[2,7]);c.globalAlpha=fade;if(l>0)line(l,"#0f4c3f",W<600?4:5,[]);
+  stops.forEach((p,i)=>{const on=t>[.3,4.6,9.4][i],[x,y]=pr(p.s,p.t);if(on){const r=t*.7%1;c.beginPath();c.ellipse(x,y,9+r*24,(9+r*24)*.6,0,0,7);c.strokeStyle=`rgba(15,76,63,${.5*(1-r)})`;c.lineWidth=2;c.stroke()}
+    c.beginPath();c.arc(x,y,6.5,0,7);c.fillStyle=on?"#0f4c3f":"#fff";c.fill();c.strokeStyle="#0f4c3f";c.lineWidth=2.5;c.stroke();
+    pins[i].classList.toggle("on",on&&t<12.7&&(W>760||i===2||t<[4.2,9][i]))});
+  const v=at(Math.max(.0001,l)),m=Math.hypot(...v.d)||1,ax=Math.abs(v.d[0])/m,ay=Math.abs(v.d[1])/m,z=W<600?1.5:1;
+  if(solid){const e=.006,n=at(Math.min(total,Math.max(e,l+e))).p,b=at(Math.max(0,Math.min(total-e,l-e))).p,grow=Math.min(1,t/.5)*fade;
+    solid.render({s:v.p[0],t:v.p[1],ds:n[0]-b[0],dt:n[1]-b[1],travelled:l,size:(W<600?.105:.088)*grow},run)}
+  else box(c,v.p[0],v.p[1],(.011+.013*ax)*z,(.011+.013*ay)*z,.022*z,["#ffffff","#17705c","#0f4c3f","#0b3a30"]);
+  c.globalAlpha=1}
+function tick(now){const d=Math.min(.05,(now-last)/1000);last=now;if(!paused&&onScreen&&!document.hidden){run+=d;clock=(clock+d)%LOOP;draw(clock)}requestAnimationFrame(tick)}
+const size=new ResizeObserver(build);size.observe(city);if(document.fonts)document.fonts.ready.then(build);
+const view=new IntersectionObserver(e=>onScreen=e[e.length-1].isIntersecting);view.observe(city);
+if(!calm)city.parentElement.addEventListener("pointermove",e=>{if(paused||e.pointerType==="touch")return;const x=(e.clientX/innerWidth-.5)*-14;for(const n of[base,live,$("solid"),$("pins")]){n.style.transition="transform .6s ease-out";n.style.transform=`translateX(${x*(n.id==="pins"?1.5:1)}px)`}});
+requestAnimationFrame(tick);
+const setPause=()=>{$("pause").textContent=paused?"Play":"Pause";root.classList.toggle("still",paused);root.classList.toggle("auto",!paused&&auto)};
+
+/* ---- Steps ---- */
+const wave=n=>Array.from({length:n},(_,i)=>`<i style="animation-delay:${-(i*37%110)/50}s;animation-duration:${.7+(i*13%7)/10}s"></i>`).join("");
+const row=(k,b,s,e="")=>`<div class="row">${ico(k)}<div><b>${b}</b><small>${s}</small></div><em>${e}</em></div>`;
+const steps=[["Say what you need","Speak or type, in your own words.",`<div class="wave">${wave(28)}</div><p class="msg me" style="max-width:none">A heart doctor on Monday, and a van to get there.</p>`],
+["CareRoute asks each site","Times, prices and access, checked together.",row("clinic","Riverbend Health Clinic","Step-free room","10:00 AM")+row("van","Riverbend Rides","Wheelchair van","$17.40")+row("pill","Riverbend Pharmacy","Delivery","3:00 PM")],
+["You approve","Nothing is booked without your yes.",row("clinic","Dr. Hana Sato","Monday, 10:00 AM")+`<span class="btn dark">Yes, book it</span><span class="btn">Not now</span>`],
+["Everything in one plan","Every time, place and code in one list.",row("van","9:16 AM","Van to the clinic","Booked")+row("clinic","10:00 AM","Dr. Hana Sato","Booked")+row("pill","3:00 PM","Medicine at home","Booked")]];
+let step=0,auto=!calm,timer;
+$("steps").innerHTML=steps.map(s=>`<li><button><h3>${s[0]}</h3><p class="d"><span>${s[1]}</span></p></button></li>`).join("");
+const sb=[...$("steps").querySelectorAll("button")];
+const go=i=>{step=i;sb.forEach((b,n)=>n===i?b.setAttribute("aria-current","step"):b.removeAttribute("aria-current"));$("stage").innerHTML=`<div class="scr">${steps[i][2]}</div>`;clearTimeout(timer);if(auto&&!paused)timer=setTimeout(()=>go((step+1)%4),5000)};
+sb.forEach((b,i)=>b.onclick=()=>{auto=false;root.classList.remove("auto");go(i)});
+$("pause").onclick=()=>{paused=!paused;setPause();go(step)};setPause();go(0);
+
+/* ---- Assistant ---- */
+let booked=false;const needs={"Wheelchair":true,"Step-free room":true,"Companion":false,"Large print":false};
+const trip=a=>`<ul class="trip">${a.map(([k,b,s,g,ok])=>`<li>${ico(k)}<div><b>${b}</b><span>${s}</span><br><span class="tag${ok?" ok":""}">${g}</span></div></li>`).join("")}</ul>`;
+const panes=[()=>`<p class="muted">Monday, December 21</p>`+trip([["van","9:16 AM, wheelchair van","Lakeshore to Downtown","Up next"],["clinic","10:00 AM, Dr. Hana Sato","Riverbend Health Clinic",booked?"Booked, code RH-4821":"Waiting for your yes",booked],["pill","3:00 PM, medicine","Delivered to your door","Up next"]]),
+()=>`<p class="muted">CareRoute asks before contacting each one.</p>`+trip([["clinic","Riverbend Health Clinic","Health care","Connected",1],["van","Riverbend Rides","Transport","Connected",1],["pill","Riverbend Pharmacy","Medicine","Connected",1]]),
+()=>`<p class="muted">Kept only in this browser.</p><div class="needs">${Object.entries(needs).map(([n,on])=>`<button class="btn" data-need="${n}" aria-pressed="${on}">${n}</button>`).join("")}</div>`];
+const tabs=[...$("tabs").children];
+const show=i=>{$("tabs").style.setProperty("--t",i);tabs.forEach((b,n)=>{b.setAttribute("aria-selected",n===i);b.tabIndex=n===i?0:-1});$("pane").innerHTML=`<div class="pane">${panes[i]()}</div>`};
+tabs.forEach((b,i)=>{b.onclick=()=>show(i);b.onkeydown=e=>{const d={ArrowRight:1,ArrowLeft:2}[e.key];if(d){const n=(i+d)%3;show(n);tabs[n].focus()}}});
+$("pane").onclick=e=>{const n=e.target.dataset.need;if(n){needs[n]=!needs[n];e.target.setAttribute("aria-pressed",needs[n])}};show(0);
+const say=(x,me)=>{const p=document.createElement("p");p.className="msg"+(me?" me":"");p.textContent=x;$("log").append(p)};
+const answer=(a,b,ok)=>{$("ask").remove();booked=ok;say(a,true);setTimeout(()=>{say(b);show(0)},calm?0:600);$("say").focus({preventScroll:true})};
+$("yes").onclick=()=>answer("Yes, book it","Done. Your code is RH-4821. Shall I book the van for 9:16 AM?",true);
+$("no").onclick=()=>answer("Not now","No problem. Nothing was booked.",false);
+$("form").onsubmit=e=>{e.preventDefault();const v=$("say").value.trim();if(!v)return;say(v,true);$("say").value="";say("This is a design mockup, so I can't answer new requests here.")};
+$("mic").onclick=()=>say("This is a design mockup. Voice works on the real site.");
+$("connect").onclick=()=>show(1);
+
+/* ---- The rest ---- */
+const kinds=["Clinics","Hospitals","Rides","Pharmacies","Groceries","Home care","Community centers","Laboratories"].map(k=>`<span>${k}</span>`).join("");
+$("tape").innerHTML=`<div>${kinds}</div><div aria-hidden="true">${kinds}</div>`;
+$("wave").innerHTML=wave(22);
+document.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{const k=b.dataset.set,on=!root.dataset[k];if(on)root.dataset[k]=k==="text"?"large":"high";else delete root.dataset[k];b.setAttribute("aria-pressed",on)});
+$("read").onclick=()=>{const s=window.speechSynthesis,no=()=>$("readText").textContent="Audio is not available here";if(!s)return no();s.cancel();const u=new SpeechSynthesisUtterance("CareRoute. Your doctor, your ride and your medicine, arranged in one conversation.");u.lang="en-US";u.onstart=()=>$("readText").textContent="Playing";u.onend=()=>$("readText").textContent="Listen to CareRoute";u.onerror=no;s.speak(u)};
+const reveal=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");reveal.unobserve(e.target)}}),{threshold:.12});
+document.querySelectorAll(".rv").forEach(e=>reveal.observe(e));
+}
+</script>
+</body>
+</html>
