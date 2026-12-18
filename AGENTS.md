@@ -34,9 +34,13 @@ only the demo defaults. See §5, "Connecting any business".
 opens exactly that URL and does not follow links, so the chat must be on it (the landing
 page `/` has no chat).
 
-There is also a planned **accessibility library** (`packages/a11y`): one script that adds
-voice input and output, large text, high contrast and spoken confirmations to any site
-built with Cognizant's runtime.
+The **accessibility layer** (`packages/a11y/browser/careroute-a11y.js`) adds voice to any
+site built with Cognizant's runtime: each `site.js` calls `attachVoice()` before
+`mountAssistant()`. "Speak" dictates a message (Web Speech recognition) and sends it;
+"Read aloud" reads replies, consent cards and confirmation dialogs (events
+`careroute:dialog-opened`, `careroute:consent-shown`). Voice never confirms anything:
+the visitor answers dialogs and cards with a click or the keyboard. Each button shows
+only where the browser supports it, and written chat always works.
 
 ## 2. Hard rules (the hackathon and the team)
 
@@ -107,7 +111,7 @@ packages/
   db/          Drizzle schemas, client, seed. Migrations go to supabase/migrations.
   agent-kit/   Shared glue: Next headers, route helpers, React hooks, and browser
                modules (assistant-mount.js, json-api.js, partner-window.js, CSS).
-  a11y/        (planned) The accessibility layer.
+  a11y/        browser/careroute-a11y.js: voice input and output for the chat.
 scripts/
   agent-sites.mjs   The registry of sites (add a site = one line here).
   sync-runtime.mjs  Copies runtime + kit + a11y into each app's public/.
@@ -265,14 +269,8 @@ Not yet tested: a full errand with a real model (needs an AI key in the panel's 
 To do, in order:
 1. **End-to-end run with a real model**: tune the coordinator's instructions from real
    conversations (appointment → arrive-by ride → pharmacy order).
-2. **Accessibility layer** (`packages/a11y/browser/careroute-a11y.js`): Web Speech API voice
-   input/output on top of the runtime's chat (`#ns-input`, `#ns-msgs`), large text and
-   contrast toggles, reading dialogs and consent cards aloud (events
-   `careroute:dialog-opened`, `careroute:consent-shown`), written chat always available.
-3. **Restyle the partner sites** with CareRoute's design system (each keeps its brand color).
-4. **Deploy**: see [DEPLOY.md](DEPLOY.md) (Supabase project, four Vercel projects,
-   production URLs in `scripts/agent-sites.mjs`).
-5. README for judges, demo video, Devpost write-up.
+2. **Restyle the partner sites** with CareRoute's design system (each keeps its brand color).
+3. README for judges, demo video, Devpost write-up.
 
 ## 8. Known gotchas
 
