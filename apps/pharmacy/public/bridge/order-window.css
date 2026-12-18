@@ -1,0 +1,6 @@
+/* The pharmacy order window: the shared window styles in the pharmacy's color. */
+@import url("../kit/partner-window.css");
+
+:root {
+  --brand: #1f6f3f;
+}

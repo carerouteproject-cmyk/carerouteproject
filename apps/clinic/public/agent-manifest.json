@@ -1,0 +1,82 @@
+{
+  "brand": "Riverbend Health Clinic Assistant",
+  "networks": [
+    {
+      "name": "riverbend_clinic",
+      "front_man": "clinic_assistant",
+      "hocon": "./riverbend_clinic.network.json",
+      "description": "Ask about Riverbend Health Clinic's doctors and accessibility, find free appointment times and book one.",
+      "tags": [
+        "agentified-website",
+        "healthcare",
+        "appointments",
+        "accessibility"
+      ],
+      "sample_queries": [
+        "Which cardiologists have a step-free room, and what languages do they speak?",
+        "Show me free cardiology appointments next week on the page.",
+        "Book the 10:00 AM slot with Dr. Hana Sato on Tuesday for Maria Lopez, phone 555 0123, with wheelchair access.",
+        "Can you renew my prescription?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "The clinic calls no partner sites. Partner sites, such as CareRoute, may call this network."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "riverbend_clinic",
+    "front_man": "clinic_assistant",
+    "available": false,
+    "reason": "The agents run in the visitor's browser; no public MCP facade is offered."
+  },
+  "theme": {
+    "primary": "#0b5f8a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "riverbend_clinic",
+        "front_man": "clinic_assistant",
+        "aliases": [
+          "riverbend_clinic",
+          "clinic_assistant"
+        ],
+        "url": "riverbend_clinic"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_clinic_info",
+      "find_appointment_times",
+      "show_appointment_times",
+      "book_appointment",
+      "request_appointment"
+    ]
+  }
+}

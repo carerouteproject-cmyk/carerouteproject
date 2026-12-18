@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "riverbend_rides"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

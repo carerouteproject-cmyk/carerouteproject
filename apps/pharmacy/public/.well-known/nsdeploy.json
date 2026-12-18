@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "riverbend_pharmacy",
+      "front_man": "pharmacy_assistant",
+      "aliases": [
+        "riverbend_pharmacy",
+        "pharmacy_assistant"
+      ],
+      "url": "riverbend_pharmacy"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

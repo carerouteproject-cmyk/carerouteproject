@@ -1,0 +1,6 @@
+/* The clinic's booking window: the shared window styles in the clinic's color. */
+@import url("../kit/partner-window.css");
+
+:root {
+  --brand: #0b5f8a;
+}

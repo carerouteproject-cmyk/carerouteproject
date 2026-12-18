@@ -1,0 +1,253 @@
+// The window a site opens when a partner site's assistant asks it to make a booking.
+// Adapted from the agentify-website skill's templates/bridge/write-window.js (Apache-2.0)
+// into one reusable class, so every CareRoute service shows the same, accessible window.
+//
+// The window runs on the providing site's own origin. The visitor sees what will be
+// booked and types their personal details here, never in the partner's chat; the calling
+// assistant gets back only what the site chooses to return (a code and the booking's
+// public details).
+
+/**
+ * One booking window. Build it with the site's texts and callbacks, then await open().
+ */
+export class PartnerWindow {
+  /**
+   * @param {object} config
+   * @param {string} config.siteName - The providing site's name, shown in the header.
+   * @param {string} config.title - The heading, such as "Confirm your ride".
+   * @param {string} config.callerOrigin - The calling site's origin, from the bridge.
+   * @param {string} config.detailsNote - What the visitor types here, such as "the passenger's details".
+   * @param {string[]} config.summaryLines - Lines describing what will be booked.
+   * @param {Array<{name: string, label: string, type?: string, autocomplete?: string, maxLength?: number, value?: string}>} config.fields - Text inputs.
+   * @param {{legend: string, name: string, items: Array<{id: string, name: string}>, checked?: string[]}} [config.choices] - Optional checkboxes.
+   * @param {string} config.confirmLabel - The submit button, named after what it does.
+   * @param {(values: object) => Promise<object>} config.submit - Makes the booking; returns {ok: true, ...} or a refusal with a field.
+   * @param {(result: object) => {heading: string, lines: string[]}} config.confirmation - What the window shows once booked.
+   * @param {(result: object) => object} config.resultForAgent - What the calling assistant gets back. No personal data.
+   * @param {string} config.cancelReason - The reason the assistant gets when the visitor cancels.
+   * @param {string} config.stylesheet - URL of the site's window stylesheet.
+   */
+  constructor(config) {
+    this.config = config;
+    this.caller = PartnerWindow.hostOf(config.callerOrigin);
+    this.done = false;
+    this.messages = {};
+  }
+
+  /**
+   * Show the window and wait for the visitor.
+   *
+   * @returns {Promise<object>} The result for the agent, or {ok: false, reason} on cancel.
+   */
+  open() {
+    return new Promise((resolve) => {
+      this.resolve = resolve;
+      document.title = this.config.siteName;
+      const sheet = document.createElement("link");
+      sheet.rel = "stylesheet";
+      sheet.href = this.config.stylesheet;
+      document.head.append(sheet);
+      this.box = PartnerWindow.element("main", "", "booking-window");
+      this.box.append(this.intro(), this.summary(), this.form());
+      const header = document.createElement("header");
+      header.append(PartnerWindow.element("span", this.config.siteName, "brand"));
+      document.body.append(header, this.box);
+      this.formElement.elements[this.config.fields[0].name]?.focus();
+    });
+  }
+
+  /** Say which site asked, and where the visitor's details go. */
+  intro() {
+    const intro = PartnerWindow.element("section", "", "intro");
+    intro.append(
+      PartnerWindow.element("h1", this.config.title),
+      PartnerWindow.element(
+        "p",
+        `The assistant on ${this.caller} asked ${this.config.siteName} to book this for you. Type ${this.config.detailsNote} here, not in the chat. When you confirm, the chat gets only the booking code and times, not your details.`,
+      ),
+    );
+    return intro;
+  }
+
+  /** What will be booked, from the site's own check. */
+  summary() {
+    const card = PartnerWindow.element("section", "", "panel");
+    card.setAttribute("aria-label", "What you are booking");
+    for (const line of this.config.summaryLines) {
+      card.append(PartnerWindow.element("p", line));
+    }
+    return card;
+  }
+
+  /** The details form with the confirm button and Cancel. */
+  form() {
+    const form = PartnerWindow.element("form", "", "panel");
+    form.noValidate = true;
+    this.formElement = form;
+    this.messages.request = PartnerWindow.message("request");
+    this.messages.request.setAttribute("role", "alert");
+
+    const details = document.createElement("fieldset");
+    details.append(PartnerWindow.element("legend", "Your details"));
+    for (const field of this.config.fields) {
+      details.append(this.field(field));
+    }
+    form.append(this.messages.request, details);
+
+    const { choices } = this.config;
+    if (choices) {
+      const group = document.createElement("fieldset");
+      group.append(PartnerWindow.element("legend", choices.legend));
+      for (const item of choices.items) {
+        const label = PartnerWindow.element("label", "", "check");
+        const box = document.createElement("input");
+        Object.assign(box, { type: "checkbox", name: choices.name, value: item.id, checked: (choices.checked ?? []).includes(item.id) });
+        label.append(box, document.createTextNode(` ${item.name}`));
+        group.append(label);
+      }
+      form.append(group);
+    }
+
+    const confirmButton = PartnerWindow.element("button", this.config.confirmLabel);
+    confirmButton.type = "submit";
+    const cancelButton = PartnerWindow.element("button", "Cancel", "secondary");
+    cancelButton.type = "button";
+    const actions = PartnerWindow.element("div", "", "actions");
+    actions.append(confirmButton, cancelButton);
+    form.append(actions);
+
+    form.addEventListener("submit", (event) => this.submit(event));
+    cancelButton.addEventListener("click", () => this.cancel());
+    return form;
+  }
+
+  /**
+   * One labelled input with its error line.
+   *
+   * @param {object} field - From config.fields.
+   */
+  field(field) {
+    const id = `window-${field.name}`;
+    const wrap = PartnerWindow.element("div", "", "field");
+    const label = PartnerWindow.element("label", field.label);
+    label.htmlFor = id;
+    const input = document.createElement("input");
+    Object.assign(input, {
+      id,
+      name: field.name,
+      type: field.type ?? "text",
+      autocomplete: field.autocomplete ?? "off",
+      maxLength: field.maxLength ?? 120,
+      value: field.value ?? "",
+      required: true,
+    });
+    this.messages[field.name] = PartnerWindow.message(field.name);
+    input.setAttribute("aria-describedby", this.messages[field.name].id);
+    wrap.append(label, input, this.messages[field.name]);
+    return wrap;
+  }
+
+  /**
+   * Collect the values, book through the site's own API and report back.
+   *
+   * @param {SubmitEvent} event - The submit event.
+   */
+  async submit(event) {
+    event.preventDefault();
+    if (this.done || this.busy) {
+      return;
+    }
+    const values = {};
+    for (const field of this.config.fields) {
+      values[field.name] = this.formElement.elements[field.name].value;
+    }
+    if (this.config.choices) {
+      const { name } = this.config.choices;
+      values[name] = [...this.formElement.querySelectorAll(`input[name="${name}"]:checked`)].map((box) => box.value);
+    }
+    this.busy = true;
+    let result;
+    try {
+      result = await this.config.submit(values);
+    } catch (error) {
+      this.busy = false;
+      this.showError("request", "The booking could not be sent. Check your connection and try again.");
+      console.error(error);
+      return;
+    }
+    this.busy = false;
+    if (!result.ok) {
+      this.showError(result.field in this.messages ? result.field : "request", result.reason);
+      return;
+    }
+    this.done = true;
+    const shown = this.config.confirmation(result);
+    const box = PartnerWindow.element("section", "", "confirmation");
+    box.setAttribute("role", "status");
+    box.append(PartnerWindow.element("h2", shown.heading));
+    for (const line of [...shown.lines, `This window closes now. The chat on ${this.caller} shows the code too.`]) {
+      box.append(PartnerWindow.element("p", line));
+    }
+    this.box.replaceChildren(box);
+    this.resolve(this.config.resultForAgent(result));
+  }
+
+  /**
+   * Show one error and focus its field.
+   *
+   * @param {string} name - The field name, or "request".
+   * @param {string} text - The site's reason.
+   */
+  showError(name, text) {
+    for (const [key, line] of Object.entries(this.messages)) {
+      line.textContent = key === name ? text : "";
+      line.hidden = key !== name;
+      this.formElement.elements[key]?.setAttribute?.("aria-invalid", key === name ? "true" : "false");
+    }
+    const target = this.formElement.elements[name];
+    (target instanceof HTMLElement ? target : this.messages.request).focus();
+  }
+
+  /** End without booking, after the visitor clicks Cancel. */
+  cancel() {
+    if (this.done) {
+      return;
+    }
+    this.done = true;
+    const notice = PartnerWindow.element("section", "", "panel");
+    notice.append(
+      PartnerWindow.element("h2", "Cancelled"),
+      PartnerWindow.element("p", `Nothing was booked. This window closes now, and the chat on ${this.caller} carries on.`),
+    );
+    this.box.replaceChildren(notice);
+    this.resolve({ ok: false, reason: this.config.cancelReason });
+  }
+
+  /** The calling site's host, for the window's text. */
+  static hostOf(origin) {
+    try {
+      return new URL(origin).host;
+    } catch {
+      return "another site";
+    }
+  }
+
+  /** Make an element with text and an optional class. */
+  static element(tag, text, className = "") {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    if (className) {
+      element.className = className;
+    }
+    return element;
+  }
+
+  /** A hidden error line for one field. */
+  static message(name) {
+    const line = PartnerWindow.element("p", "", "field-error");
+    line.id = `window-${name}-error`;
+    line.hidden = true;
+    line.tabIndex = -1;
+    return line;
+  }
+}

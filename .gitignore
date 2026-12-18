@@ -1,0 +1,29 @@
+# Dependencies
+node_modules/
+
+# Build output
+.next/
+out/
+dist/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+
+# Environment files hold secrets: never commit them. Copy .env.example instead.
+.env
+.env.*
+!.env.example
+
+# Copied into each app by `npm run agents:sync` (sources: vendor/ and packages/).
+apps/*/public/runtime/
+apps/*/public/kit/
+apps/*/public/a11y/
+
+# Local tooling
+.vercel/
+.DS_Store
+*.log
+supabase/.temp/
+
+# Local throwaway Postgres (PGlite)
+.pglite/

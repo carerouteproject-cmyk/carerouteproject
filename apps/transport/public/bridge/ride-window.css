@@ -1,0 +1,6 @@
+/* The rides booking window: the shared window styles in Riverbend Rides' color. */
+@import url("../kit/partner-window.css");
+
+:root {
+  --brand: #8a3b0b;
+}

@@ -1,0 +1,232 @@
+# AGENTS.md — context for AI coding assistants working on CareRoute
+
+Give this file to your AI assistant (Claude Code, Cursor, Copilot, Codex…) before it
+touches the code. It explains what the project is, the rules it must follow, how the code
+is organized and what is left to do. Keep it up to date when something here changes.
+
+## 1. What CareRoute is
+
+CareRoute is our entry for the **Cognizant Open Agentic Web Challenge** on Devpost
+(https://cognizant-agenticweb.devpost.com/). Submissions close **January 11, 2027,
+16:00 UTC**.
+
+The product: an AI assistant for older people and people with low vision or reduced
+mobility that **coordinates several independent websites for one errand**, by voice or
+written chat. Example: *"Book me a cardiology appointment next week, a wheelchair van so
+I arrive on time, and have my blood pressure pills delivered."*
+
+The demo city is the fictional **Riverbend**. It has three independent partner sites,
+each a full "agentified" website with its own assistant, plus the coordinator:
+
+| App folder | Site | Network name | Local URL |
+| --- | --- | --- | --- |
+| `apps/careroute` | CareRoute coordinator (**not built yet**) | `careroute_coordinator` | http://careroute.localhost:3000 |
+| `apps/clinic` | Riverbend Health Clinic: doctors, appointments | `riverbend_clinic` | http://clinic.localhost:3001 |
+| `apps/transport` | Riverbend Rides: accessible rides by zone | `riverbend_rides` | http://rides.localhost:3002 |
+| `apps/pharmacy` | Riverbend Pharmacy: medicines, pickup or delivery | `riverbend_pharmacy` | http://pharmacy.localhost:3003 |
+
+There is also a planned **accessibility library** (`packages/a11y`): one script that adds
+voice input and output, large text, high contrast and spoken confirmations to any site
+built with Cognizant's runtime.
+
+## 2. Hard rules (the hackathon and the team)
+
+1. **Everything in English**: code, identifiers, comments, UI text, docs, commit
+   messages. Comment the code as you write it (JSDoc/TSDoc on every exported function).
+2. **The site must pass Cognizant's conformance check** (`vendor/agentic-web/conformance/check_site.mjs`).
+   Most important points:
+   - **The agents run in the visitor's browser.** A chat that runs on our own server
+     FAILS. Next.js only serves pages, the agent files and our business API.
+   - The agent files (`agent-manifest.json`, `<network>.network.json`, `links.json`,
+     `agent-mcp.json`, `.well-known/nsdeploy*.json`) must be sent with
+     `Access-Control-Allow-Origin: *`. `packages/agent-kit/src/next.ts` does this; every
+     app's `next.config.ts` uses it.
+   - **Irreversible actions must ask the visitor first** (effect `"irreversible"` → the
+     confirmation dialog).
+   - The chat must work **without signing in**, on the exact URL we submit: the checker
+     does not follow links to other pages.
+3. **Never edit `vendor/agentic-web`** (git submodule, Cognizant's repo). The runtime is
+   copied unchanged into each app's `public/runtime/` by `npm run agents:sync`.
+4. **No secrets in git.** `.env`, `.env.local` and friends are ignored. Never put an API
+   key, a database password or personal data in a committed file. The visitor's AI key is
+   typed in the page ("AI model settings") and stays in their browser.
+5. **Privacy design.** Agents plan with **zones, ids, dates and times**, never with names,
+   phone numbers or street addresses. Personal details are typed only on the providing
+   site's own form or its partner window (see §5). Results returned to an agent hold codes
+   and public details only.
+6. The demo video (< 2 min, our own voice, on YouTube) and all submission text must be in
+   English.
+
+## 3. Stack
+
+- **Monorepo**: npm workspaces + Turborepo (`turbo.json`). Node ≥ 22. (pnpm is not used.)
+- **Apps**: Next.js 16 (App Router, Turbopack), React 19, TypeScript 5.9 (strict).
+- **Database**: Postgres on **Supabase**, through **Drizzle ORM** and `postgres` (postgres.js).
+  Each service has its own Postgres schema: `clinic`, `transport`, `pharmacy`.
+- **Validation**: zod 4. **Tests**: vitest.
+- **Hosting**: Vercel (one Vercel project per app) + Supabase.
+- **Agents**: Cognizant's agentify-website skill and browser runtime (Neuro SAN networks in
+  HOCON, compiled to `.network.json`). Default model router: Otari.
+
+## 4. Repository layout
+
+```
+apps/<site>/
+  public/                     Served as-is. The agent side of the site.
+    agent-manifest.json       Site manifest (networks, router, actions, bridge).
+    <network>.hocon           SOURCE of the agent network. Edit this.
+    <network>.network.json    GENERATED from the .hocon (npm run agents:build). Commit it.
+    links.json, agent-mcp.json, .well-known/   Generated or static agent files.
+    site.js                   Boots the assistant (dialogs, greeting).
+    site-actions.js           The page's website_* tools for its own assistant.
+    js/<site>-page.js         The PAGE OBJECT: single source of page state + operations.
+    js/<site>-api.js          Browser client of the site's own /api routes.
+    js/partners.js            Origins allowed to call this site's writes.
+    bridge/bridge-actions.js  Actions shared with OTHER sites (reads for "*", writes for listed origins).
+    bridge/*-window.js        The window a partner's booking opens on this site.
+    runtime/ kit/ a11y/       COPIED by npm run agents:sync. Git-ignored. Never edit here.
+  src/
+    app/page.tsx              Server component: loads data, renders the client app.
+    app/api/**/route.ts       Business API. Validates with zod, applies domain rules.
+    components/*.tsx          React UI. Talks ONLY to the page object.
+    server/*-repository.ts    Drizzle data access (server-only).
+    server/*-types.ts         Shared response types.
+    lib/*-page-types.ts       TypeScript view of the JS page object.
+packages/
+  domain/      Pure business rules (no I/O), with tests. One file per service.
+  db/          Drizzle schemas, client, seed. Migrations go to supabase/migrations.
+  agent-kit/   Shared glue: Next headers, route helpers, React hooks, and browser
+               modules (assistant-mount.js, json-api.js, partner-window.js, CSS).
+  a11y/        (planned) The accessibility layer.
+scripts/
+  agent-sites.mjs   The registry of sites (add a site = one line here).
+  sync-runtime.mjs  Copies runtime + kit + a11y into each app's public/.
+  build-agents.mjs  Builds/checks every .hocon into .network.json.
+supabase/migrations/  SQL generated by drizzle-kit. Commit them.
+vendor/agentic-web/   Cognizant's repo (submodule). Read-only.
+```
+
+## 5. Architecture patterns (follow them in new code)
+
+**One page object per site.** `public/js/<site>-page.js` holds the page state and every
+operation (search, show, book…). Three callers share the *same module instance*, loaded
+by the *same URL*: the React page (via `importPublicModule` + `useSyncExternalStore`),
+`site-actions.js` (the assistant's tools) and `site.js` (dialog details). So a click and an
+assistant action change the same state. React never re-implements an operation.
+
+**Business rules live in `packages/domain`** as pure functions that return
+`{ ok: true, ... }` or `{ ok: false, reason, field }`. They never throw to refuse:
+Cognizant's runtime reports a thrown error to the model as "unknown outcome". API routes
+answer refusals with HTTP 200, malformed input with 400, crashes with 500.
+
+**Every write is a transaction** with a lock (row lock or `pg_advisory_xact_lock`) and
+re-runs the same domain check inside it, so two visitors can't take the last slot, vehicle
+or unit.
+
+**Action effects**: `read` (changes nothing), `write` (changes the page; call only when the
+visitor asks), `irreversible` (books/orders; the browser asks the visitor first). The
+dialog's details come from the site's own preview endpoint, so the visitor never confirms
+something the server would refuse.
+
+**Partner (cross-site) bookings.** Another site's assistant never books directly. It calls
+`request_<thing>` through the bridge, which opens `PartnerWindow`
+(`packages/agent-kit/browser/partner-window.js`) on the providing site. The visitor types
+their name, phone and address there. The calling agent gets back only a code, times and
+price. Writes allow only the exact origins in `js/partners.js` (never `"*"`).
+
+**Runtime action-schema subset.** Allowed keywords: `type, properties, required,
+additionalProperties (must be false), items, enum, minimum, maximum, minLength,
+maxLength, minItems, maxItems, format (date|email), title, description, default`. Anything
+else, such as `pattern`, makes the assistant fail to start. Validate formats on the server.
+
+**Time zone**: every service runs on `America/New_York`. Every state returned to the model
+includes today's date, and dates/times come in two forms: ISO for actions and a readable
+label for people.
+
+## 6. Running it locally
+
+```bash
+git clone --recurse-submodules https://github.com/carerouteproject-cmyk/carerouteproject.git
+cd carerouteproject
+npm install
+```
+
+**Database.** Either a Supabase project (copy `.env.example` to `.env` and to each
+`apps/<site>/.env.local`), or a throwaway local Postgres with PGlite (no install, no Docker):
+
+```bash
+npx -y -p @electric-sql/pglite -p @electric-sql/pglite-socket pglite-server --db=./.pglite --port=55432 --max-connections=10
+# in each apps/<site>/.env.local and in .env:
+# DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:55432/postgres
+```
+
+Then create the tables and demo data:
+
+```bash
+npm run db:migrate -w @careroute/db
+npm run db:seed -w @careroute/db
+```
+
+**Run a site** (each `dev` script first syncs the runtime into `public/`):
+
+```bash
+npm run dev -w @careroute/clinic      # http://clinic.localhost:3001
+npm run dev -w @careroute/transport   # http://rides.localhost:3002
+npm run dev -w @careroute/pharmacy    # http://pharmacy.localhost:3003
+```
+
+Use the `*.localhost` host names, not `localhost:PORT`: linked sites need different host
+names so each keeps its own saved AI key. To chat, open "AI model settings" on the page and
+paste a key with a **low spending limit**.
+
+**Checks before committing:**
+
+```bash
+npm run agents:check                      # every .hocon matches its .network.json
+npx vitest run --root packages/domain     # domain tests
+npm run build -w @careroute/<site>        # typecheck + build one app
+```
+
+After editing a `.hocon`, run `npm run agents:build -- <site>` and commit the regenerated
+files. After changing a Drizzle schema, run `npm run db:generate -w @careroute/db` and
+commit the new migration.
+
+## 7. Status (keep this section current)
+
+Done and tested locally:
+- Clinic, rides and pharmacy sites: domain rules + tests, schemas + migrations + seed, API,
+  page object, assistant actions, confirmation dialogs, bridge reads and partner windows.
+- Shared kit: Next headers, route helpers, React hooks, JSON client, partner window.
+
+To do, in order:
+1. **CareRoute coordinator** (`apps/careroute`): a network that links the three partner
+   networks (`allowed_peers`, link labels, consent cards) and plans the trip: appointment →
+   ride that arrives on time (`timeMeans: "arrive-by"`) → pharmacy order. Its own actions:
+   care profile (zone, mobility needs, kept in the browser) and the trip plan view.
+2. **Accessibility layer** (`packages/a11y/browser/careroute-a11y.js`): Web Speech API voice
+   input/output on top of the runtime's chat (`#ns-input`, `#ns-msgs`), large text and
+   contrast toggles, reading dialogs and consent cards aloud (events
+   `careroute:dialog-opened`, `careroute:consent-shown`), written chat always available.
+3. **UI redesign** in the agreed visual style (see the team's decision in chat/issues).
+4. Production: Supabase project, one Vercel project per app, production origins in every
+   `js/partners.js`, `peer` URLs in CareRoute's manifest.
+5. README for judges, demo video, Devpost write-up.
+
+## 8. Known gotchas
+
+- In some embedded browsers the `<dialog>` `close` event never fires; `assistant-mount.js`
+  settles the dialog from its buttons directly. Keep it that way.
+- The checker clicks nothing that says sign in, checkout, buy, order now, delete… Keep the
+  chat reachable without those.
+- `public/runtime`, `public/kit`, `public/a11y` are generated: edit `packages/agent-kit/browser`
+  or `packages/a11y/browser` instead, then `npm run agents:sync`.
+- Next.js imports the page object by URL with `webpackIgnore`/`turbopackIgnore` comments.
+  Don't import it with a normal `import`, or React gets a second copy of the state.
+- Use the transaction pooler URL (port 6543) for the apps and the session pooler (5432) for
+  migrations (`DATABASE_MIGRATION_URL`).
+
+## 9. Git workflow
+
+- Branch `main` is the shared branch. Commit small, working steps with clear English
+  messages. Pull before you push.
+- Never commit `.env*` (except `.env.example`), `node_modules`, `.next`, `.pglite`.

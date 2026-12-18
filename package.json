@@ -1,0 +1,27 @@
+{
+  "name": "careroute",
+  "private": true,
+  "description": "CareRoute: an accessible assistant that coordinates clinic, transport and pharmacy agentic websites on the Open Agentic Web.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "packageManager": "npm@11.6.2",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "agents:sync": "node scripts/sync-runtime.mjs",
+    "agents:build": "node scripts/build-agents.mjs",
+    "agents:check": "node scripts/build-agents.mjs --check"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.17",
+    "typescript": "^5.9.3"
+  }
+}

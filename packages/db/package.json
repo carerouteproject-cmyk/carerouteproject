@@ -1,0 +1,29 @@
+{
+  "name": "@careroute/db",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Postgres (Supabase) schema, migrations, seed data and the server-only database client.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./schema": "./src/schema/index.ts",
+    "./schema/clinic": "./src/schema/clinic.ts",
+    "./schema/transport": "./src/schema/transport.ts",
+    "./schema/pharmacy": "./src/schema/pharmacy.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "db:seed": "tsx src/seed/index.ts"
+  },
+  "dependencies": {
+    "@careroute/domain": "*",
+    "drizzle-orm": "^0.45.4",
+    "postgres": "^4.3.0"
+  },
+  "devDependencies": {
+    "drizzle-kit": "^0.31.11",
+    "tsx": "^4.23.16"
+  }
+}

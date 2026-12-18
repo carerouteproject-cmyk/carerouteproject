@@ -1,0 +1,85 @@
+{
+  "brand": "Riverbend Pharmacy Assistant",
+  "networks": [
+    {
+      "name": "riverbend_pharmacy",
+      "front_man": "pharmacy_assistant",
+      "hocon": "./riverbend_pharmacy.network.json",
+      "description": "Find medicines and health products, fill a basket and order for pickup or home delivery at Riverbend Pharmacy.",
+      "tags": [
+        "agentified-website",
+        "pharmacy",
+        "health",
+        "delivery",
+        "accessibility"
+      ],
+      "sample_queries": [
+        "Do you have eye drops for dry eyes, and how much are they?",
+        "Add two packs of paracetamol to my basket.",
+        "What would delivery to Lakeshore on Saturday morning cost?",
+        "Can you tell me which medicine I should take for my headache?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Riverbend Pharmacy calls no partner sites. Partner sites, such as CareRoute, may call this network."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "riverbend_pharmacy",
+    "front_man": "pharmacy_assistant",
+    "available": false,
+    "reason": "The agents run in the visitor's browser; no public MCP facade is offered."
+  },
+  "theme": {
+    "primary": "#1f6f3f"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "riverbend_pharmacy",
+        "front_man": "pharmacy_assistant",
+        "aliases": [
+          "riverbend_pharmacy",
+          "pharmacy_assistant"
+        ],
+        "url": "riverbend_pharmacy"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_pharmacy_info",
+      "search_products",
+      "show_products",
+      "update_basket",
+      "quote_order",
+      "place_order",
+      "request_order"
+    ]
+  }
+}

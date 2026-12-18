@@ -1,0 +1,109 @@
+/* Styles of the window a site opens for a partner's booking (kit/partner-window.js).
+   Large text and high contrast, because CareRoute's visitors may have low vision.
+   Each site sets --brand in its own small stylesheet that imports this one. */
+
+:root {
+  --ink: #10243a;
+  --paper: #ffffff;
+  --brand: #0b5f8a;
+  --error: #a4161a;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 125%;
+  line-height: 1.5;
+  color: var(--ink);
+  background: #f2f6f9;
+}
+
+body {
+  margin: 0;
+}
+
+header {
+  background: var(--brand);
+  color: var(--paper);
+  padding: 0.75rem 1.25rem;
+  font-weight: 700;
+}
+
+.booking-window {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 1.25rem;
+}
+
+.panel,
+.confirmation {
+  background: var(--paper);
+  border: 2px solid #c9d6e2;
+  border-radius: 0.75rem;
+  padding: 1rem 1.25rem;
+  margin-block: 1rem;
+}
+
+fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0 0 1rem;
+}
+
+legend {
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+
+input[type="text"],
+input[type="tel"] {
+  font: inherit;
+  padding: 0.6rem 0.75rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.5rem;
+}
+
+.check {
+  display: block;
+  margin-block: 0.35rem;
+}
+
+.check input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+button {
+  font: inherit;
+  font-weight: 700;
+  padding: 0.75rem 1.25rem;
+  border-radius: 0.5rem;
+  border: 2px solid var(--brand);
+  background: var(--brand);
+  color: var(--paper);
+  cursor: pointer;
+}
+
+button.secondary {
+  background: var(--paper);
+  color: var(--brand);
+}
+
+:focus-visible {
+  outline: 4px solid #f5a524;
+  outline-offset: 2px;
+}
+
+.field-error {
+  color: var(--error);
+  font-weight: 700;
+  margin: 0;
+}

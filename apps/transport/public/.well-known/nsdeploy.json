@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "riverbend_rides",
+      "front_man": "rides_assistant",
+      "aliases": [
+        "riverbend_rides",
+        "rides_assistant"
+      ],
+      "url": "riverbend_rides"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

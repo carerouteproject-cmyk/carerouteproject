@@ -1,0 +1,82 @@
+{
+  "brand": "Riverbend Rides Assistant",
+  "networks": [
+    {
+      "name": "riverbend_rides",
+      "front_man": "rides_assistant",
+      "hocon": "./riverbend_rides.network.json",
+      "description": "Price and book rides across Riverbend, including wheelchair-accessible vans and drivers who help door to door.",
+      "tags": [
+        "agentified-website",
+        "transport",
+        "rides",
+        "accessibility"
+      ],
+      "sample_queries": [
+        "Which ride types can take a passenger who stays in a wheelchair?",
+        "How much is an accessible van from Lakeshore to Downtown, arriving by 10:00 AM on Monday?",
+        "Show that ride on the page.",
+        "Can you book me a flight?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Riverbend Rides calls no partner sites. Partner sites, such as CareRoute, may call this network."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "riverbend_rides",
+    "front_man": "rides_assistant",
+    "available": false,
+    "reason": "The agents run in the visitor's browser; no public MCP facade is offered."
+  },
+  "theme": {
+    "primary": "#8a3b0b"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "riverbend_rides",
+        "front_man": "rides_assistant",
+        "aliases": [
+          "riverbend_rides",
+          "rides_assistant"
+        ],
+        "url": "riverbend_rides"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_rides_info",
+      "quote_ride",
+      "show_ride_quote",
+      "book_ride",
+      "request_ride"
+    ]
+  }
+}

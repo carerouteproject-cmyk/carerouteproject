@@ -1,0 +1,271 @@
+/* Riverbend Health Clinic styles. Large base text, strong contrast and visible focus,
+   because many visitors have low vision or use a keyboard or screen reader. */
+
+:root {
+  --ink: #10243a;
+  --muted: #3f5367;
+  --paper: #ffffff;
+  --page: #f2f6f9;
+  --brand: #0b5f8a;
+  --brand-dark: #083f5c;
+  --line: #c9d6e2;
+  --error: #a4161a;
+  --success: #1f6f3f;
+  --focus: #f5a524;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 112.5%;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--page);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+:focus-visible {
+  outline: 4px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: -999px;
+}
+
+.skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+  background: var(--paper);
+  padding: 0.5rem 1rem;
+  z-index: 10;
+}
+
+.site-header {
+  background: var(--brand);
+  color: var(--paper);
+  padding: 1rem 1.5rem;
+}
+
+.site-header .brand {
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin: 0;
+}
+
+.site-header .tagline {
+  margin: 0.25rem 0 0;
+}
+
+.layout {
+  max-width: 64rem;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+.card {
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.card.success {
+  border-color: var(--success);
+}
+
+h1,
+h2 {
+  line-height: 1.25;
+  margin-top: 0;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0;
+}
+
+.facts dt {
+  font-weight: 700;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 1rem;
+  align-items: end;
+}
+
+.form-grid label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: 600;
+}
+
+.form-grid fieldset {
+  grid-column: 1 / -1;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.form-grid legend {
+  font-weight: 700;
+}
+
+.check {
+  display: flex !important;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 400 !important;
+}
+
+.check input {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+input,
+select,
+textarea {
+  font: inherit;
+  padding: 0.55rem 0.7rem;
+  border: 2px solid var(--ink);
+  border-radius: 0.5rem;
+  background: var(--paper);
+}
+
+button {
+  font: inherit;
+  font-weight: 700;
+  padding: 0.7rem 1.2rem;
+  border-radius: 0.5rem;
+  border: 2px solid var(--brand);
+  background: var(--brand);
+  color: var(--paper);
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--brand-dark);
+}
+
+button.secondary {
+  background: var(--paper);
+  color: var(--brand);
+}
+
+button:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  grid-column: 1 / -1;
+}
+
+.slots {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.slots li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  border: 2px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 0.75rem 1rem;
+}
+
+.slots li span {
+  display: block;
+  color: var(--muted);
+}
+
+.slots button[aria-pressed="true"] {
+  background: var(--success);
+  border-color: var(--success);
+}
+
+.notice.error,
+.field-error {
+  color: var(--error);
+  font-weight: 700;
+}
+
+.site-footer {
+  text-align: center;
+  color: var(--muted);
+  padding: 1.5rem;
+  font-size: 0.9rem;
+}
+
+/* The assistant, in the clinic's palette. White text sits on --ns-primary. */
+#agent-app {
+  --ns-font: inherit;
+  --ns-primary: #0b5f8a;
+  --ns-accent: #083f5c;
+  --ns-fg: #10243a;
+  --ns-muted: #3f5367;
+  --ns-border: #c9d6e2;
+}
+
+.assistant {
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 1.25rem 1.5rem;
+}
+
+/* The assistant's buttons keep the runtime's own look, not the page's button rule. */
+#agent-app button:hover {
+  background: revert-layer;
+}
+
+/* The confirmation dialog site.js adds to <body>. */
+.assistant-review {
+  max-width: 34rem;
+  border: 2px solid var(--brand);
+  border-radius: 0.75rem;
+  padding: 1.5rem;
+}
+
+.assistant-review dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+}
+
+.assistant-review dt {
+  font-weight: 700;
+}
+
+.assistant-review dd {
+  margin: 0;
+}
+
+.assistant-review .assistant-decline {
+  background: var(--paper);
+  color: var(--brand);
+  margin-left: 0.5rem;
+}

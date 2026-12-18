@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "riverbend_clinic",
+      "front_man": "clinic_assistant",
+      "aliases": [
+        "riverbend_clinic",
+        "clinic_assistant"
+      ],
+      "url": "riverbend_clinic"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
