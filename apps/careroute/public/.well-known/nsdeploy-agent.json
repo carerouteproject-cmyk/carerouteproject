@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "careroute_coordinator",
+  "front_man": "careroute_assistant",
+  "available": false,
+  "reason": "The agents run in the visitor's browser; no public MCP facade is offered."
+}

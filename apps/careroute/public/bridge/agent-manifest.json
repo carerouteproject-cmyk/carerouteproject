@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "careroute_coordinator"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

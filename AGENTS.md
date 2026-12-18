@@ -20,10 +20,19 @@ each a full "agentified" website with its own assistant, plus the coordinator:
 
 | App folder | Site | Network name | Local URL |
 | --- | --- | --- | --- |
-| `apps/careroute` | CareRoute coordinator (**not built yet**) | `careroute_coordinator` | http://careroute.localhost:3000 |
+| `apps/careroute` | CareRoute coordinator: landing `/` + panel `/app` | `careroute_coordinator` | http://careroute.localhost:3000 |
 | `apps/clinic` | Riverbend Health Clinic: doctors, appointments | `riverbend_clinic` | http://clinic.localhost:3001 |
 | `apps/transport` | Riverbend Rides: accessible rides by zone | `riverbend_rides` | http://rides.localhost:3002 |
 | `apps/pharmacy` | Riverbend Pharmacy: medicines, pickup or delivery | `riverbend_pharmacy` | http://pharmacy.localhost:3003 |
+
+**CareRoute is not tied to these three sites.** Each role it coordinates (health care,
+transport, pharmacy, other service) is a *link slot* that the visitor can bind to **any**
+Open Agentic Web site from the panel's "Connected services" card. The Riverbend sites are
+only the demo defaults. See §5, "Connecting any business".
+
+**What we submit to the judges:** `https://<careroute-domain>/app`. The conformance check
+opens exactly that URL and does not follow links, so the chat must be on it (the landing
+page `/` has no chat).
 
 There is also a planned **accessibility library** (`packages/a11y`): one script that adds
 voice input and output, large text, high contrast and spoken confirmations to any site
@@ -139,6 +148,29 @@ additionalProperties (must be false), items, enum, minimum, maximum, minLength,
 maxLength, minItems, maxItems, format (date|email), title, description, default`. Anything
 else, such as `pattern`, makes the assistant fail to start. Validate formats on the server.
 
+**Connecting any business (CareRoute only).** The coordinator's `.hocon` declares
+`link_slots` (`health_care`, `transport`, `pharmacy`, `other_service`) instead of fixed
+partner URLs. `apps/careroute/public/js/connections.js` reads any site's public
+`agent-manifest.json`, picks its network and writes the binding into the runtime's
+browser-local link store (key `nsdeploy-link-v1::<base>::careroute_coordinator::<slot>`, see
+`runtime/engine.js` `_linkKey`) and into the live network. `site.js` overrides
+`engine.onLinkRequired` so the chat never asks for a URL: an unbound role answers "not
+connected". The runtime still shows its consent card before the first contact with each
+site. The build warns about `link_slots`; that warning is expected. Demo defaults live in
+`public/js/directory.js` (fill in the production URLs after deploying). Only sites whose
+bridge lists CareRoute's origin in `callerOrigins` accept bookings from it; any other site
+can still answer questions.
+
+**CareRoute keeps no server data.** Care profile (zone, needs, language), errand plan and
+connections live in `localStorage`. No names, phones or addresses, ever.
+
+**Design system.** `apps/careroute/src/app/globals.css`: warm white surfaces, very bold
+headlines with one phrase on a red block (`.highlight`), a floating black pill nav, pill
+buttons (`.btn-*`), large rounded cards (`.card`, `.tile`). Inspired by nexfyapp.com and
+https://threadly-hazel-six.vercel.app/. Accessibility: 18px base text, AA contrast, visible
+focus, `data-text="large"` and `data-contrast="high"` on `<html>`. The partner sites will be
+restyled with the same system, each keeping its own brand color.
+
 **Time zone**: every service runs on `America/New_York`. Every state returned to the model
 includes today's date, and dates/times come in two forms: ISO for actions and a readable
 label for people.
@@ -170,6 +202,7 @@ npm run db:seed -w @careroute/db
 **Run a site** (each `dev` script first syncs the runtime into `public/`):
 
 ```bash
+npm run dev -w @careroute/careroute   # http://careroute.localhost:3000 (landing) and /app (panel)
 npm run dev -w @careroute/clinic      # http://clinic.localhost:3001
 npm run dev -w @careroute/transport   # http://rides.localhost:3002
 npm run dev -w @careroute/pharmacy    # http://pharmacy.localhost:3003
@@ -185,7 +218,11 @@ paste a key with a **low spending limit**.
 npm run agents:check                      # every .hocon matches its .network.json
 npx vitest run --root packages/domain     # domain tests
 npm run build -w @careroute/<site>        # typecheck + build one app
+# Cognizant's own check (the judges run it). Use localhost, not *.localhost, with --local-site:
+node vendor/agentic-web/conformance/check_site.mjs http://localhost:3000/app --local-site
 ```
+
+Run all four sites at once to try a full errand from CareRoute's panel.
 
 After editing a `.hocon`, run `npm run agents:build -- <site>` and commit the regenerated
 files. After changing a Drizzle schema, run `npm run db:generate -w @careroute/db` and
@@ -197,19 +234,23 @@ Done and tested locally:
 - Clinic, rides and pharmacy sites: domain rules + tests, schemas + migrations + seed, API,
   page object, assistant actions, confirmation dialogs, bridge reads and partner windows.
 - Shared kit: Next headers, route helpers, React hooks, JSON client, partner window.
+- CareRoute coordinator: landing page, `/app` panel (assistant, errand plan, connected
+  services, "about me" profile, larger text / high contrast), link slots bound to any
+  agentic site (tested with the Riverbend sites and with a real external site from
+  Cognizant's public list). `check_site.mjs` on `/app`: **PASS**.
+
+Not yet tested: a full errand with a real model (needs an AI key in the panel's settings).
 
 To do, in order:
-1. **CareRoute coordinator** (`apps/careroute`): a network that links the three partner
-   networks (`allowed_peers`, link labels, consent cards) and plans the trip: appointment →
-   ride that arrives on time (`timeMeans: "arrive-by"`) → pharmacy order. Its own actions:
-   care profile (zone, mobility needs, kept in the browser) and the trip plan view.
+1. **End-to-end run with a real model**: tune the coordinator's instructions from real
+   conversations (appointment → arrive-by ride → pharmacy order).
 2. **Accessibility layer** (`packages/a11y/browser/careroute-a11y.js`): Web Speech API voice
    input/output on top of the runtime's chat (`#ns-input`, `#ns-msgs`), large text and
    contrast toggles, reading dialogs and consent cards aloud (events
    `careroute:dialog-opened`, `careroute:consent-shown`), written chat always available.
-3. **UI redesign** in the agreed visual style (see the team's decision in chat/issues).
+3. **Restyle the partner sites** with CareRoute's design system (each keeps its brand color).
 4. Production: Supabase project, one Vercel project per app, production origins in every
-   `js/partners.js`, `peer` URLs in CareRoute's manifest.
+   `js/partners.js`, production demo URLs in `apps/careroute/public/js/directory.js`.
 5. README for judges, demo video, Devpost write-up.
 
 ## 8. Known gotchas

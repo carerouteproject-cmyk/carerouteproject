@@ -1,0 +1,26 @@
+{
+  "name": "@careroute/careroute",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CareRoute: an accessible assistant that coordinates any agentic website for one errand, by voice or chat.",
+  "type": "module",
+  "scripts": {
+    "predev": "node ../../scripts/sync-runtime.mjs careroute",
+    "dev": "next dev --port 3000",
+    "prebuild": "node ../../scripts/sync-runtime.mjs careroute && node ../../scripts/build-agents.mjs careroute --check",
+    "build": "next build",
+    "start": "next start --port 3000",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@careroute/agent-kit": "*",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.2.3"
+  }
+}

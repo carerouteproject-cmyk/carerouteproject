@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "careroute_coordinator",
+      "front_man": "careroute_assistant",
+      "aliases": [
+        "careroute_coordinator",
+        "careroute"
+      ],
+      "url": "careroute_coordinator"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

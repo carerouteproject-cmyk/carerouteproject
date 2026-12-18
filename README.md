@@ -17,7 +17,7 @@ agent runs in the visitor's browser.
 | Riverbend Health Clinic | Finds doctors (languages, step-free rooms) and books appointments |
 | Riverbend Rides | Prices and books rides, including wheelchair vans, with "arrive by" planning |
 | Riverbend Pharmacy | Finds products, fills a shared basket, orders for pickup or delivery |
-| CareRoute (in progress) | Coordinates the three for one errand |
+| CareRoute | Coordinates them for one errand, and connects to any other agentic website |
 
 Riverbend and everyone in it are fictional. No real appointments, rides or orders are made.
 
