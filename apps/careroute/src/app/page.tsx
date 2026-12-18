@@ -1,84 +1,25 @@
 /**
- * / — the CareRoute landing page: what it does, how it works, that it works with any
- * agentic website, accessibility and privacy. The assistant itself lives at /app.
+ * / — CareRoute's single page. The assistant comes first, with no sign-in, so the
+ * conformance check and every visitor find it at the site's main address. How it works,
+ * openness, accessibility and privacy follow below it. /app redirects here.
  */
-import Link from "next/link";
+import type { Metadata } from "next";
+import { CarePanel } from "@/components/CarePanel";
 import { SiteNav } from "@/components/SiteNav";
 
-/** The preview card's errand, as CareRoute's panel would show it. */
-const PREVIEW_STEPS = [
-  { icon: "🩺", title: "Cardiology with Dr. Sato", meta: "Tue, Dec 22 · 10:00 AM · Step-free room", status: "Booked" },
-  { icon: "🚐", title: "Wheelchair van to the clinic", meta: "Pickup 9:20 AM · Arrives 9:45 AM · $27.00", status: "Booked" },
-  { icon: "💊", title: "Blood pressure monitor", meta: "Delivery Tue, 3–6 PM · Free", status: "Ordered" },
-];
+export const metadata: Metadata = {
+  title: "CareRoute — your assistant",
+};
 
 /** Kinds of sites CareRoute can work with. */
 const SITE_KINDS = ["Clinics", "Hospitals", "Ride services", "Pharmacies", "Groceries", "Home care", "Community centers", "Any agentic website"];
 
-export default function LandingPage() {
+export default function HomePage() {
   return (
     <>
-      <SiteNav variant="landing" />
+      <SiteNav />
       <main id="main">
-        <section className="hero" aria-labelledby="hero-heading">
-          <div className="hero-inner">
-            <div>
-              <p className="eyebrow">Built on the Open Agentic Web</p>
-              <h1 id="hero-heading" className="display">
-                One errand. <span className="soft">Many websites.</span> <span className="highlight">Just ask.</span>
-              </h1>
-              <p className="lead">
-                CareRoute books the doctor, arranges an accessible ride that gets you there on time and orders your medicine,
-                across independent websites, by voice or by typing. Made for older people and anyone with low vision or
-                reduced mobility.
-              </p>
-              <div className="hero-actions">
-                <Link className="btn btn-accent" href="/app">
-                  Open CareRoute <span aria-hidden="true">→</span>
-                </Link>
-                <a className="btn btn-light" href="#how">
-                  See how it works
-                </a>
-              </div>
-              <ul className="checks">
-                <li>No sign-up</li>
-                <li>Voice or text</li>
-                <li>You approve every step</li>
-              </ul>
-            </div>
-
-            <figure className="mock" aria-label="Example: CareRoute planning an errand">
-              <div className="mock-bar">
-                <span aria-hidden="true" />
-                <span aria-hidden="true" />
-                <span aria-hidden="true" />
-                <strong>My errand · this week</strong>
-              </div>
-              <div className="mock-body">
-                <p className="bubble bubble-user">
-                  I need a heart doctor next week, a wheelchair van to get there, and my blood pressure monitor delivered.
-                </p>
-                <p className="bubble bubble-bot">Done. Here is your plan. Each site asked you before it booked.</p>
-                {PREVIEW_STEPS.map((step) => (
-                  <div key={step.title} className="step-row">
-                    <span className="step-icon" aria-hidden="true">
-                      {step.icon}
-                    </span>
-                    <div>
-                      <p>
-                        <strong>{step.title}</strong>
-                      </p>
-                      <p>
-                        <small>{step.meta}</small>
-                      </p>
-                    </div>
-                    <span className="status">{step.status}</span>
-                  </div>
-                ))}
-              </div>
-            </figure>
-          </div>
-        </section>
+        <CarePanel />
 
         <div className="band">
           <section id="how" className="section" aria-labelledby="how-heading">
@@ -173,23 +114,11 @@ export default function LandingPage() {
             </p>
           </div>
         </section>
-
-        <section className="cta" aria-labelledby="cta-heading">
-          <h2 id="cta-heading" className="headline">
-            Try the demo city of Riverbend.
-          </h2>
-          <p className="lead">A clinic, a ride service and a pharmacy are already connected. Ask for anything.</p>
-          <div className="hero-actions" style={{ justifyContent: "center" }}>
-            <Link className="btn btn-accent" href="/app">
-              Open CareRoute <span aria-hidden="true">→</span>
-            </Link>
-          </div>
-        </section>
       </main>
       <footer className="footer">
         <p>
-          CareRoute · Built for the Cognizant Open Agentic Web Challenge. Riverbend and its services are fictional; no real
-          appointments, rides or orders are made.
+          CareRoute · Built for the Cognizant Open Agentic Web Challenge. It runs its assistant in your browser, on the AI
+          provider you choose. Riverbend and its services are fictional: no real appointments, rides or orders are made.
         </p>
       </footer>
     </>

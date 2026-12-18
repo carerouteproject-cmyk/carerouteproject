@@ -12,6 +12,10 @@ import { agentFileHeaders } from "@careroute/agent-kit/next";
 const nextConfig: NextConfig = {
   // Workspace packages are published as TypeScript source.
   transpilePackages: ["@careroute/agent-kit"],
+  // CareRoute used to have a separate panel at /app; old links land on the single page.
+  async redirects() {
+    return [{ source: "/app", destination: "/", permanent: true }];
+  },
   async headers() {
     return agentFileHeaders({ networkName: "careroute_coordinator" });
   },

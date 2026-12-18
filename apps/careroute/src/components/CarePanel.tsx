@@ -1,6 +1,7 @@
 "use client";
 /**
- * The CareRoute panel: the assistant (chat and voice) on the left; the errand plan,
+ * The top of CareRoute's single page: a short introduction, then the assistant (chat and
+ * voice) on the left; the errand plan,
  * the visitor's profile and the connected services on the right. Every operation goes
  * through the shared page object, so the panel and the assistant change the same state.
  */
@@ -24,11 +25,17 @@ export function CarePanel() {
   });
 
   return (
-    <main id="main" className="panel">
+    <section id="assistant" className="panel" aria-label="CareRoute assistant">
       <div className="panel-head">
         <div>
-          <h1>What do you need today?</h1>
-          <p>Ask by voice or by typing. CareRoute arranges it with your connected services.</p>
+          <p className="eyebrow">Built on the Open Agentic Web</p>
+          <h1>
+            One errand. <span className="soft">Many websites.</span> <span className="highlight">Just ask.</span>
+          </h1>
+          <p>
+            Tell CareRoute what you need, by voice or by typing. It books the doctor, a ride that gets you there on time and
+            your medicine, asking you before every step.
+          </p>
         </div>
         <DisplaySettings />
       </div>
@@ -52,7 +59,7 @@ export function CarePanel() {
           )}
         </div>
       </div>
-    </main>
+    </section>
   );
 }
 

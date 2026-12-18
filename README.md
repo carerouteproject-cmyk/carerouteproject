@@ -23,7 +23,7 @@ Riverbend and everyone in it are fictional. No real appointments, rides or order
 
 ## Live demo
 
-Open **https://careroute-tau.vercel.app/app** and ask for an errand. The partner sites:
+Open **https://careroute-tau.vercel.app** and ask for an errand. The partner sites:
 [clinic](https://riverbend-clinic.vercel.app), [rides](https://riverbend-rides.vercel.app),
 [pharmacy](https://riverbend-pharmacy.vercel.app).
 

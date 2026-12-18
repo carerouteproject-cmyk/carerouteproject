@@ -75,7 +75,7 @@ CareRoute's exact origin, and CareRoute connects the Riverbend sites by default.
 ## 4. Check
 
 ```bash
-node vendor/agentic-web/conformance/check_site.mjs https://<careroute-domain>/app
+node vendor/agentic-web/conformance/check_site.mjs https://<careroute-domain>/
 ```
 
-Submit `https://<careroute-domain>/app` to Devpost: the check opens exactly that URL.
+Submit `https://<careroute-domain>/` to Devpost: the check opens exactly that URL.

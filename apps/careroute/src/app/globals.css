@@ -588,7 +588,7 @@ a {
   font-size: 0.85rem;
 }
 
-/* ---------- Panel (/app) ---------- */
+/* ---------- Assistant (top of the single page) ---------- */
 
 .panel {
   max-width: 1280px;
@@ -616,6 +616,21 @@ a {
 .panel-head p {
   margin: 6px 0 0;
   color: var(--muted);
+}
+
+.panel-head .eyebrow {
+  margin-bottom: 10px;
+}
+
+.panel-head > div > p:last-child {
+  max-width: 40em;
+  font-size: 1.1rem;
+}
+
+/* The fixed nav covers the top of a section reached from its links. */
+#assistant,
+.section {
+  scroll-margin-top: 96px;
 }
 
 .panel-grid {

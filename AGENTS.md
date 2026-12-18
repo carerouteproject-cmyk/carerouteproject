@@ -20,7 +20,7 @@ each a full "agentified" website with its own assistant, plus the coordinator:
 
 | App folder | Site | Network name | Local URL |
 | --- | --- | --- | --- |
-| `apps/careroute` | CareRoute coordinator: landing `/` + panel `/app` | `careroute_coordinator` | http://careroute.localhost:3000 |
+| `apps/careroute` | CareRoute coordinator: one page at `/` (`/app` redirects there) | `careroute_coordinator` | http://careroute.localhost:3000 |
 | `apps/clinic` | Riverbend Health Clinic: doctors, appointments | `riverbend_clinic` | http://clinic.localhost:3001 |
 | `apps/transport` | Riverbend Rides: accessible rides by zone | `riverbend_rides` | http://rides.localhost:3002 |
 | `apps/pharmacy` | Riverbend Pharmacy: medicines, pickup or delivery | `riverbend_pharmacy` | http://pharmacy.localhost:3003 |
@@ -30,9 +30,10 @@ transport, pharmacy, other service) is a *link slot* that the visitor can bind t
 Open Agentic Web site from the panel's "Connected services" card. The Riverbend sites are
 only the demo defaults. See §5, "Connecting any business".
 
-**What we submit to the judges:** `https://<careroute-domain>/app`. The conformance check
-opens exactly that URL and does not follow links, so the chat must be on it (the landing
-page `/` has no chat).
+**What we submit to the judges:** `https://<careroute-domain>/`. CareRoute is one page:
+the assistant comes first, then how it works, openness, accessibility and privacy. The
+conformance check opens exactly the submitted URL and does not follow links, so the chat
+must stay on `/`. `/app` (the old panel) redirects to `/`.
 
 The **accessibility layer** (`packages/a11y/browser/careroute-a11y.js`) adds voice to any
 site built with Cognizant's runtime: each `site.js` calls `attachVoice()` before
@@ -220,7 +221,7 @@ npm run db:seed -w @careroute/db
 **Run a site** (each `dev` script first syncs the runtime into `public/`):
 
 ```bash
-npm run dev -w @careroute/careroute   # http://careroute.localhost:3000 (landing) and /app (panel)
+npm run dev -w @careroute/careroute   # http://careroute.localhost:3000 (the single page)
 npm run dev -w @careroute/clinic      # http://clinic.localhost:3001
 npm run dev -w @careroute/transport   # http://rides.localhost:3002
 npm run dev -w @careroute/pharmacy    # http://pharmacy.localhost:3003
@@ -237,7 +238,7 @@ npm run agents:check                      # every .hocon matches its .network.js
 npx vitest run --root packages/domain     # domain tests
 npm run build -w @careroute/<site>        # typecheck + build one app
 # Cognizant's own check (the judges run it). Use localhost, not *.localhost, with --local-site:
-node vendor/agentic-web/conformance/check_site.mjs http://localhost:3000/app --local-site
+node vendor/agentic-web/conformance/check_site.mjs http://localhost:3000/ --local-site
 ```
 
 Run all four sites at once to try a full errand from CareRoute's panel.
@@ -252,17 +253,17 @@ Done and tested locally:
 - Clinic, rides and pharmacy sites: domain rules + tests, schemas + migrations + seed, API,
   page object, assistant actions, confirmation dialogs, bridge reads and partner windows.
 - Shared kit: Next headers, route helpers, React hooks, JSON client, partner window.
-- CareRoute coordinator: landing page, `/app` panel (assistant, errand plan, connected
+- CareRoute coordinator: one page at `/` (assistant with voice, errand plan, connected
   services, "about me" profile, larger text / high contrast), link slots bound to any
   agentic site (tested with the Riverbend sites and with a real external site from
-  Cognizant's public list). `check_site.mjs` on `/app`: **PASS**.
+  Cognizant's public list). `check_site.mjs` on `/`: **PASS**.
 
 Live on Vercel (team "carerouteproject"); every push to `main` deploys all four:
-- CareRoute: https://careroute-tau.vercel.app (panel: https://careroute-tau.vercel.app/app, the URL to submit)
+- CareRoute: https://careroute-tau.vercel.app (the URL to submit)
 - Clinic: https://riverbend-clinic.vercel.app
 - Rides: https://riverbend-rides.vercel.app
 - Pharmacy: https://riverbend-pharmacy.vercel.app
-Supabase is live: the partner sites read `DATABASE_URL` from Vercel (set with `node scripts/push-vercel-env.mjs`). All four sites PASS Cognizant's check (CareRoute at `/app`).
+Supabase is live: the partner sites read `DATABASE_URL` from Vercel (set with `node scripts/push-vercel-env.mjs`). All four sites PASS Cognizant's check, each at its main address.
 
 Not yet tested: a full errand with a real model (needs an AI key in the panel's settings).
 
