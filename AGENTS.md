@@ -178,12 +178,18 @@ can still answer questions.
 **CareRoute keeps no server data.** Care profile (zone, needs, language), errand plan and
 connections live in `localStorage`. No names, phones or addresses, ever.
 
-**Design system.** `apps/careroute/src/app/globals.css`: warm white surfaces, very bold
-headlines with one phrase on a red block (`.highlight`), a floating black pill nav, pill
-buttons (`.btn-*`), large rounded cards (`.card`, `.tile`). Inspired by nexfyapp.com and
-https://threadly-hazel-six.vercel.app/. Accessibility: 18px base text, AA contrast, visible
-focus, `data-text="large"` and `data-contrast="high"` on `<html>`. The partner sites will be
-restyled with the same system, each keeping its own brand color.
+**Design system.** `apps/careroute/src/app/globals.css`: white space, graphite text, one deep
+green accent (`--green`) with soft mint, thin lines, pill buttons (`.btn-*`), large rounded
+surfaces, Figtree. Inspired by nexfyapp.com. The chat's main color also comes from `theme`
+in `public/agent-manifest.json`. Accessibility: 18px base text, AA contrast, visible focus,
+`data-text="large"` and `data-contrast="high"` on `<html>` (shared by every switch through
+`lib/page-settings.ts`). The partner sites will be restyled with the same system, each
+keeping its own brand color.
+
+**The hero's city** (`apps/careroute/src/components/city`) is decoration and must never slow
+the assistant: three.js loads only after `careroute:assistant-ready`, and without a GPU
+(`failIfMajorPerformanceCaveat`) simple 2D buildings replace it. Drawing it in software
+made Cognizant's check fail (P1 page.runs). Pause and reduced motion stop it.
 
 **Site URLs.** Every site's local and production URL lives in `scripts/agent-sites.mjs`.
 `scripts/sync-runtime.mjs` (run before every `dev` and `build`) writes them into each app's
@@ -271,10 +277,8 @@ Not yet tested: a full errand with a real model (needs an AI key in the panel's 
 To do, in order:
 1. **End-to-end run with a real model**: tune the coordinator's instructions from real
    conversations (appointment → arrive-by ride → pharmacy order).
-2. **Apply the new landing design** to `apps/careroute`: mockup, decisions and steps in
-   [design/landing-mockup](design/landing-mockup/README.md). It replaces the red design system.
-3. **Restyle the partner sites** with CareRoute's design system (each keeps its brand color).
-4. README for judges, demo video, Devpost write-up.
+2. **Restyle the partner sites** with CareRoute's design system (each keeps its brand color).
+3. README for judges, demo video, Devpost write-up.
 
 ## 8. Known gotchas
 

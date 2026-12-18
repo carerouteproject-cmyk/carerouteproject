@@ -1,10 +1,11 @@
 /**
- * Root layout of CareRoute: the landing page (/) and the panel (/app).
+ * Root layout of CareRoute's single page.
  *
  * The visitor's display settings (larger text, high contrast) are applied before the
  * first paint by a tiny inline script, so the page never flashes at the wrong size.
  */
 import type { Metadata } from "next";
+import { Figtree } from "next/font/google";
 import type { ReactNode } from "react";
 import "./globals.css";
 
@@ -14,12 +15,15 @@ export const metadata: Metadata = {
     "CareRoute books the doctor, arranges an accessible ride and orders the medicine across independent websites, by voice or chat. Built on the Open Agentic Web.",
 };
 
-/** Applies saved display settings before paint. Keep in sync with DisplaySettings.tsx. */
+/** CareRoute's typeface, served from this site. */
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
+
+/** Applies saved display settings before paint. Keep in sync with lib/page-settings.ts. */
 const DISPLAY_BOOT = `try{var s=JSON.parse(localStorage.getItem("careroute.display.v1")||"{}");if(s.text)document.documentElement.dataset.text=s.text;if(s.contrast)document.documentElement.dataset.contrast=s.contrast}catch(e){}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className={figtree.variable} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: DISPLAY_BOOT }} />
         {/* The runtime's chat layout; globals.css restyles it. */}

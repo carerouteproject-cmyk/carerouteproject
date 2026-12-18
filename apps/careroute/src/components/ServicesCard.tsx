@@ -5,6 +5,7 @@
  */
 import { useId, useState, type FormEvent } from "react";
 import type { CarePageObject, ServiceRole } from "@/lib/careroute-page-types";
+import { Icon, roleIcon } from "./Icon";
 
 /** Props of {@link ServicesCard}. */
 export interface ServicesCardProps {
@@ -17,7 +18,7 @@ export function ServicesCard({ page, services }: ServicesCardProps) {
     <section className="card" aria-labelledby="services-heading">
       <h2 id="services-heading">Connected services</h2>
       <p className="card-sub">
-        CareRoute works with any agentic website. Connect the ones you use; it asks you before it contacts each one.
+        Use any agentic website. CareRoute asks you before it contacts each one.
       </p>
       <ul className="list">
         {services.map((service) => (
@@ -56,6 +57,7 @@ function ServiceItem({ page, service }: { page: CarePageObject; service: Service
   return (
     <li className="service">
       <div className="service-top">
+        <Icon name={roleIcon(service.slot)} boxed />
         <p className="service-role">{service.title}</p>
         <span className={connection ? "badge" : "badge badge-off"}>
           {connection ? (connection.demo ? "Connected · demo" : "Connected") : "Not connected"}

@@ -1,20 +1,27 @@
 "use client";
 /**
- * The top of CareRoute's single page: a short introduction, then the assistant (chat and
- * voice) on the left; the errand plan,
- * the visitor's profile and the connected services on the right. Every operation goes
- * through the shared page object, so the panel and the assistant change the same state.
+ * The assistant (chat and voice) beside three tabs: the errand plan, the connected
+ * services and the visitor's profile. Every operation goes through the shared page
+ * object, so the tabs and the assistant change the same state.
  */
-import { useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { AssistantSection, importPublicModule, usePageObject, usePageSnapshot } from "@careroute/agent-kit/react";
 import type { CarePageModule, CarePageObject } from "@/lib/careroute-page-types";
-import { DisplaySettings } from "./DisplaySettings";
 import { PlanCard } from "./PlanCard";
 import { ProfileCard } from "./ProfileCard";
 import { ServicesCard } from "./ServicesCard";
 
 /** The page module's URL: the same one site.js and site-actions.js import. */
 const PAGE_MODULE_URL = "/js/careroute-page.js";
+
+/** The tabs. Each id is also a link target, such as #services. */
+const TABS = [
+  { id: "errand", label: "Errand" },
+  { id: "services", label: "Services" },
+  { id: "about-me", label: "About me" },
+] as const;
+
+type TabId = (typeof TABS)[number]["id"];
 
 export function CarePanel() {
   const [needs, setNeeds] = useState<CarePageModule["NEEDS"]>([]);
@@ -25,52 +32,106 @@ export function CarePanel() {
   });
 
   return (
-    <section id="assistant" className="panel" aria-label="CareRoute assistant">
-      <div className="panel-head">
-        <div>
-          <p className="eyebrow">Built on the Open Agentic Web</p>
-          <h1>
-            One errand. <span className="soft">Many websites.</span> <span className="highlight">Just ask.</span>
-          </h1>
-          <p>
-            Tell CareRoute what you need, by voice or by typing. It books the doctor, a ride that gets you there on time and
-            your medicine, asking you before every step.
-          </p>
-        </div>
-        <DisplaySettings />
-      </div>
-      <div className="panel-grid">
-        <AssistantSection
-          heading="Your assistant"
-          intro="Say or type what you need, such as “a heart doctor next week, a wheelchair van there and my pills delivered”."
-          ready={page !== null}
-        />
-        <div>
-          {error ? (
-            <p role="alert" className="card">
-              The panel could not load. Please reload the page.
-            </p>
-          ) : page ? (
-            <PanelCards page={page} needs={needs} />
-          ) : (
-            <p role="status" className="card">
-              Loading your services…
-            </p>
-          )}
-        </div>
+    <section className="wrap board" aria-label="CareRoute assistant">
+      <AssistantSection
+        heading="Your assistant"
+        intro="Try “a heart doctor next week, a wheelchair van there and my pills delivered”."
+        ready={page !== null}
+      />
+      <div className="side">
+        {error ? (
+          <p role="alert">The panel could not load. Please reload the page.</p>
+        ) : page ? (
+          <PanelTabs page={page} needs={needs} />
+        ) : (
+          <p role="status">Loading your services…</p>
+        )}
       </div>
     </section>
   );
 }
 
-/** The right-hand cards, subscribed to the page object. */
-function PanelCards({ page, needs }: { page: CarePageObject; needs: CarePageModule["NEEDS"] }) {
+/** The tabs and their panels, subscribed to the page object. */
+function PanelTabs({ page, needs }: { page: CarePageObject; needs: CarePageModule["NEEDS"] }) {
   const snapshot = usePageSnapshot(page);
+  const [active, setActive] = useState<TabId>("errand");
+  const buttons = useRef<Partial<Record<TabId, HTMLButtonElement | null>>>({});
+  const steps = snapshot.plan.length;
+  const knownSteps = useRef(steps);
+
+  // Links such as "Connect a website" (#services) open their tab.
+  useEffect(() => {
+    const open = (hash: string) => {
+      const tab = TABS.find(({ id }) => hash === `#${id}`);
+      if (!tab) return;
+      setActive(tab.id);
+      document.querySelector(".side")?.scrollIntoView({ block: "start" });
+    };
+    const onHash = () => open(location.hash);
+    // A second click on the same link does not change the hash.
+    const onClick = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest("a[href^='#']") : null;
+      if (link && link.getAttribute("href") === location.hash) open(location.hash);
+    };
+    onHash();
+    window.addEventListener("hashchange", onHash);
+    document.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+      document.removeEventListener("click", onClick);
+    };
+  }, []);
+
+  // A step the assistant has just recorded brings its list to the front.
+  useEffect(() => {
+    if (steps > knownSteps.current) setActive("errand");
+    knownSteps.current = steps;
+  }, [steps]);
+
+  /** Arrow keys, Home and End move between tabs. */
+  function onKeyDown(event: KeyboardEvent) {
+    const index = TABS.findIndex(({ id }) => id === active);
+    const target = { ArrowRight: index + 1, ArrowLeft: index - 1 + TABS.length, Home: 0, End: TABS.length - 1 }[event.key];
+    const tab = target === undefined ? undefined : TABS[target % TABS.length];
+    if (!tab) return;
+    event.preventDefault();
+    setActive(tab.id);
+    buttons.current[tab.id]?.focus();
+  }
+
+  const panels: Record<TabId, ReactNode> = {
+    errand: <PlanCard page={page} plan={snapshot.plan} todayLabel={snapshot.today.label} />,
+    services: <ServicesCard page={page} services={snapshot.services} />,
+    "about-me": <ProfileCard page={page} profile={snapshot.profile} needs={needs} />,
+  };
+
   return (
     <>
-      <PlanCard page={page} plan={snapshot.plan} todayLabel={snapshot.today.label} />
-      <ServicesCard page={page} services={snapshot.services} />
-      <ProfileCard page={page} profile={snapshot.profile} needs={needs} />
+      <div className="tabs" role="tablist" aria-label="Your errand, services and profile" data-active={active}>
+        {TABS.map((tab) => (
+          <button
+            key={tab.id}
+            ref={(element) => {
+              buttons.current[tab.id] = element;
+            }}
+            type="button"
+            role="tab"
+            id={`tab-${tab.id}`}
+            aria-controls={tab.id}
+            aria-selected={active === tab.id}
+            tabIndex={active === tab.id ? 0 : -1}
+            onClick={() => setActive(tab.id)}
+            onKeyDown={onKeyDown}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+      {TABS.map((tab) => (
+        <div key={tab.id} id={tab.id} role="tabpanel" aria-labelledby={`tab-${tab.id}`} hidden={active !== tab.id}>
+          {panels[tab.id]}
+        </div>
+      ))}
     </>
   );
 }

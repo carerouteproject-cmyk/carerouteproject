@@ -4,14 +4,7 @@
  * them; the visitor can remove one from the list (which cancels nothing at the service).
  */
 import type { CarePageObject, PlanStep } from "@/lib/careroute-page-types";
-
-/** An icon for each role, purely decorative. */
-const ROLE_ICONS: Record<string, string> = {
-  health_care: "🩺",
-  transport: "🚐",
-  pharmacy: "💊",
-  other_service: "🧩",
-};
+import { Icon, roleIcon } from "./Icon";
 
 /** Props of {@link PlanCard}. */
 export interface PlanCardProps {
@@ -36,9 +29,7 @@ export function PlanCard({ page, plan, todayLabel }: PlanCardProps) {
         <ol className="timeline" aria-live="polite">
           {plan.map((step) => (
             <li key={step.id} className="step-row">
-              <span className="step-icon" aria-hidden="true">
-                {ROLE_ICONS[step.role] || "•"}
-              </span>
+              <Icon name={roleIcon(step.role)} boxed />
               <div>
                 <p>
                   <strong>{step.title}</strong>
