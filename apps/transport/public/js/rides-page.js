@@ -118,8 +118,16 @@ export class RidesPage {
    *
    * @param {object} booking - The request plus addresses, name, phone, assistance, note.
    */
-  checkBooking(booking) {
-    return RidesApi.previewRide(RidesPage.normalizeBooking(booking));
+  async checkBooking(booking) {
+    // A read with zones only, so nothing personal is sent before the visitor answers;
+    // the booking checks the addresses, name and phone.
+    const normalized = RidesPage.normalizeBooking(booking);
+    const quoted = await RidesApi.quote(RidesPage.normalizeRequest(normalized));
+    if (!quoted.ok) {
+      return quoted;
+    }
+    const names = new Map(this.info.assistance.map((option) => [option.id, option.name]));
+    return { ...quoted, assistance: normalized.assistance.map((id) => names.get(id) ?? id) };
   }
 
   /**

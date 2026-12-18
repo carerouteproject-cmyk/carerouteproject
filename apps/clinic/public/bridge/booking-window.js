@@ -64,14 +64,8 @@ export class BookingWindow {
    * @param {{callerOrigin?: string}} context - The bridge's call details.
    */
   static async start(args, context) {
-    // A placeholder name and phone let the server check the slot itself before any form.
-    const probe = await ClinicApi.previewBooking({
-      slotId: args.slotId,
-      fullName: "Check",
-      phone: "0000000",
-      accessNeeds: args.accessNeeds ?? [],
-      note: "",
-    });
+    // Check the slot itself before any form; the booking checks the visitor's details.
+    const probe = await ClinicApi.checkSlot({ slotId: args.slotId, accessNeeds: args.accessNeeds ?? [] });
     if (!probe.ok) {
       return { ok: false, reason: probe.reason };
     }

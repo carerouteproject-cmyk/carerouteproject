@@ -10,13 +10,16 @@ import { getDb, type Database } from "@careroute/db";
 import { appointments, doctors, slots, specialties } from "@careroute/db/schema/clinic";
 import { addDays, createReferenceCode, describeMoment, serviceTime, succeed, type Result } from "@careroute/domain";
 import {
+  ACCESS_NEEDS,
   ACCESS_NEED_NAMES,
   APPOINTMENT_CODE_PREFIX,
   CLINIC_FACTS,
   MIN_LEAD_MINUTES,
   checkBooking,
+  checkSlotBookable,
   checkSlotSearch,
   type BookingInput,
+  type SlotCheckInput,
   type SlotRecord,
   type SlotSearch,
 } from "@careroute/domain/clinic";
@@ -102,18 +105,20 @@ async function findSlot(slotId: string): Promise<SlotRecord | null> {
 }
 
 /**
- * Describe a booking for the confirmation dialog and the booking window. Changes nothing.
+ * Check a slot before the visitor is asked to book it, with no personal data: the
+ * confirmation dialog and the partner window use it. The booking itself checks again.
  *
- * @param input - The parsed booking.
+ * @param input - The slot id and the access support asked for.
  * @param now - The current instant; injectable for tests.
  */
-export async function previewBooking(input: BookingInput, now: Date = new Date()): Promise<Result<{ summary: Omit<BookingReceipt, "code"> }>> {
+export async function checkSlot(input: SlotCheckInput, now: Date = new Date()): Promise<Result<{ summary: Omit<BookingReceipt, "code"> }>> {
   const slot = await findSlot(input.slotId);
-  const checked = checkBooking(input, slot, now);
-  if (!checked.ok) {
-    return checked;
+  const bookable = checkSlotBookable(slot, now);
+  if (!bookable.ok) {
+    return bookable;
   }
-  return succeed({ summary: await describeBooking(checked.booking, slot as SlotRecord) });
+  const accessNeeds = ACCESS_NEEDS.filter((need) => input.accessNeeds.includes(need));
+  return succeed({ summary: await describeBooking({ accessNeeds }, bookable.slot) });
 }
 
 /**
@@ -158,7 +163,7 @@ export async function bookAppointment(input: BookingInput, now: Date = new Date(
  * @param executor - The database or the open transaction to read with.
  */
 async function describeBooking(
-  booking: BookingInput,
+  booking: Pick<BookingInput, "accessNeeds">,
   slot: SlotRecord,
   executor: Pick<Database, "select"> = getDb(),
 ): Promise<Omit<BookingReceipt, "code">> {

@@ -4,4 +4,4 @@
 import "server-only";
 import { createRouteHelpers } from "@careroute/agent-kit/http";
 
-export const { json, parseBody, guarded } = createRouteHelpers({ serviceName: "The pharmacy" });
+export const { json, parseBody, parseQuery, guarded } = createRouteHelpers({ serviceName: "The pharmacy" });

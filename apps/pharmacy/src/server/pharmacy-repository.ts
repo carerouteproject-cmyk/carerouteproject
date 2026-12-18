@@ -179,24 +179,6 @@ export async function quoteOrder(input: OrderQuoteInput, now: Date = new Date())
 }
 
 /**
- * Check a whole order, details included, without placing it.
- *
- * @param input - The parsed order.
- * @param now - The current instant; injectable for tests.
- */
-export async function previewOrder(input: OrderInput, now: Date = new Date()): Promise<Result<{ quote: OrderQuote }>> {
-  const checked = checkOrder(input, await loadProducts(input), now);
-  if (!checked.ok) {
-    return checked;
-  }
-  const capacity = checkDeliveryCapacity(checked.plan, await deliveriesBooked(checked.plan));
-  if (!capacity.ok) {
-    return capacity;
-  }
-  return succeed({ quote: describePlan(checked.plan) });
-}
-
-/**
  * Place an order. The product rows are locked, stock is taken and the order inserted in
  * one transaction; an advisory lock per zone, date and window serializes deliveries.
  *

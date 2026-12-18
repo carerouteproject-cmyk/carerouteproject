@@ -137,15 +137,9 @@ export function checkBooking(
   slot: SlotRecord | null,
   now: Date = new Date(),
 ): Result<{ booking: BookingInput }> | Refusal {
-  if (slot === null) {
-    return refuse("That appointment time does not exist. Search for times again.", "slotId");
-  }
-  if (slot.isBooked) {
-    return refuse("That appointment time was just taken. Search for times again.", "slotId");
-  }
-  const earliest = new Date(now.getTime() + MIN_LEAD_MINUTES * 60_000);
-  if (slot.startsAt < earliest) {
-    return refuse(`Appointments must be booked at least ${MIN_LEAD_MINUTES / 60} hours ahead.`, "slotId");
+  const bookable = checkSlotBookable(slot, now);
+  if (!bookable.ok) {
+    return bookable;
   }
   const name = checkFullName(input.fullName);
   if (!name.ok) {
@@ -167,3 +161,30 @@ export function checkBooking(
     },
   });
 }
+
+/**
+ * Check that a slot can still be booked: it exists, is free and is far enough ahead.
+ * Needs no personal data, so a read-only check can run it before the visitor is asked.
+ *
+ * @param slot - The slot, or null when the id matched none.
+ * @param now - The current instant; injectable for tests.
+ */
+export function checkSlotBookable(slot: SlotRecord | null, now: Date = new Date()): Result<{ slot: SlotRecord }> | Refusal {
+  if (slot === null) {
+    return refuse("That appointment time does not exist. Search for times again.", "slotId");
+  }
+  if (slot.isBooked) {
+    return refuse("That appointment time was just taken. Search for times again.", "slotId");
+  }
+  const earliest = new Date(now.getTime() + MIN_LEAD_MINUTES * 60_000);
+  if (slot.startsAt < earliest) {
+    return refuse(`Appointments must be booked at least ${MIN_LEAD_MINUTES / 60} hours ahead.`, "slotId");
+  }
+  return succeed({ slot });
+}
+
+/** The read-only slot check's input: no personal data, since it travels in a URL. */
+export const slotCheckSchema = bookingSchema.pick({ slotId: true, accessNeeds: true });
+
+/** A slot check request after schema parsing. */
+export type SlotCheckInput = z.infer<typeof slotCheckSchema>;

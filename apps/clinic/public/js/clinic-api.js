@@ -24,17 +24,18 @@ export class ClinicApi {
    * @returns {Promise<object>} {ok: true, slots, truncated} or a refusal.
    */
   static searchSlots(search) {
-    return api.post("slots/search", search);
+    return api.read("slots/search", search);
   }
 
   /**
-   * Check a booking without making it.
+   * Check that a slot can be booked, and describe the booking, without making it.
+   * A read with no personal data: the booking checks the name and phone.
    *
-   * @param {object} booking - slotId, fullName, phone, accessNeeds, note.
+   * @param {{slotId: string, accessNeeds?: string[]}} check - The slot and access support.
    * @returns {Promise<object>} {ok: true, summary} or a refusal.
    */
-  static previewBooking(booking) {
-    return api.post("appointments/preview", booking);
+  static checkSlot(check) {
+    return api.read("appointments/check", { slotId: check.slotId, accessNeeds: check.accessNeeds ?? [] });
   }
 
   /**

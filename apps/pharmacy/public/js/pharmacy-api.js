@@ -24,7 +24,7 @@ export class PharmacyApi {
    * @returns {Promise<object>} {ok: true, products}.
    */
   static searchProducts(search) {
-    return api.post("products/search", search);
+    return api.read("products/search", search);
   }
 
   /**
@@ -34,23 +34,13 @@ export class PharmacyApi {
    * @returns {Promise<object>} {ok: true, quote} or a refusal.
    */
   static quote(request) {
-    return api.post("orders/quote", request);
-  }
-
-  /**
-   * Check a whole order without placing it.
-   *
-   * @param {object} order - The request plus fullName, phone, address, note.
-   * @returns {Promise<object>} {ok: true, quote} or a refusal.
-   */
-  static previewOrder(order) {
-    return api.post("orders/preview", order);
+    return api.read("orders/quote", request);
   }
 
   /**
    * Place an order.
    *
-   * @param {object} order - As for previewOrder.
+   * @param {object} order - The order request plus name, phone, address and note.
    * @returns {Promise<object>} {ok: true, receipt} or a refusal.
    */
   static placeOrder(order) {

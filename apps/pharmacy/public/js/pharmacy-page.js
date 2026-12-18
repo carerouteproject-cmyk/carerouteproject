@@ -169,7 +169,9 @@ export class PharmacyPage {
    * @param {object} order - The request plus fullName, phone, address, note.
    */
   checkOrder(order) {
-    return PharmacyApi.previewOrder(PharmacyPage.normalizeOrder(order));
+    // A read with no personal data, so nothing is sent before the visitor answers; the
+    // order checks the name, phone and address.
+    return PharmacyApi.quote(pickOrderRequest(order));
   }
 
   /**

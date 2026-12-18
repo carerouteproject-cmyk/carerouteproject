@@ -104,28 +104,6 @@ export async function quoteRide(input: RideQuoteInput, now: Date = new Date()): 
 }
 
 /**
- * Check a whole booking, details included, without making it.
- *
- * @param input - The parsed booking.
- * @param now - The current instant; injectable for tests.
- */
-export async function previewRide(input: RideBookingInput, now: Date = new Date()): Promise<Result<{ quote: RideQuote; assistance: string[] }>> {
-  const rideType = await findRideType(input.rideTypeId);
-  const checked = checkRideBooking(input, rideType, now);
-  if (!checked.ok) {
-    return checked;
-  }
-  const capacity = checkCapacity(rideType as RideTypeRecord, await overlappingRides(checked.plan));
-  if (!capacity.ok) {
-    return capacity;
-  }
-  return succeed({
-    quote: describePlan(checked.plan, rideType as RideTypeRecord),
-    assistance: checked.booking.assistance.map((option) => ASSISTANCE_NAMES[option]),
-  });
-}
-
-/**
  * Book a ride. A transaction-scoped advisory lock per ride type serializes bookings of
  * that type, so two visitors can never take the last free vehicle together.
  *

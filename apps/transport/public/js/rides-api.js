@@ -24,23 +24,13 @@ export class RidesApi {
    * @returns {Promise<object>} {ok: true, quote} or a refusal.
    */
   static quote(request) {
-    return api.post("quote", request);
-  }
-
-  /**
-   * Check a whole booking without making it.
-   *
-   * @param {object} booking - The request plus addresses, name, phone, assistance, note.
-   * @returns {Promise<object>} {ok: true, quote, assistance} or a refusal.
-   */
-  static previewRide(booking) {
-    return api.post("rides/preview", booking);
+    return api.read("quote", request);
   }
 
   /**
    * Book a ride.
    *
-   * @param {object} booking - As for previewRide.
+   * @param {object} booking - The request plus addresses, name, phone, assistance and note.
    * @returns {Promise<object>} {ok: true, receipt} or a refusal.
    */
   static book(booking) {

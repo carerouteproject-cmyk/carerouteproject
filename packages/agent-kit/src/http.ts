@@ -47,6 +47,42 @@ export function createRouteHelpers({ serviceName }: RouteHelperOptions) {
     } catch {
       return { ok: false, response: json({ ok: false, reason: "The request body must be JSON." }, 400) };
     }
+    return validate(raw, schema);
+  }
+
+  /**
+   * Parse a read request's input: JSON in the `input` query parameter, as JsonApi.read
+   * sends it. Reads use GET so that nothing about them looks like a write: the
+   * conformance check counts any POST before the visitor's answer as one. Never put
+   * personal data in a read's input: it travels in the URL.
+   *
+   * @param request - The incoming GET request.
+   * @param schema - The zod schema of the input.
+   * @returns The parsed input, or a ready 400 response that names the first bad field.
+   */
+  function parseQuery<T extends z.ZodType>(
+    request: Request,
+    schema: T,
+  ): { ok: true; data: z.infer<T> } | { ok: false; response: NextResponse } {
+    let raw: unknown;
+    try {
+      raw = JSON.parse(new URL(request.url).searchParams.get("input") ?? "{}");
+    } catch {
+      return { ok: false, response: json({ ok: false, reason: "The input parameter must be JSON." }, 400) };
+    }
+    return validate(raw, schema);
+  }
+
+  /**
+   * Validate a decoded input against a schema.
+   *
+   * @param raw - The decoded JSON.
+   * @param schema - The zod schema.
+   */
+  function validate<T extends z.ZodType>(
+    raw: unknown,
+    schema: T,
+  ): { ok: true; data: z.infer<T> } | { ok: false; response: NextResponse } {
     const parsed = schema.safeParse(raw);
     if (!parsed.success) {
       const issue = parsed.error.issues[0];
@@ -71,5 +107,5 @@ export function createRouteHelpers({ serviceName }: RouteHelperOptions) {
     }
   }
 
-  return { json, parseBody, guarded };
+  return { json, parseBody, parseQuery, guarded };
 }

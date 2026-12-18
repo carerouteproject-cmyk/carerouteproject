@@ -129,14 +129,21 @@ assistant action change the same state. React never re-implements an operation.
 Cognizant's runtime reports a thrown error to the model as "unknown outcome". API routes
 answer refusals with HTTP 200, malformed input with 400, crashes with 500.
 
+**Reads are GET, writes are POST.** Everything that changes nothing (searches, quotes,
+checks) is a GET route parsed with `parseQuery`, called with `JsonApi.read()` (input as JSON
+in the `input` query parameter), so it never carries personal data. Cognizant's check
+FAILs a site whose irreversible action sends any POST before the visitor answers, so the
+confirmation dialog's details come from GET reads only; the final POST re-checks
+everything, personal details included.
+
 **Every write is a transaction** with a lock (row lock or `pg_advisory_xact_lock`) and
 re-runs the same domain check inside it, so two visitors can't take the last slot, vehicle
 or unit.
 
 **Action effects**: `read` (changes nothing), `write` (changes the page; call only when the
 visitor asks), `irreversible` (books/orders; the browser asks the visitor first). The
-dialog's details come from the site's own preview endpoint, so the visitor never confirms
-something the server would refuse.
+dialog's details come from the site's own read-only check (a GET), so the visitor rarely
+confirms something the server would refuse.
 
 **Partner (cross-site) bookings.** Another site's assistant never books directly. It calls
 `request_<thing>` through the bridge, which opens `PartnerWindow`

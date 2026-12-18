@@ -31,7 +31,21 @@ export class JsonApi {
   }
 
   /**
-   * POST a JSON body.
+   * Read with GET, the input as JSON in the `input` query parameter. Use it for
+   * everything that changes nothing (searches, quotes, checks), never with personal data:
+   * the input travels in the URL.
+   *
+   * @param {string} path - The route under /api/.
+   * @param {object} input - The read's input.
+   */
+  read(path, input) {
+    const url = new URL(path, this.base);
+    url.searchParams.set("input", JSON.stringify(input));
+    return this.request(url, { method: "GET" });
+  }
+
+  /**
+   * POST a JSON body (writes, and checks that include personal data).
    *
    * @param {string} path - The route under /api/.
    * @param {object} body - The JSON body.

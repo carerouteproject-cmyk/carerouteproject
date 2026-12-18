@@ -155,7 +155,8 @@ export class ClinicPage {
    * @returns {Promise<object>} {ok: true, summary} or a refusal.
    */
   checkBooking(booking) {
-    return ClinicApi.previewBooking(ClinicPage.normalizeBooking(booking));
+    // A read with no personal data, so nothing is sent before the visitor answers.
+    return ClinicApi.checkSlot(ClinicPage.normalizeBooking(booking));
   }
 
   /**
