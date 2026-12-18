@@ -246,8 +246,12 @@ Done and tested locally:
   agentic site (tested with the Riverbend sites and with a real external site from
   Cognizant's public list). `check_site.mjs` on `/app`: **PASS**.
 
-Vercel projects (team "carerouteproject"): careroute, riverbend-clinic, riverbend-rides,
-riverbend-pharmacy, connected to this repository: every push to `main` deploys all four.
+Live on Vercel (team "carerouteproject"); every push to `main` deploys all four:
+- CareRoute: https://careroute-tau.vercel.app (panel: https://careroute-tau.vercel.app/app, the URL to submit)
+- Clinic: https://riverbend-clinic.vercel.app
+- Rides: https://riverbend-rides.vercel.app
+- Pharmacy: https://riverbend-pharmacy.vercel.app
+The partner sites need `DATABASE_URL` (Supabase) set in Vercel before their data loads.
 
 Not yet tested: a full errand with a real model (needs an AI key in the panel's settings).
 

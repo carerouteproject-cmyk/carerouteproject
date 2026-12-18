@@ -20,10 +20,10 @@ export const SKILL_DIR = path.join(ROOT, "vendor", "agentic-web", "skills", "age
  * A production URL left null makes that link unavailable in production.
  */
 export const SITES = [
-  { app: "careroute", network: "careroute_coordinator", port: 3000, localUrl: "http://careroute.localhost:3000", productionUrl: null },
-  { app: "clinic", network: "riverbend_clinic", port: 3001, localUrl: "http://clinic.localhost:3001", productionUrl: null },
-  { app: "transport", network: "riverbend_rides", port: 3002, localUrl: "http://rides.localhost:3002", productionUrl: null },
-  { app: "pharmacy", network: "riverbend_pharmacy", port: 3003, localUrl: "http://pharmacy.localhost:3003", productionUrl: null },
+  { app: "careroute", network: "careroute_coordinator", port: 3000, localUrl: "http://careroute.localhost:3000", productionUrl: "https://careroute-tau.vercel.app" },
+  { app: "clinic", network: "riverbend_clinic", port: 3001, localUrl: "http://clinic.localhost:3001", productionUrl: "https://riverbend-clinic.vercel.app" },
+  { app: "transport", network: "riverbend_rides", port: 3002, localUrl: "http://rides.localhost:3002", productionUrl: "https://riverbend-rides.vercel.app" },
+  { app: "pharmacy", network: "riverbend_pharmacy", port: 3003, localUrl: "http://pharmacy.localhost:3003", productionUrl: "https://riverbend-pharmacy.vercel.app" },
 ];
 
 /**

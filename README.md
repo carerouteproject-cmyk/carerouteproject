@@ -21,6 +21,12 @@ agent runs in the visitor's browser.
 
 Riverbend and everyone in it are fictional. No real appointments, rides or orders are made.
 
+## Live demo
+
+Open **https://careroute-tau.vercel.app/app** and ask for an errand. The partner sites:
+[clinic](https://riverbend-clinic.vercel.app), [rides](https://riverbend-rides.vercel.app),
+[pharmacy](https://riverbend-pharmacy.vercel.app).
+
 ## Run it
 
 See [AGENTS.md](AGENTS.md) §6 for setup, the local database and the checks.
