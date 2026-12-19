@@ -12,7 +12,7 @@
 //     was heard after a longer one, so the visitor sees it in the chat as well;
 //   - "Read aloud": read replies, choice lists, consent cards and confirmation dialogs;
 //   - "Hands-free": after each reply is read, the microphone opens again by itself;
-//   - the voice's speed.
+//   - the voice itself (the most natural one the browser has is picked first) and its speed.
 //
 // Voice mode (reading aloud plus hands-free) is turned on and off by:
 //   - any element with a data-voice-toggle attribute, which the page puts first in its
@@ -90,7 +90,7 @@ function recognitionClass() {
 /**
  * Read the saved settings, ignoring anything malformed.
  *
- * @returns {{readAloud: boolean, handsFree: boolean, speed: number}}
+ * @returns {{readAloud: boolean, handsFree: boolean, speed: number, voice: string}}
  */
 function readSettings() {
   let saved = {};
@@ -100,7 +100,43 @@ function readSettings() {
     saved = {};
   }
   const speed = Number.isInteger(saved.speed) && SPEEDS[saved.speed] ? saved.speed : 1;
-  return { readAloud: saved.readAloud === true, handsFree: saved.handsFree === true, speed };
+  const voice = typeof saved.voice === "string" ? saved.voice : "";
+  return { readAloud: saved.readAloud === true, handsFree: saved.handsFree === true, speed, voice };
+}
+
+/**
+ * Score how natural a speech voice sounds, from what its name says. Browsers ship both
+ * neural voices (Edge's "Natural" Microsoft voices, Chrome's online Google voices, Apple's
+ * enhanced ones) and older, robotic ones; the robotic one is often the default.
+ *
+ * @param {SpeechSynthesisVoice} voice
+ * @returns {number} Higher is more natural.
+ */
+export function voiceScore(voice) {
+  const name = voice.name;
+  let score = 0;
+  if (/natural|neural/i.test(name)) score += 100;
+  if (/premium|enhanced/i.test(name)) score += 80;
+  if (/^Google/i.test(name)) score += 60;
+  if (/online/i.test(name)) score += 30;
+  if (/^(Samantha|Ava|Allison|Susan|Zoe|Evan|Nathan)\b/i.test(name)) score += 50;
+  // The old desktop voices Windows and Chrome fall back to.
+  if (/\b(David|Zira|Mark|Hazel|George)\b/.test(name) && !/natural|online/i.test(name)) score -= 40;
+  if (voice.lang === "en-US") score += 10;
+  if (!voice.localService) score += 5;
+  return score;
+}
+
+/**
+ * A voice's name without the vendor's wording, for the voice picker.
+ *
+ * @param {SpeechSynthesisVoice} voice
+ * @returns {string}
+ */
+function voiceLabel(voice) {
+  const name = voice.name.replace(/^Microsoft\s+/i, "").replace(/\s*-\s*English.*$/i, "").replace(/\s*\(Natural\)/i, " (natural)").replace(/\bOnline\b\s*/i, "");
+  const region = voice.lang.replace(/^en-?/i, "");
+  return region ? `${name.trim()}, ${region}` : name.trim();
 }
 
 /**
@@ -377,6 +413,7 @@ export class VoiceLayer {
       group.append(this.elements.handsFree);
     }
     if (this.canSpeak) {
+      group.append(this.voiceSelect());
       this.elements.speed = VoiceLayer.button("⏩", "", "Change how fast the voice speaks.");
       this.elements.speed.addEventListener("click", () => this.cycleSpeed());
       group.append(this.elements.speed);
@@ -477,6 +514,68 @@ export class VoiceLayer {
       this.say(on ? "Hands-free is on. After each answer I will listen again. Say stop listening to end it." : "Hands-free is off.", { interrupt: true });
     }
     this.scheduleRelisten();
+  }
+
+  /**
+   * The English voices this browser has, the most natural first.
+   *
+   * @returns {SpeechSynthesisVoice[]}
+   */
+  englishVoices() {
+    return (this.synth?.getVoices() || [])
+      .filter((voice) => /^en/i.test(voice.lang))
+      .sort((a, b) => voiceScore(b) - voiceScore(a) || a.name.localeCompare(b.name));
+  }
+
+  /**
+   * The voice to speak with: the visitor's choice if this browser has it, otherwise the
+   * most natural English voice.
+   *
+   * @returns {SpeechSynthesisVoice | null}
+   */
+  currentVoice() {
+    const voices = this.englishVoices();
+    return voices.find((voice) => voice.name === this.settings.voice) || voices[0] || null;
+  }
+
+  /**
+   * The voice picker. Browsers load their voice list late, so it fills in when it arrives.
+   *
+   * @returns {HTMLLabelElement}
+   */
+  voiceSelect() {
+    const label = document.createElement("label");
+    label.className = "voice-picker";
+    const text = document.createElement("span");
+    text.className = "voice-label";
+    text.textContent = "Voice";
+    const select = document.createElement("select");
+    select.title = "Choose the voice that reads aloud. The most natural one is chosen first.";
+    const fill = () => {
+      const voices = this.englishVoices();
+      const chosen = this.currentVoice();
+      select.replaceChildren(
+        ...voices.map((voice) => {
+          const option = document.createElement("option");
+          option.value = voice.name;
+          option.textContent = voiceLabel(voice);
+          return option;
+        }),
+      );
+      if (chosen) {
+        select.value = chosen.name;
+      }
+      label.hidden = voices.length < 2;
+    };
+    fill();
+    this.synth.addEventListener?.("voiceschanged", fill);
+    select.addEventListener("change", () => {
+      this.settings.voice = select.value;
+      this.save();
+      this.say("This is how I sound now.", { interrupt: true });
+    });
+    label.append(text, select);
+    return label;
   }
 
   /** Move to the next speech speed and let the visitor hear it. */
@@ -992,6 +1091,10 @@ export class VoiceLayer {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = this.lang;
     utterance.rate = SPEEDS[this.settings.speed].rate;
+    const voice = this.currentVoice();
+    if (voice) {
+      utterance.voice = voice;
+    }
     this.pendingSpeech += 1;
     let finished = false;
     const done = () => {

@@ -84,3 +84,16 @@
   box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
 }
 .voice-toast[hidden] { display: none; }
+/* The voice picker sits with the buttons. */
+.ns-inputbar .voice-picker { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.ns-inputbar .voice-picker[hidden] { display: none; }
+.ns-inputbar .voice-picker select {
+  min-height: 44px;
+  max-width: 220px;
+  padding: 6px 10px;
+  border: 2px solid var(--ns-primary, #2563eb);
+  border-radius: 8px;
+  background: var(--ns-bg, #ffffff);
+  color: var(--ns-fg, #1f2328);
+  font: inherit;
+}

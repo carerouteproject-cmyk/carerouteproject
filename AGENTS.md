@@ -43,7 +43,9 @@ Other sites import it from `https://careroute-tau.vercel.app/a11y/careroute-a11y
 section (`ForBusinesses.tsx`, nav link) shows the snippet and how a business joins.
 Controls: "Speak" (continuous recognition, sends after a 1.8 s pause), "Read aloud"
 (replies, numbered choice lists, consent cards, confirmation dialogs), "Hands-free"
-(listens again after each reply) and speed; saved in localStorage `careroute.voice.v1`.
+(listens again after each reply), voice (the most natural English voice the browser
+has is picked first by `voiceScore`: Edge "Natural", Google online, Apple enhanced; the
+visitor can change it) and speed; saved in localStorage `careroute.voice.v1`.
 English only for now (`en-US`). Voice mode (read aloud + hands-free) is toggled by any
 `[data-voice-toggle]`: every site's navigation starts with a "🎧 Voice mode" button,
 the first Tab stop, before the skip link (`SiteNav.tsx`, `*App.tsx` headers). With
