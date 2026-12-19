@@ -60,7 +60,7 @@ function ServiceItem({ page, service }: { page: CarePageObject; service: Service
         <Icon name={roleIcon(service.slot)} boxed />
         <p className="service-role">{service.title}</p>
         <span className={connection ? "badge" : "badge badge-off"}>
-          {connection ? (connection.demo ? "Connected · demo" : "Connected") : "Not connected"}
+          {connection ? (connection.external ? "Connected · another team's site" : connection.demo ? "Connected · demo" : "Connected") : "Not connected"}
         </span>
       </div>
       {connection ? (
@@ -118,7 +118,7 @@ function ServiceItem({ page, service }: { page: CarePageObject; service: Service
           ) : null}
           {service.hasDemo && !connection?.demo ? (
             <button type="button" className="link-button" onClick={() => page.connections.reset(service.slot)}>
-              Use the demo site
+              Use the default site
             </button>
           ) : null}
         </div>

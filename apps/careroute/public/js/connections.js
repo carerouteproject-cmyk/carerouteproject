@@ -23,7 +23,8 @@ const NETWORK_NAME = "careroute_coordinator";
  * @property {string} description - What the site says its network does.
  * @property {string[]} sampleQueries - Example requests the site publishes.
  * @property {boolean} sharesActions - True when the site's bridge may share actions.
- * @property {boolean} demo - True for a Riverbend demo default.
+ * @property {boolean} demo - True for a default connection (a Riverbend demo or another team's site).
+ * @property {boolean} [external] - True for a default that is a real site built by another team.
  */
 
 /**

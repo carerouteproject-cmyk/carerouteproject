@@ -19,6 +19,9 @@ export const ROLES = [
   { slot: "transport", title: "Transport", hint: "Rides, accessible vans or community transport" },
   { slot: "pharmacy", title: "Pharmacy", hint: "Medicines and health products, pickup or delivery" },
   { slot: "medication_safety", title: "Medication safety", hint: "Checks medicines for interactions and recalls" },
+  { slot: "care_support", title: "Care and support", hint: "Day care, respite care, companions or special transport" },
+  { slot: "benefits", title: "Benefits", hint: "Public programs that help pay for care" },
+  { slot: "documents", title: "Understanding documents", hint: "Explains lab reports, letters and bills" },
   { slot: "other_service", title: "Other service", hint: "Any other agentic website you use" },
 ];
 
@@ -50,16 +53,37 @@ const DEMO_SITES = {
 };
 
 /**
- * Real sites by other teams, connected by default. RxGuard Commons checks medicine names
- * against interaction tables and live U.S. FDA data; it shares read-only actions with
- * any site.
+ * Real sites built by other Open Agentic Web teams, connected by default. Each only reads
+ * public information, so nothing is booked or stored there; the consent card still asks
+ * before CareRoute contacts one. networkUrl is the site's folder, then its network name,
+ * as the runtime's link resolver expects.
  */
 const EXTERNAL_SITES = {
+  // RecallDesk, not RxGuard Commons: RxGuard's published network fails the runtime's
+  // validation when another site loads it (its agents name actions it does not share).
   medication_safety: {
-    networkUrl: "https://ihnpop.github.io/rxguard-commons/rxguard_commons.network.json",
-    siteUrl: "https://ihnpop.github.io/rxguard-commons/",
-    label: "RxGuard Commons",
-    description: "Checks medicines for interactions, FDA recalls and boxed warnings. Built by another Open Agentic Web team.",
+    networkUrl: "https://webinstudio-plugins.github.io/recalldesk/recall_desk",
+    siteUrl: "https://webinstudio-plugins.github.io/recalldesk/",
+    label: "RecallDesk",
+    description: "Checks medicines and medical devices against live U.S. FDA recalls.",
+  },
+  care_support: {
+    networkUrl: "https://careaccess-directory.vercel.app/careaccess_directory",
+    siteUrl: "https://careaccess-directory.vercel.app/",
+    label: "CareAccess Directory",
+    description: "Accessible day care, respite care and lift-equipped transport.",
+  },
+  benefits: {
+    networkUrl: "https://carebenefits-oracle.vercel.app/carebenefits_oracle",
+    siteUrl: "https://carebenefits-oracle.vercel.app/",
+    label: "CareBenefits Oracle",
+    description: "U.S. public programs for older adults, such as Medicaid home care, PACE and veterans' aid.",
+  },
+  documents: {
+    networkUrl: "https://sainath998.github.io/plainly-agent/plainly_document_helper",
+    siteUrl: "https://sainath998.github.io/plainly-agent/",
+    label: "Plainly",
+    description: "Explains lab reports, letters and bills in plain words.",
   },
 };
 
@@ -86,7 +110,7 @@ export function demoServices() {
     }
   }
   for (const [slot, site] of Object.entries(EXTERNAL_SITES)) {
-    services[slot] = { ...site, sampleQueries: [], sharesActions: true, demo: true };
+    services[slot] = { ...site, sampleQueries: [], sharesActions: true, demo: true, external: true };
   }
   return services;
 }

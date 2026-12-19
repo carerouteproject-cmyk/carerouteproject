@@ -163,7 +163,8 @@ maxLength, minItems, maxItems, format (date|email), title, description, default`
 else, such as `pattern`, makes the assistant fail to start. Validate formats on the server.
 
 **Connecting any business (CareRoute only).** The coordinator's `.hocon` declares
-`link_slots` (`health_care`, `transport`, `pharmacy`, `other_service`) instead of fixed
+`link_slots` (`health_care`, `transport`, `pharmacy`, `medication_safety`, `care_support`,
+`benefits`, `documents`, `other_service`) instead of fixed
 partner URLs. `apps/careroute/public/js/connections.js` reads any site's public
 `agent-manifest.json`, picks its network and writes the binding into the runtime's
 browser-local link store (key `nsdeploy-link-v1::<base>::careroute_coordinator::<slot>`, see
@@ -174,6 +175,17 @@ site. The build warns about `link_slots`; that warning is expected. Demo default
 `public/js/directory.js` (fill in the production URLs after deploying). Only sites whose
 bridge lists CareRoute's origin in `callerOrigins` accept bookings from it; any other site
 can still answer questions.
+
+**Other teams' sites (real, read-only).** `EXTERNAL_SITES` in `directory.js` binds four
+roles by default to sites from Cognizant's public list, marked "another team's site" in the
+panel: `medication_safety` → RecallDesk (live FDA recalls), `care_support` → CareAccess
+Directory, `benefits` → CareBenefits Oracle, `documents` → Plainly. A link is the site's
+folder plus its network name (`https://host/path/<network>`), never a `.network.json` URL.
+Before adding one, load it the way the chat does and make sure it compiles:
+`await window.__nsweb.engine.resolveRemote(url, [], null, engine.top.manifest, engine.top.base)`.
+RxGuard Commons fails that check (its agents name actions its bridge does not share), so
+it is not used. The coordinator's instructions are at ~4960 of 5000 characters: shorten
+something before adding more.
 
 **CareRoute keeps no server data.** Care profile (zone, needs, language), errand plan and
 connections live in `localStorage`. No names, phones or addresses, ever.

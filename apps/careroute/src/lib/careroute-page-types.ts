@@ -15,6 +15,8 @@ export interface Connection {
   sampleQueries: string[];
   sharesActions: boolean;
   demo: boolean;
+  /** True for a default that is a real site built by another team (not a Riverbend demo). */
+  external?: boolean;
 }
 
 /** One role and the site that fills it, if any. */
