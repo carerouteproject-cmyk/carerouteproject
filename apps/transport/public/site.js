@@ -6,7 +6,7 @@ import { mountAssistant } from "./kit/assistant-mount.js";
 import { attachVoice } from "./a11y/careroute-a11y.js";
 
 // Voice input and output for the chat; written chat always works too.
-attachVoice();
+attachVoice({ entry: true, siteName: "Riverbend Rides" });
 
 /** First chat message once the visitor has a key. */
 const GREETING =

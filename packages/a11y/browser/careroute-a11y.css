@@ -29,3 +29,34 @@
 /* The runtime's input bar button rule would paint these like Send. */
 .ns-inputbar .voice-button { background: var(--ns-bg, #ffffff); color: var(--ns-fg, #1f2328); }
 .ns-inputbar .voice-button[aria-pressed="true"] { background: var(--ns-primary, #2563eb); color: #ffffff; }
+/* Voice language and speed sit with the buttons; the bar wraps on narrow screens. */
+.ns-inputbar .voice-controls { flex-wrap: wrap; align-items: center; }
+.ns-inputbar .voice-language { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.ns-inputbar .voice-language select {
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 2px solid var(--ns-primary, #2563eb);
+  border-radius: 8px;
+  background: var(--ns-bg, #ffffff);
+  color: var(--ns-fg, #1f2328);
+  font: inherit;
+}
+/* The voice entry: first on the page and hidden until focused, like a skip link, so a
+   keyboard or screen reader user meets it before anything else. */
+.voice-entry {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 10000;
+  max-width: calc(100vw - 16px);
+  min-height: 48px;
+  padding: 12px 18px;
+  border: 3px solid #ffffff;
+  border-radius: 10px;
+  background: #111111;
+  color: #ffffff;
+  font: 600 18px/1.3 system-ui, sans-serif;
+  cursor: pointer;
+  transform: translateY(-200%);
+}
+.voice-entry:focus, .voice-entry[aria-pressed="true"]:focus-visible { transform: none; outline: 3px solid #ffbf00; }

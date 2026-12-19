@@ -40,11 +40,19 @@ site built with Cognizant's runtime, ours or anyone's: `attachVoice()` waits for
 runtime's chat (`#ns-input`, `#ns-msgs`, `#ns-send`) and attaches, before or after boot.
 Other sites import it from `https://careroute-tau.vercel.app/a11y/careroute-a11y.js`
 (CORS `*` on `/a11y/*` in `apps/careroute/next.config.ts`); the page's "For businesses"
-section (`ForBusinesses.tsx`, nav link) shows the snippet and how a business joins. "Speak" dictates a message (Web Speech recognition) and sends it;
-"Read aloud" reads replies, consent cards and confirmation dialogs (events
-`careroute:dialog-opened`, `careroute:consent-shown`). Voice never confirms anything:
-the visitor answers dialogs and cards with a click or the keyboard. Each button shows
-only where the browser supports it, and written chat always works.
+section (`ForBusinesses.tsx`, nav link) shows the snippet and how a business joins.
+Controls: "Speak" (continuous recognition, sends after a 1.8 s pause), "Read aloud"
+(replies, numbered choice lists, consent cards, confirmation dialogs), "Hands-free"
+(listens again after each reply), voice language (English / Español, same for
+recognition and speech) and speed; saved in localStorage `careroute.voice.v1`.
+`attachVoice({ entry: true, siteName })` (all four sites) adds a skip-link style
+"Use … by voice" button, first in `<body>`, plus Alt+V: browsers forbid speech before a
+key press, so this is how a blind visitor starts. By voice the visitor can pick a
+choice by number or words, answer a consent card with "allow" (once only, never
+"always allow") or "decline", and say "repeat" / "stop listening". Confirmation dialogs
+(book, order, cancel) are never answered by voice: they are read with how to Tab to the
+buttons, and hands-free stops listening while one is open. Each control shows only
+where the browser supports it, and written chat always works.
 
 ## 2. Hard rules (the hackathon and the team)
 
