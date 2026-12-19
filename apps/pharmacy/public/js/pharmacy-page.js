@@ -112,7 +112,12 @@ export class PharmacyPage {
    */
   async showProducts(search) {
     const criteria = PharmacyPage.cleanSearch(search);
+    // Only the last search counts: an earlier one may answer later.
+    const turn = (this.searches = (this.searches ?? 0) + 1);
     const result = await PharmacyApi.searchProducts(criteria);
+    if (turn !== this.searches) {
+      return { ...result, version: this.version };
+    }
     this.results = { criteria, products: result.products ?? [] };
     this.changed();
     return { ...result, version: this.version };

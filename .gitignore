@@ -31,3 +31,7 @@ supabase/.temp/
 
 # The full-size vehicle photos; the page uses the cropped .webp files beside them.
 apps/transport/src/components/vehicle-photos/*.jpeg
+
+# The full-size pharmacy photos; the page uses the cut .webp files beside them.
+apps/pharmacy/src/components/photos/*.jpeg
+apps/pharmacy/src/components/photos/*.png
