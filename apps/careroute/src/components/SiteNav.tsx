@@ -46,9 +46,6 @@ export function SiteNav() {
           </svg>
           <span className="voice-mode-label">Voice mode</span>
         </button>
-        <a className="skip-link" href="#main">
-          Skip to content
-        </a>
         <Logo />
         <ul className="nav-links">
           {SECTIONS.map((section) => (

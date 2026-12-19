@@ -38,9 +38,6 @@ export function PharmacyApp({ info, initialProducts }: Props) {
         >
           <span aria-hidden="true">🎧</span> Voice mode
         </button>
-        <a className="skip-link" href="#main">
-          Skip to content
-        </a>
         <p className="brand">{info.facts.name}</p>
         <p className="tagline">Medicines and health products, ready for pickup or delivered to your door.</p>
       </header>

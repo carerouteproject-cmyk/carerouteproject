@@ -32,9 +32,6 @@ export function RidesApp({ info }: { info: RidesInfo }) {
         >
           <span aria-hidden="true">🎧</span> Voice mode
         </button>
-        <a className="skip-link" href="#main">
-          Skip to content
-        </a>
         <p className="brand">{info.facts.name}</p>
         <p className="tagline">Rides across Riverbend, with wheelchair-accessible vans and drivers who help.</p>
       </header>

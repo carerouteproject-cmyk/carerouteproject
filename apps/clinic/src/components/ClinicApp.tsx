@@ -32,9 +32,6 @@ export function ClinicApp({ catalog }: { catalog: ClinicCatalog }) {
         >
           <span aria-hidden="true">🎧</span> Voice mode
         </button>
-        <a className="skip-link" href="#main">
-          Skip to content
-        </a>
         <p className="brand">{catalog.facts.name}</p>
         <p className="tagline">Appointments made simple, with step-free access throughout.</p>
       </header>

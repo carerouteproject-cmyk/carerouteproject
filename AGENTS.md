@@ -49,7 +49,7 @@ visitor picks Female or Male, each the most natural voice of that gender, US fir
 `bestVoice`; robotic voices only as a last resort) and speed; saved in localStorage `careroute.voice.v1`.
 English only for now (`en-US`). Voice mode (read aloud + hands-free) is toggled by any
 `[data-voice-toggle]`: every site's navigation starts with a "🎧 Voice mode" button,
-the first Tab stop, before the skip link (`SiteNav.tsx`, `*App.tsx` headers). With
+the first Tab stop (`SiteNav.tsx`, `*App.tsx` headers; no skip link, by the team's choice). With
 `attachVoice({ entry: true, siteName })` Alt+V toggles it too (window capture,
 `event.code`), the first Tab of a visit always lands on the toggle (browsers otherwise
 start from the last click or the #fragment), each change shows a `.voice-toast`, and
