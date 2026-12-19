@@ -64,6 +64,13 @@ takes the keyboard: focus goes to its first button, arrow keys move within it an
 button is read on focus ("2 of 3: …"); Tab still leaves. Consent cards are read without
 the token estimate and with the site as a name (`spokenSite`). Dictation keeps the live
 wording when Chrome's final pass drops numbers or words (`keepWhatWasSaid`).
+Booking windows speak through the page that opened them: `PartnerWindow.speak` posts
+`{protocol:"careroute-voice/v1", type:"say", text}` to `window.opener` at the caller's
+origin (a new window cannot speak before a key press). It sends only on-screen words:
+the summary, field labels on focus, errors and the outcome, never typed values.
+`VoiceLayer.readFromWindow` reads them only when reading aloud is on, ignores frames
+inside the page and non-https origins, and turns the microphone off while the window
+is open.
 By voice the visitor picks a choice by number or words, answers a consent card with
 "allow" (once only, never "always allow") or "decline", and says "repeat" / "stop
 listening". **Choose by voice, confirm with a key:** a confirmation dialog (book, order,

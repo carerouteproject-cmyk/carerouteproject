@@ -409,6 +409,9 @@ export class VoiceLayer {
     this.watchTurns();
     // CareRoute's own dialog sends its readable content; other dialogs are read from the page.
     window.addEventListener("careroute:dialog-opened", (event) => this.readDialog(event.detail));
+    // A service's booking window cannot speak by itself (it has had no key press yet),
+    // so it asks this page to read it: see partner-window.js, protocol careroute-voice/v1.
+    window.addEventListener("message", (event) => this.readFromWindow(event));
     // Escape stops the voice; the runtime's and the dialog's own Escape still work.
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
@@ -1075,6 +1078,31 @@ export class VoiceLayer {
       interrupt: true,
       onDone: () => this.focusConfirm(detail.dialog, confirmButton),
     });
+  }
+
+  /**
+   * Read aloud what a service's booking window asks, while reading aloud is on. Frames
+   * inside this page are ignored (only a separate window can hold this page as its
+   * opener and post here), only plain text is read, at most 1200 characters, and it
+   * never answers anything: the visitor confirms in that window.
+   *
+   * @param {MessageEvent} event
+   */
+  readFromWindow(event) {
+    const data = event.data;
+    if (data?.protocol !== "careroute-voice/v1" || data.type !== "say" || typeof data.text !== "string") {
+      return;
+    }
+    // Popups opened by this page, never frames inside it (the action bridge is one).
+    const fromFrame = [...document.querySelectorAll("iframe")].some((frame) => frame.contentWindow === event.source);
+    if (!event.source || event.source === window || fromFrame || !/^https:\/\/|^http:\/\/localhost[:/]/.test(event.origin)) {
+      return;
+    }
+    // While the window is open the microphone stays off: the visitor is typing there.
+    this.stopListening();
+    if (this.settings.readAloud) {
+      this.say(data.text.slice(0, 1200), { interrupt: Boolean(data.interrupt) });
+    }
   }
 
   /**

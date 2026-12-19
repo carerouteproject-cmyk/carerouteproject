@@ -6,6 +6,12 @@
 // booked and types their personal details here, never in the partner's chat; the calling
 // assistant gets back only what the site chooses to return (a code and the booking's
 // public details).
+//
+// Voice: browsers do not let a new window speak before the visitor presses a key in it,
+// so the window asks the page that opened it to read it aloud (protocol
+// careroute-voice/v1). It sends only words that are on screen: the summary, labels,
+// errors and the outcome. Never what the visitor types. That page reads them only if
+// its visitor turned reading aloud on (see packages/a11y/browser/careroute-a11y.js).
 
 /**
  * One booking window. Build it with the site's texts and callbacks, then await open().
@@ -35,6 +41,49 @@ export class PartnerWindow {
   }
 
   /**
+   * Ask the page that opened this window to read words aloud. Sent only to the calling
+   * site's origin, and only on-screen text, never a value the visitor typed.
+   *
+   * @param {string} text - What to say.
+   * @param {boolean} [interrupt] - Stop what is being said first.
+   */
+  speak(text, interrupt = false) {
+    try {
+      window.opener?.postMessage({ protocol: "careroute-voice/v1", type: "say", text: String(text).slice(0, 1200), interrupt }, this.config.callerOrigin);
+    } catch {
+      // No opener or another origin: the window still works without a voice.
+    }
+  }
+
+  /**
+   * Read each control when the keyboard reaches it: a field by its label, a checkbox by
+   * its name and state, a button by its words.
+   */
+  speakOnFocus() {
+    this.box.addEventListener("focusin", (event) => {
+      if (this.quietFocus) {
+        return;
+      }
+      const target = event.target;
+      if (target instanceof HTMLInputElement && target.type === "checkbox") {
+        this.speak(`${target.parentElement?.textContent.trim()}, checkbox, ${target.checked ? "checked" : "not checked"}. Space changes it.`, true);
+      } else if (target instanceof HTMLInputElement) {
+        const label = this.box.querySelector(`label[for="${target.id}"]`)?.textContent || target.name;
+        this.speak(`${label}. Type it here.${target.value ? " It is already filled in." : ""}`, true);
+      } else if (target instanceof HTMLButtonElement) {
+        const what = target.type === "submit" ? "Press Enter to book." : "Press Enter to cancel; nothing is booked.";
+        this.speak(`${target.textContent.trim()}, button. ${what}`, true);
+      }
+    });
+    this.box.addEventListener("change", (event) => {
+      const target = event.target;
+      if (target instanceof HTMLInputElement && target.type === "checkbox") {
+        this.speak(target.checked ? "Checked." : "Not checked.", true);
+      }
+    });
+  }
+
+  /**
    * Show the window and wait for the visitor.
    *
    * @returns {Promise<object>} The result for the agent, or {ok: false, reason} on cancel.
@@ -52,7 +101,19 @@ export class PartnerWindow {
       const header = document.createElement("header");
       header.append(PartnerWindow.element("span", this.config.siteName, "brand"));
       document.body.append(header, this.box);
-      this.formElement.elements[this.config.fields[0].name]?.focus();
+      this.speakOnFocus();
+      const fieldNames = this.config.fields.map((field) => field.label).join(", then ");
+      this.speak(
+        [
+          `${this.config.siteName} opened a window: ${this.config.title}.`,
+          ...this.config.summaryLines,
+          `Type ${fieldNames}. Your details stay in this window; the chat does not get them.`,
+          `Then press Tab to reach "${this.config.confirmLabel}" and press Enter. To stop, choose Cancel.`,
+        ].join(" "),
+        true,
+      );
+      // The first focus is silent, so it does not cut off the window's introduction.
+      this.focusQuietly(this.formElement.elements[this.config.fields[0].name]);
     });
   }
 
@@ -189,6 +250,7 @@ export class PartnerWindow {
       box.append(PartnerWindow.element("p", line));
     }
     this.box.replaceChildren(box);
+    this.speak([shown.heading, ...shown.lines].join(" "), true);
     this.resolve(this.config.resultForAgent(result));
   }
 
@@ -205,7 +267,19 @@ export class PartnerWindow {
       this.formElement.elements[key]?.setAttribute?.("aria-invalid", key === name ? "true" : "false");
     }
     const target = this.formElement.elements[name];
-    (target instanceof HTMLElement ? target : this.messages.request).focus();
+    this.focusQuietly(target instanceof HTMLElement ? target : this.messages.request);
+    this.speak(text, true);
+  }
+
+  /**
+   * Move focus without reading the control, when something more useful is being said.
+   *
+   * @param {HTMLElement | undefined} element
+   */
+  focusQuietly(element) {
+    this.quietFocus = true;
+    element?.focus();
+    this.quietFocus = false;
   }
 
   /** End without booking, after the visitor clicks Cancel. */
@@ -220,6 +294,7 @@ export class PartnerWindow {
       PartnerWindow.element("p", `Nothing was booked. This window closes now, and the chat on ${this.caller} carries on.`),
     );
     this.box.replaceChildren(notice);
+    this.speak("Cancelled. Nothing was booked.", true);
     this.resolve({ ok: false, reason: this.config.cancelReason });
   }
 
