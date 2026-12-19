@@ -7,7 +7,12 @@
   "exports": {
     "./next": "./src/next.ts",
     "./http": "./src/http.ts",
-    "./react": "./src/react.tsx"
+    "./react": "./src/react.tsx",
+    "./display-boot": "./src/display-boot.ts",
+    "./page-settings": "./src/page-settings.ts",
+    "./scroll-reveal": "./src/scroll-reveal.tsx",
+    "./site-nav": "./src/site-nav.tsx",
+    "./styles/*": "./src/styles/*"
   },
   "peerDependencies": {
     "next": "^16.0.0",

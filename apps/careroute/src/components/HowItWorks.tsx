@@ -4,7 +4,7 @@
  * visitor picks one or pauses the page's animations.
  */
 import { useEffect, useState, type ReactNode } from "react";
-import { usePageSettings } from "@/lib/page-settings";
+import { usePageSettings } from "@careroute/agent-kit/page-settings";
 import { Icon, type IconName } from "./Icon";
 import { Wave } from "./Wave";
 

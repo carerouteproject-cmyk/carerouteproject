@@ -7,11 +7,11 @@
 import type { Metadata } from "next";
 import { CarePanel } from "@/components/CarePanel";
 import { CityHero } from "@/components/city/CityHero";
-import { AccessTiles } from "@/components/DisplaySettings";
+import { AccessTiles } from "@/components/AccessTiles";
 import { ForBusinesses } from "@/components/ForBusinesses";
 import { HowItWorks } from "@/components/HowItWorks";
 import { Icon } from "@/components/Icon";
-import { RevealWords, ScrollReveal } from "@/components/ScrollReveal";
+import { RevealWords, ScrollReveal } from "@careroute/agent-kit/scroll-reveal";
 import { Logo, SiteNav } from "@/components/SiteNav";
 
 export const metadata: Metadata = {

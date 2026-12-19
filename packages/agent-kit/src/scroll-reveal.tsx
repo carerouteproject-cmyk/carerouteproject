@@ -8,7 +8,7 @@
  * visitor has animations paused. The assistant is never marked: it must always show.
  */
 import { useEffect } from "react";
-import { usePageSettings } from "@/lib/page-settings";
+import { usePageSettings } from "./page-settings";
 
 /** Where each kind of element comes from. The value of `data-reveal` names the kind. */
 const KINDS: Record<string, { from: Keyframe; duration: number; gap: number }> = {

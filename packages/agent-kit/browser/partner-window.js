@@ -135,7 +135,13 @@ export class PartnerWindow {
     const card = PartnerWindow.element("section", "", "panel");
     card.setAttribute("aria-label", "What you are booking");
     for (const line of this.config.summaryLines) {
-      card.append(PartnerWindow.element("p", line));
+      // A line such as "When: Tuesday" shows its label in bold.
+      const [, label, rest] = line.match(/^([A-Z][a-z ]{1,14}): (.+)$/) ?? [];
+      const text = PartnerWindow.element("p", label ? ` ${rest}` : line);
+      if (label) {
+        text.prepend(PartnerWindow.element("strong", label));
+      }
+      card.append(text);
     }
     return card;
   }

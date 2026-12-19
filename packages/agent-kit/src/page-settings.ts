@@ -4,8 +4,8 @@
  *
  * Several components show the same switches (navigation and accessibility section), so
  * the state lives here, outside React. Text and theme are remembered in this browser
- * and applied before the first paint by DISPLAY_BOOT in layout.tsx; they set the data
- * attributes on <html> that globals.css reads.
+ * and applied before the first paint by display-boot.ts; they set the data
+ * attributes on <html> that styles/base.css reads.
  */
 import { useSyncExternalStore } from "react";
 

@@ -1,12 +1,10 @@
 "use client";
 /**
- * The switches for larger text and dark mode: small ones in the navigation, and the
- * large tiles of the accessibility section, which also read a sample aloud. All of them
- * share the settings in lib/page-settings.ts.
+ * The large tiles of the accessibility section: listen to a sample, larger text and dark
+ * mode. The navigation's small switches (agent-kit/site-nav) share the same settings.
  */
 import { useState } from "react";
-import { updateSettings, usePageSettings } from "@/lib/page-settings";
-import { Icon } from "./Icon";
+import { updateSettings, usePageSettings } from "@careroute/agent-kit/page-settings";
 import { Wave } from "./Wave";
 
 /** What "Listen" reads. */
@@ -15,23 +13,6 @@ const SAMPLE = "CareRoute. Your doctor, your ride and your medicine, arranged in
 /** Change one setting to its other value. */
 const toggleText = (on: boolean) => updateSettings({ text: on ? "" : "large" });
 const toggleTheme = (on: boolean) => updateSettings({ theme: on ? "" : "dark" });
-
-/** The compact switches for the navigation. */
-export function DisplaySettings() {
-  const { text, theme } = usePageSettings();
-  const large = text === "large";
-  const dark = theme === "dark";
-  return (
-    <div className="display-settings" role="group" aria-label="Display settings">
-      <button type="button" className="round-toggle" aria-pressed={large} aria-label="Larger text" title="Larger text" onClick={() => toggleText(large)}>
-        <span aria-hidden="true">A+</span>
-      </button>
-      <button type="button" className="round-toggle" aria-pressed={dark} aria-label="Dark mode" title="Dark mode" onClick={() => toggleTheme(dark)}>
-        <Icon name="moon" />
-      </button>
-    </div>
-  );
-}
 
 /** The accessibility section's tiles: listen, larger text and dark mode. */
 export function AccessTiles() {

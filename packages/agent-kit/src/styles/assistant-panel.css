@@ -1,0 +1,699 @@
+/*
+ * The assistant panel every CareRoute site shares. The runtime draws the chat and
+ * browser/assistant-layout.js arranges its parts; these rules dress them. Wrap the
+ * AssistantSection in an element with the class "board". Import after base.css.
+ */
+
+.board {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+/* The chat fills the panel. A button in its heading opens the drawer in the second column. */
+.board .assistant {
+  --drawer: 0px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--drawer);
+  align-content: start;
+  margin: 0;
+  padding: 28px;
+  transition: grid-template-columns 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.board[data-open="true"] .assistant {
+  --drawer: min(400px, 40%);
+}
+
+.board .assistant > * {
+  grid-column: 1;
+  min-width: 0;
+}
+
+.board .assistant > .assistant-head {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  margin-bottom: 8px;
+}
+
+.assistant h2,
+.side h2 {
+  font-size: 1.45rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.assistant > p {
+  margin-top: 6px;
+  color: var(--muted);
+}
+
+.assistant .assistant-note {
+  font-size: 0.83rem;
+}
+
+#assistant-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  color: var(--ink);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+#assistant-status::before {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+/* The runtime draws the chat; these variables and rules dress it. ".board" makes them win
+   over the shared kit/assistant.css, which loads later. The main color also comes from
+   "theme" in public/agent-manifest.json: keep both in sync. */
+.board #agent-app {
+  --ns-font: var(--font);
+  --ns-bg: var(--surface);
+  --ns-fg: var(--ink);
+  --ns-primary: var(--fill);
+  --ns-accent: var(--fill);
+  --ns-border: var(--line);
+  --ns-panelbg: var(--surface);
+  --ns-msgbg: var(--pale);
+  --ns-muted: var(--muted);
+  --ns-radius: 20px;
+  margin-top: 14px;
+  font-size: 1rem;
+}
+
+.board .assistant .assistant-panels {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 0;
+}
+
+.board #agent-app.ns-composed-app [data-ns-slot="chat"] {
+  height: 560px;
+}
+
+.board #agent-app .ns-chat {
+  border-radius: 22px;
+}
+
+.board #agent-app .ns-msgs {
+  padding: 20px;
+  gap: 12px;
+}
+
+.board #agent-app .ns-msg {
+  max-width: min(85%, 640px);
+  padding: 0.7em 1.05em;
+}
+
+.board #agent-app .ns-inputbar {
+  align-items: center;
+  padding: 12px;
+}
+
+.board #agent-app .ns-inputbar input {
+  min-height: 48px;
+  padding: 0 18px;
+  border-color: var(--field);
+  border-radius: var(--pill);
+  color: var(--ink);
+  font: inherit;
+}
+
+.board #agent-app .ns-inputbar button {
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: var(--pill);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+.board #agent-app .ns-inputbar .voice-button {
+  padding: 0 16px;
+  border: 1px solid var(--field);
+}
+
+.board #agent-app .ns-consent {
+  border-color: var(--green);
+  background: var(--consent);
+}
+
+.board #agent-app .ns-consent-title {
+  font-size: 1rem;
+}
+
+.board #agent-app .ns-consent-sub,
+.board #agent-app .ns-consent-req {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.board #agent-app .ns-consent-actions button {
+  min-height: 44px;
+  border-radius: var(--pill);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.board #agent-app .ns-consent-actions button.ghost {
+  border-color: var(--field);
+  color: var(--ink);
+}
+
+/* The runtime paints these parts white itself, so dark mode repaints them. */
+:root[data-theme="dark"] :is(.ns-widget, .ns-modal-card, .ns-tbox, .ns-linker, .ns-row pre) {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] #agent-app .ns-widget:not(.about-you) .ns-w-choice,
+:root[data-theme="dark"] :is(.ns-row, .ns-mact, .ns-pill, .ns-node.origin, .ns-modal-card pre) {
+  background: var(--pale);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .ns-tbox.root,
+:root[data-theme="dark"] .ns-tbox.active {
+  border-color: var(--green);
+}
+
+:root[data-theme="dark"] .ns-tbox.active {
+  background: var(--mint);
+}
+
+:root[data-theme="dark"] :is(.ns-consent-done, .ns-w-cmeta, .ns-rich a) {
+  color: var(--green);
+}
+
+:root[data-theme="dark"] :is(.ns-hint.warn, .ns-row .ns-meta[style]) {
+  color: #ffc98a !important;
+}
+
+:root[data-theme="dark"] #agent-app :is(input, select, textarea) {
+  background-color: var(--page);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .ns-devtoggle.on {
+  background: var(--fill);
+}
+
+:root[data-theme="dark"] .voice-toast {
+  border: 1px solid var(--line);
+  background: var(--pale);
+}
+
+.nav .voice-mode-toggle[aria-pressed="true"] {
+  border-color: var(--fill);
+  background: var(--fill);
+}
+
+@media (max-width: 600px) {
+  /* The voice buttons take several rows here. */
+  .board #agent-app:not([data-needs-key="true"]).ns-composed-app [data-ns-slot="chat"] {
+    height: 660px;
+  }
+}
+
+/* The panel's layout: browser/assistant-layout.js moves the runtime's parts into place. */
+.board #agent-app .ns-agents,
+.board #agent-app .ns-title,
+.board #agent-app[data-needs-key="true"] .ns-llmbadge,
+.board #agent-app:not([data-dev="true"]) .ns-action-status,
+.board #agent-app:not([data-dev="true"]) [data-ns-slot="agents"] {
+  display: none;
+}
+
+.board #agent-app[data-needs-key="true"].ns-composed-app [data-ns-slot="chat"] {
+  height: auto;
+}
+
+.board #agent-app[data-needs-key="true"] .ns-msgs {
+  flex: none;
+}
+
+/* The message box and Send fill the first line. */
+.board #agent-app .ns-inputbar input {
+  flex: 1 1 calc(100% - 130px);
+}
+
+.board #agent-app .ns-inputbar .ns-send {
+  flex: none;
+  padding: 0 24px;
+}
+
+.board #agent-app .ns-inputbar #ns-newchat {
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 8px;
+  border: 0 !important;
+  font-size: 0.85rem;
+}
+
+.board #agent-app .ns-inputbar .voice-button {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: var(--pale);
+  font-size: 0.85rem;
+}
+
+.board #agent-app .ns-inputbar .voice-button[aria-pressed="true"] {
+  background: var(--fill);
+}
+
+/* The voice controls and "New chat" wrap together, as one row of buttons. */
+.board #agent-app .voice-controls {
+  display: contents;
+}
+
+/* The select says the language itself; screen readers still get the label. */
+.board #agent-app .voice-language .voice-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.board #agent-app .voice-language {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.board #agent-app .voice-language select {
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--pill);
+}
+
+/* Line icons in place of the voice kit's emoji. */
+.board #agent-app .voice-button > [aria-hidden] {
+  width: 18px;
+  height: 18px;
+  overflow: hidden;
+  background: currentColor;
+  color: inherit;
+  font-size: 0;
+  -webkit-mask: var(--shape) center / contain no-repeat;
+  mask: var(--shape) center / contain no-repeat;
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3'/%3E%3Cpath d='M5 11a7 7 0 0 0 14 0M12 18v3'/%3E%3C/svg%3E");
+}
+
+.board #agent-app .voice-button[data-icon="🔊"] > [aria-hidden] {
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6M19.500 6a8 8 0 0 1 0 12'/%3E%3C/svg%3E");
+}
+
+/* The kit's other buttons, known by their emoji. */
+.board #agent-app .voice-button[data-icon="🔁"] > [aria-hidden] {
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 11a8 8 0 0 1 14-4.500L20 9M20 4v5h-5M20 13a8 8 0 0 1-14 4.500L4 15M4 20v-5h5'/%3E%3C/svg%3E");
+}
+
+.board #agent-app .voice-button[data-icon="⏹"] > [aria-hidden] {
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='6' width='12' height='12' rx='2.5'/%3E%3C/svg%3E");
+}
+
+.board #agent-app .voice-button[data-icon="↻"] > [aria-hidden] {
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12a8 8 0 1 0 3-6.2L4 8M4 3.500V8h4.500'/%3E%3C/svg%3E");
+}
+
+.board #agent-app .voice-button[data-icon="⏩"] > [aria-hidden] {
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 17a9 9 0 1 1 16 0M12 14l4-5'/%3E%3C/svg%3E");
+}
+
+/* ---------- The AI model settings ---------- */
+
+.board #agent-app .ns-settings {
+  border: 0;
+  font-size: 0.9rem;
+}
+
+.board #agent-app .ns-settings > summary {
+  padding: 12px 0;
+}
+
+.board #agent-app .ns-settings-body {
+  gap: 14px;
+  padding: 4px 0 12px;
+}
+
+/* Without a key, the settings are a card inside the chat. */
+.board #agent-app .ns-chat > .ns-settings {
+  margin: 0 20px 20px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 18px 44px -24px rgb(15 76 63 / 35%);
+  animation: rise 0.6s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.board #agent-app .ns-chat > .ns-settings > summary,
+.board #agent-app .ns-chat > .ns-settings .ns-in-use {
+  display: none;
+}
+
+.board #agent-app .ns-chat > .ns-settings .ns-settings-body {
+  padding: 0;
+}
+
+/* A wide chat shows the two ways to connect side by side. */
+.board #agent-app [data-ns-slot="chat"] {
+  container-type: inline-size;
+}
+
+@container (min-width: 860px) {
+  .board #agent-app .ns-chat > .ns-settings .ns-settings-body {
+    display: grid;
+    grid-template:
+      "head or" auto
+      "choices key" auto
+      "choices help" 1fr
+      "more more" auto
+      "hint hint" auto / 1fr 1fr;
+    gap: 12px 40px;
+  }
+  .connect-head {
+    grid-area: head;
+  }
+  .connect-choices {
+    grid-area: choices;
+    align-self: start;
+  }
+  .connect-or {
+    grid-area: or;
+    align-self: end;
+  }
+  .key-row {
+    grid-area: key;
+  }
+  .ns-chat > .ns-settings .ns-key-help {
+    grid-area: help;
+  }
+  .ns-chat > .ns-settings .ns-settings-advanced {
+    grid-area: more;
+  }
+  #ns-profile-hint {
+    grid-area: hint;
+  }
+}
+
+/* With a key: the model in use, and the button that disconnects it. */
+.in-use-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 18px;
+}
+
+.board #agent-app .in-use-row .ns-in-use {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.board #agent-app .in-use-row .disconnect {
+  min-height: 46px;
+  padding: 0 20px;
+  border: 1px solid var(--field);
+  border-radius: var(--pill);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+}
+
+.connect-head h3 {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+.connect-head p {
+  color: var(--muted);
+}
+
+.connect-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 10px;
+}
+
+.board #agent-app .connect-choices button {
+  align-self: stretch;
+  padding: 14px 18px;
+  border: 1px solid var(--fill);
+  border-radius: 16px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-align: left;
+  transition:
+    transform 0.25s,
+    box-shadow 0.25s,
+    background 0.25s;
+}
+
+.board #agent-app .connect-choices button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px -14px rgb(15 76 63 / 60%);
+}
+
+.board #agent-app .connect-choices button + button {
+  border-color: var(--field);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.connect-choices small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.connect-or {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.connect-or::before,
+.connect-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.key-row {
+  display: flex;
+  gap: 8px;
+}
+
+.board #agent-app .key-row label {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+/* The box's placeholder says the same; screen readers still get the label. */
+.key-row label > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.board #agent-app .ns-settings-body :is(input, select) {
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1px solid var(--field);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.board #agent-app .key-row input {
+  width: 100%;
+  border-radius: var(--pill);
+}
+
+.board #agent-app .key-row button,
+.board #agent-app .ns-profile-actions button {
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: var(--pill);
+  background: var(--solid);
+  color: var(--on-solid);
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.board #agent-app .ns-profile-actions button {
+  border: 1px solid var(--field);
+  background: transparent;
+  color: var(--ink);
+}
+
+.board #agent-app .ns-key-help:not([hidden]) {
+  flex-flow: row wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+
+.ns-key-help > .ns-key-providers {
+  align-items: baseline;
+  gap: 4px 14px;
+}
+
+.board #agent-app .ns-key-help a {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--green);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--mint);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.board #agent-app .ns-key-help :is(small, a > span) {
+  display: none;
+}
+
+.board #agent-app .ns-settings-advanced {
+  border-top: 1px solid var(--line);
+}
+
+.board #agent-app .ns-settings-advanced > summary {
+  padding: 12px 0 0;
+  font-size: 0.83rem;
+}
+
+.board #agent-app .ns-settings-advanced-body {
+  gap: 12px;
+  padding-top: 12px;
+}
+
+.board #agent-app .ns-settings-body .ns-hint {
+  margin: 0;
+  font-size: 0.83rem;
+}
+
+.board #agent-app .ns-settings-body .ns-hint[hidden] {
+  display: none;
+}
+
+.board #agent-app .ns-header {
+  border: 0;
+  justify-content: flex-end;
+  padding: 12px 0 0;
+}
+
+.board #agent-app .ns-llmbadge {
+  margin: 0 auto 0 0;
+  font-weight: 500;
+}
+
+.board #agent-app .ns-llmbadge:is(.pending, .real) {
+  border: 0;
+  background: var(--pale);
+  color: var(--green);
+}
+
+.board #agent-app .ns-devtoggle {
+  min-height: 36px;
+  border: 0;
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 600px) {
+  .board #agent-app .ns-chat > .ns-settings {
+    margin: 0 12px 14px;
+    padding: 18px 16px;
+  }
+  .key-row {
+    flex-direction: column;
+  }
+}
+
+@keyframes agent-light {
+  0% {
+    background-position: -150% 0;
+  }
+  18%,
+  100% {
+    background-position: 250% 0;
+  }
+}
+
+@keyframes agent-ring {
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes agent-check {
+  from {
+    transform: scale(0);
+  }
+}
+
+/* The confirmation dialog from the shared mount. */
+dialog.assistant-review {
+  max-width: 34rem;
+  padding: 28px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  font: 1rem/1.5 var(--font);
+}
+
+dialog.assistant-review button {
+  min-height: 48px;
+  padding: 0 22px;
+  border: 1px solid var(--fill);
+  border-radius: var(--pill);
+  background: var(--fill);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+dialog.assistant-review::backdrop {
+  background: rgb(14 21 19 / 45%);
+}

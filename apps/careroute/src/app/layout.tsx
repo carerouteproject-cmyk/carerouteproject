@@ -7,6 +7,7 @@
 import type { Metadata } from "next";
 import { Figtree } from "next/font/google";
 import type { ReactNode } from "react";
+import { DISPLAY_BOOT } from "@careroute/agent-kit/display-boot";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -17,9 +18,6 @@ export const metadata: Metadata = {
 
 /** CareRoute's typeface, served from this site. */
 const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
-
-/** Applies saved display settings before paint. Keep in sync with lib/page-settings.ts. */
-const DISPLAY_BOOT = `try{var s=JSON.parse(localStorage.getItem("careroute.display.v1")||"{}");if(s.text)document.documentElement.dataset.text=s.text;if(s.theme)document.documentElement.dataset.theme=s.theme}catch(e){}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

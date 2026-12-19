@@ -1,0 +1,470 @@
+/*
+ * The design system every CareRoute site shares: variables, text, icons, buttons and the
+ * navigation. CareRoute's own colors are the defaults; a partner site imports this file
+ * first and then sets its brand color in its globals.css.
+ *
+ * Visual language: white space, graphite text, one deep accent with a soft tint, thin
+ * lines and large rounded surfaces.
+ * Accessibility first: body text is 18px, text colors pass WCAG AA, focus rings are thick
+ * and visible, motion can be paused, and two visitor settings (data-text="large" and
+ * data-theme="dark" on <html>) scale the text and turn the page dark. Every color that
+ * changes in dark mode is a variable below; text keeps at least 7:1 there.
+ */
+
+:root {
+  color-scheme: light;
+  --font: var(--font-figtree), "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  --ink: #0e1513;
+  --muted: #55605b;
+  --faint: #858d89; /* large text only: 3.4:1 on white */
+  --surface: #ffffff;
+  --pale: #f4f6f4;
+  --line: #e2e7e3;
+  --field: #7f8b85; /* form borders: 3.5:1 on white */
+  --green: #0f4c3f;
+  --mint: #bfe8d4;
+  --error: #a3271f;
+  --error-soft: #fbe9e7;
+  --page: #ffffff; /* behind everything; --surface is for cards */
+  --fill: #0f4c3f; /* green under white text */
+  --deep: #0f4c3f; /* the large privacy block */
+  --solid: #0e1513; /* the strongest buttons, with --on-solid text */
+  --on-solid: #ffffff;
+  --code: #0e1513;
+  --glass: rgb(255 255 255 / 92%);
+  --consent: #f1faf5;
+  --track: #cfdad3;
+  --spark: #bfe8d4; /* lights that run along a green line */
+  --radius-lg: 28px;
+  --radius: 18px;
+  --pill: 999px;
+  --shadow: 0 40px 90px -30px rgb(15 76 63 / 25%);
+  --base-size: 18px;
+  font-size: var(--base-size);
+}
+
+:root[data-text="large"] {
+  --base-size: 22px;
+}
+
+/* Dark mode: the same page at night. city-stage.ts lights the city's windows. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #eef4f0;
+  --muted: #aebdb5;
+  --faint: #87978f;
+  --page: #0b1210;
+  --surface: #121c18;
+  --pale: #19251f;
+  --line: #293a32;
+  --field: #72867c;
+  --green: #86d8b5;
+  --fill: #1b735d;
+  --deep: #12392f;
+  --mint: #1e4a3c;
+  --solid: #eef4f0;
+  --on-solid: #0b1210;
+  --code: #070c0a;
+  --glass: rgb(11 18 16 / 90%);
+  --consent: #15291f;
+  --track: #33483f;
+  --spark: #e6fff4;
+  --error: #ffa69b;
+  --error-soft: #3b1f1c;
+  --shadow: 0 40px 90px -30px rgb(0 0 0 / 70%);
+}
+
+/* Visitors who ask their system for more contrast get it. */
+@media (prefers-contrast: more) {
+  :root:not([data-theme="dark"]) {
+    --ink: #000000;
+    --muted: #000000;
+    --faint: #3a3a3a;
+    --line: #000000;
+    --field: #000000;
+    --green: #003c2f;
+    --fill: #003c2f;
+  }
+  :root[data-theme="dark"] {
+    --ink: #ffffff;
+    --muted: #ffffff;
+    --faint: #d5ded9;
+    --line: #b9c9c1;
+    --field: #ffffff;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 92px;
+}
+
+body {
+  margin: 0;
+  overflow-x: clip;
+  font-family: var(--font);
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--page);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1,
+h2 {
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2.6rem, 5.4vw, 4.5rem);
+}
+
+h2 {
+  font-size: clamp(1.9rem, 3.9vw, 3.2rem);
+}
+
+a {
+  color: var(--green);
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.wrap {
+  width: min(1180px, 100% - 40px);
+  margin-inline: auto;
+}
+
+.section {
+  padding-block: clamp(64px, 8vw, 112px);
+}
+
+.skip-link {
+  position: absolute;
+  left: 16px;
+  top: -100px;
+  z-index: 100;
+  padding: 12px 20px;
+  border-radius: var(--pill);
+  background: var(--solid);
+  color: var(--on-solid);
+}
+
+.skip-link:focus {
+  top: 16px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* A section's name on a thin line. */
+.label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 32px;
+  font-weight: 500;
+}
+
+.label::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+.label::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+/* ---------- Icons ---------- */
+
+.icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon-box {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--mint);
+  color: var(--green);
+}
+
+/* ---------- Buttons ---------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  min-height: 50px;
+  padding: 0.4em 1.4em;
+  border: 1px solid var(--line);
+  border-radius: var(--pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    transform 0.25s,
+    box-shadow 0.25s,
+    background 0.25s;
+}
+
+.btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgb(14 21 19 / 10%);
+}
+
+.btn:focus-visible {
+  border-radius: var(--pill);
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.btn-dark {
+  background: var(--solid);
+  border-color: var(--solid);
+  color: var(--on-solid);
+}
+
+.btn-dark:hover {
+  background: var(--fill);
+  color: #ffffff;
+}
+
+.btn-ghost {
+  background: transparent;
+}
+
+.btn-small {
+  min-height: 44px;
+  padding: 0.3em 1.1em;
+  font-size: 0.9rem;
+}
+
+.link-button {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--green);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* ---------- Navigation ---------- */
+
+.nav {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--glass);
+  backdrop-filter: blur(14px);
+}
+
+.nav > .wrap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 76px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+  color: var(--ink);
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+}
+
+/* The accessibility layer styles this button on every site; here it follows the nav. */
+.nav .voice-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--field);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+/* On a phone only its icon fits beside the logo and the display switches. */
+@media (max-width: 600px) {
+  .nav .voice-mode-toggle {
+    flex: none;
+    width: 44px;
+    padding: 0;
+    border-radius: 50%;
+  }
+  .voice-mode-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.brand svg {
+  width: 32px;
+  height: 32px;
+}
+
+.nav-links {
+  display: flex;
+  gap: 28px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-links a {
+  padding: 12px 0;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.nav-links a:hover {
+  color: var(--ink);
+}
+
+.nav-actions,
+.display-settings {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.round-toggle {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.25s;
+}
+
+.round-toggle:hover {
+  background: var(--pale);
+}
+
+.round-toggle:focus-visible {
+  border-radius: 50%;
+}
+
+.round-toggle[aria-pressed="true"] {
+  background: var(--fill);
+  border-color: var(--fill);
+  color: #ffffff;
+}
+
+@media (max-width: 1100px) {
+  .nav-links {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .nav-ask {
+    display: none;
+  }
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+/* What ScrollReveal.tsx keeps for later. It plays each entrance when scrolling gets there. */
+@media screen {
+  [data-waiting] {
+    opacity: 0;
+  }
+}
+
+.reveal-word {
+  display: inline-block;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+

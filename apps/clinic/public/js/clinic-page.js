@@ -24,6 +24,10 @@ const ACCESS_NEEDS = [
 /** How many days ahead the clinic publishes its calendar (mirrors the domain rule). */
 const BOOKING_HORIZON_DAYS = 30;
 
+/** How many of the times on the page the assistant's state lists. The page always shows
+    some, and the visitor pays for every word: a search returns the rest. */
+const STATE_SLOTS = 10;
+
 /** The service time zone, so "today" matches the clinic's calendar. */
 const TIME_ZONE = "America/New_York";
 
@@ -42,6 +46,8 @@ export class ClinicPage {
     this.panel = { criteria: null, slots: [], truncated: false, refusal: null };
     /** The visitor's last booking on this page (their own receipt only). */
     this.lastBooking = null;
+    /** Number of the latest search, so a slow earlier answer never replaces it. */
+    this.latestSearch = 0;
     this.listeners = new Set();
     this.snapshot = this.buildSnapshot();
   }
@@ -100,7 +106,10 @@ export class ClinicPage {
       specialties: this.catalog.specialties.map((item) => ({ ...item })),
       doctors: this.catalog.doctors.map((doctor) => ({ ...doctor, languages: [...doctor.languages] })),
       accessSupport: ACCESS_NEEDS.map((need) => ({ ...need })),
-      resultsOnPage: structuredClone(this.panel),
+      resultsOnPage: {
+        ...structuredClone({ ...this.panel, slots: this.panel.slots.slice(0, STATE_SLOTS) }),
+        moreSlotsOnPage: Math.max(0, this.panel.slots.length - STATE_SLOTS),
+      },
       yourLastBooking: this.lastBooking ? structuredClone(this.lastBooking) : null,
       version: this.version,
     };
@@ -140,7 +149,12 @@ export class ClinicPage {
    * @returns {Promise<object>} The search result, which is now on the page.
    */
   async showTimes(search) {
+    this.latestSearch += 1;
+    const number = this.latestSearch;
     const result = await ClinicApi.searchSlots(search);
+    if (number !== this.latestSearch) {
+      return { ...result, version: this.version };
+    }
     this.panel = result.ok
       ? { criteria: { ...search }, slots: result.slots, truncated: result.truncated, refusal: null }
       : { criteria: { ...search }, slots: [], truncated: false, refusal: result.reason };

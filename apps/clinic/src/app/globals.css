@@ -1,271 +1,944 @@
-/* Riverbend Health Clinic styles. Large base text, strong contrast and visible focus,
-   because many visitors have low vision or use a keyboard or screen reader. */
+/*
+ * The clinic's page. The design system and the assistant panel are shared with CareRoute
+ * (packages/agent-kit/src/styles); this file sets the clinic's blue and dresses what only
+ * this page has: the hero with the building, the booking steps and the reviews.
+ */
+@import "@careroute/agent-kit/styles/base.css";
+@import "@careroute/agent-kit/styles/assistant-panel.css";
 
+/* ---------- The clinic's blue ---------- */
+
+/* The names come from the shared system: "--green" is the brand color for text and lines. */
 :root {
-  --ink: #10243a;
-  --muted: #3f5367;
-  --paper: #ffffff;
-  --page: #f2f6f9;
-  --brand: #0b5f8a;
-  --brand-dark: #083f5c;
-  --line: #c9d6e2;
-  --error: #a4161a;
-  --success: #1f6f3f;
-  --focus: #f5a524;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  font-size: 112.5%;
-  line-height: 1.55;
-  color: var(--ink);
-  background: var(--page);
+  --green: #0b5f8a;
+  --fill: #0b5f8a;
+  --deep: #0b4f74;
+  --mint: #d3e8f4;
+  --consent: #eff7fc;
+  --track: #c9d8e2;
+  --spark: #cfeaf9;
+  --star: #a86500;
+  --shadow: 0 40px 90px -30px rgb(11 95 138 / 28%);
 }
 
-* {
-  box-sizing: border-box;
+:root[data-theme="dark"] {
+  --green: #8fd0f2;
+  --fill: #1a6d99;
+  --deep: #103c55;
+  --mint: #1b4058;
+  --page: #0a1118;
+  --surface: #111c26;
+  --pale: #182632;
+  --consent: #142a3a;
+  --track: #304353;
+  --spark: #e2f5ff;
+  --code: #060b10;
+  --glass: rgb(10 17 24 / 90%);
+  --on-solid: #0a1118;
+  --star: #ffc46b;
+  --shadow: 0 40px 90px -30px rgb(0 0 0 / 70%);
 }
 
-body {
+/* Visitors who ask for more contrast keep the shared system's stronger grays. */
+@media not (prefers-contrast: more) {
+  :root {
+    --pale: #f1f6f9;
+    --line: #dde7ee;
+  }
+  :root[data-theme="dark"] {
+    --pale: #182632;
+    --line: #283a49;
+  }
+}
+
+h3,
+h4,
+dl,
+dd,
+blockquote {
   margin: 0;
 }
 
-:focus-visible {
-  outline: 4px solid var(--focus);
-  outline-offset: 2px;
+h3 {
+  font-size: 1.3rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
-.skip-link {
-  position: absolute;
-  left: -999px;
+small {
+  font-size: 0.83rem;
 }
 
-.skip-link:focus {
-  left: 1rem;
-  top: 1rem;
-  background: var(--paper);
-  padding: 0.5rem 1rem;
-  z-index: 10;
+.brand > span {
+  white-space: nowrap;
 }
 
-.site-header {
-  background: var(--brand);
-  color: var(--paper);
-  padding: 1rem 1.5rem;
+/* ---------- Hero ---------- */
+
+.hero {
+  padding-top: clamp(24px, 4vw, 56px);
+  overflow: hidden;
 }
 
-.site-header .brand {
-  font-size: 1.5rem;
-  font-weight: 800;
-  margin: 0;
-}
-
-.site-header .tagline {
-  margin: 0.25rem 0 0;
-}
-
-.layout {
-  max-width: 64rem;
-  margin: 0 auto;
-  padding: 1.5rem;
-}
-
-.card {
-  background: var(--paper);
-  border: 2px solid var(--line);
-  border-radius: 0.75rem;
-  padding: 1.25rem 1.5rem;
-  margin-bottom: 1.25rem;
-}
-
-.card.success {
-  border-color: var(--success);
-}
-
-h1,
-h2 {
-  line-height: 1.25;
-  margin-top: 0;
-}
-
-.facts {
+.hero-grid {
   display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.25rem 1rem;
-  margin: 0;
-}
-
-.facts dt {
-  font-weight: 700;
-}
-
-.facts dd {
-  margin: 0;
-}
-
-.form-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-  gap: 1rem;
-  align-items: end;
-}
-
-.form-grid label {
-  display: grid;
-  gap: 0.25rem;
-  font-weight: 600;
-}
-
-.form-grid fieldset {
-  grid-column: 1 / -1;
-  border: 0;
-  padding: 0;
-  margin: 0;
-}
-
-.form-grid legend {
-  font-weight: 700;
-}
-
-.check {
-  display: flex !important;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
   align-items: center;
-  gap: 0.5rem;
-  font-weight: 400 !important;
+  gap: 12px;
 }
 
-.check input {
-  width: 1.25rem;
-  height: 1.25rem;
+.hero-words {
+  position: relative;
+  z-index: 1;
+  animation: rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-input,
-select,
-textarea {
+.hero h1 {
+  font-size: clamp(2.6rem, 5vw, 4.2rem);
+}
+
+.highlight {
+  position: relative;
+  display: inline-block;
+  padding: 0 0.12em;
+  white-space: nowrap;
+}
+
+.highlight::before {
+  content: "";
+  position: absolute;
+  inset: 0.06em -0.02em -0.06em;
+  z-index: -1;
+  border-radius: 0.16em;
+  background: var(--mint);
+  transform: rotate(-1.4deg);
+}
+
+.hero-text {
+  max-width: 30ch;
+  margin-top: 26px;
+  color: var(--muted);
+  font-size: 1.15rem;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.scene {
+  position: relative;
+  margin-right: max(-90px, calc((100vw - 1180px) / -2));
+  animation: rise 1s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.scene img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.scene .scene-night,
+:root[data-theme="dark"] .scene .scene-day {
+  display: none;
+}
+
+:root[data-theme="dark"] .scene .scene-night {
+  display: block;
+}
+
+.pins {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pin {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 18px 9px 9px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 14px 34px -14px rgb(11 47 70 / 35%);
+  line-height: 1.25;
+  white-space: nowrap;
+  animation: rise 0.7s 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.pin b,
+.pin small {
+  display: block;
+  font-weight: 500;
+}
+
+.pin small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.pin-elevator {
+  top: 6%;
+  left: 60%;
+}
+
+.pin-door {
+  top: 70%;
+  left: 2%;
+  animation-delay: 0.9s;
+}
+
+.pin-bay {
+  top: 84%;
+  left: 46%;
+  animation-delay: 1.1s;
+}
+
+/* ---------- Figures ---------- */
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: clamp(28px, 4vw, 48px);
+  border-block: 1px solid var(--line);
+}
+
+.figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+  padding: 26px 24px;
+}
+
+.figures > div + div {
+  border-left: 1px solid var(--line);
+}
+
+.figures dt {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.figures dd {
+  font-size: clamp(2rem, 3.4vw, 2.9rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.figures small {
+  margin-left: 0.25em;
+  color: var(--muted);
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+
+.example-note {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+
+/* ---------- Booking ---------- */
+
+.planner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 370px;
+  align-items: start;
+  gap: 48px;
+  margin-top: 44px;
+}
+
+.planner-choices {
+  display: grid;
+  gap: 44px;
+  min-width: 0;
+}
+
+.planner-choices > section {
+  min-width: 0;
+}
+
+.planner h3 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.step-number {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--mint);
+  color: var(--green);
+  font-size: 0.92rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.planner-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 20px;
+}
+
+/* Everything the visitor can pick looks and reacts the same. */
+.choice {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
   font: inherit;
-  padding: 0.55rem 0.7rem;
-  border: 2px solid var(--ink);
-  border-radius: 0.5rem;
-  background: var(--paper);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.25s,
+    border-color 0.25s,
+    background 0.25s,
+    box-shadow 0.25s;
 }
 
-button {
-  font: inherit;
-  font-weight: 700;
-  padding: 0.7rem 1.2rem;
-  border-radius: 0.5rem;
-  border: 2px solid var(--brand);
-  background: var(--brand);
-  color: var(--paper);
+.choice b {
+  font-weight: 500;
+}
+
+.choice small {
+  color: var(--muted);
+}
+
+.choice:hover {
+  border-color: var(--green);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px -14px rgb(11 47 70 / 40%);
+}
+
+.choice:focus-visible {
+  border-radius: var(--radius);
+}
+
+.choice[aria-pressed="true"] {
+  border-color: var(--green);
+  background: var(--consent);
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+
+.needs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.need {
+  display: grid;
+  justify-items: start;
+  padding: 16px;
+}
+
+.need b {
+  margin-top: 16px;
+  font-size: 1.05rem;
+}
+
+.need[aria-pressed="true"] .icon-box {
+  background: var(--fill);
+  color: #ffffff;
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.92rem;
   cursor: pointer;
 }
 
-button:hover {
-  background: var(--brand-dark);
+/* The real checkbox covers the drawn switch, so clicks, focus and screen readers use it. */
+.toggle {
+  position: relative;
 }
 
-button.secondary {
-  background: var(--paper);
-  color: var(--brand);
-}
-
-button:disabled {
-  opacity: 0.7;
-  cursor: wait;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  grid-column: 1 / -1;
-}
-
-.slots {
-  list-style: none;
-  padding: 0;
+.toggle input {
+  position: absolute;
+  left: 0;
+  width: 46px;
+  height: 28px;
   margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.switch {
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 28px;
+  border-radius: var(--pill);
+  background: var(--field);
+  transition: background 0.25s;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.25s;
+}
+
+.toggle input:checked + .switch {
+  background: var(--fill);
+}
+
+.toggle input:checked + .switch::after {
+  transform: translateX(18px);
+}
+
+.toggle input:focus-visible + .switch {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+}
+
+.portrait {
   display: grid;
-  gap: 0.75rem;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--mint);
+  color: var(--green);
+  font-weight: 500;
 }
 
-.slots li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-  border: 2px solid var(--line);
-  border-radius: 0.5rem;
-  padding: 0.75rem 1rem;
-}
-
-.slots li span {
+.portrait img {
   display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.portrait .icon {
+  width: 30px;
+  height: 30px;
+}
+
+.doctors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.doctor {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  line-height: 1.35;
+}
+
+.doctor .portrait {
+  width: 66px;
+  height: 66px;
+}
+
+.doctor b,
+.doctor small {
+  display: block;
+}
+
+.days {
+  display: flex;
+  gap: 7px;
+  margin: 18px -4px 0;
+  padding: 4px 4px 12px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--track) transparent;
+}
+
+.day {
+  display: grid;
+  flex: 1 0 56px;
+  justify-items: center;
+  align-content: center;
+  min-height: 84px;
+  padding: 6px;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.day b {
+  font-size: 1.3rem;
+}
+
+.day-soonest {
+  flex-basis: 88px;
+}
+
+.day-soonest b {
+  font-size: 1rem;
+}
+
+.times {
+  margin-top: 14px;
+  transition: opacity 0.2s;
+}
+
+.times[aria-busy="true"] {
+  opacity: 0.55;
+}
+
+.times-day + .times-day {
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+
+.times-day h4 {
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
+.times-doctor {
+  margin-top: 16px;
+}
+
+.times-doctor > p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.times-doctor .portrait {
+  width: 34px;
+  height: 34px;
+}
+
+.times-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.1rem, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.time {
+  min-height: 48px;
+  padding: 0 6px;
+  border-radius: 14px;
+  font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.time[aria-pressed="true"] {
+  border-color: var(--fill);
+  background: var(--fill);
+  color: #ffffff;
+}
+
+.empty {
+  margin-top: 16px;
   color: var(--muted);
 }
 
-.slots button[aria-pressed="true"] {
-  background: var(--success);
-  border-color: var(--success);
+/* ---------- Your visit: the form, then the ticket ---------- */
+
+.planner-visit {
+  position: sticky;
+  top: 96px;
+  scroll-margin-top: 96px;
 }
 
-.notice.error,
+.planner-visit:focus {
+  outline: none;
+}
+
+.visit-card {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.visit-empty {
+  background: var(--pale);
+  box-shadow: none;
+}
+
+.visit-empty h3 {
+  margin: 18px 0 8px;
+}
+
+.visit-empty p {
+  color: var(--muted);
+}
+
+.visit-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.visit-summary h3 {
+  font-size: 1.1rem;
+}
+
+.visit-summary p {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.visit-card form {
+  display: grid;
+  gap: 16px;
+}
+
+.form-field {
+  display: grid;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.form-field :is(input, textarea) {
+  width: 100%;
+  min-height: 50px;
+  padding: 10px 16px;
+  border: 1px solid var(--field);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.form-field [aria-invalid="true"] {
+  border-color: var(--error);
+  box-shadow: inset 0 0 0 1px var(--error);
+}
+
 .field-error {
   color: var(--error);
-  font-weight: 700;
+  font-size: 0.88rem;
 }
 
-.site-footer {
-  text-align: center;
-  color: var(--muted);
-  padding: 1.5rem;
-  font-size: 0.9rem;
+.form-error {
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--error-soft);
+  color: var(--error);
+  font-weight: 500;
 }
 
-/* The assistant, in the clinic's palette. White text sits on --ns-primary. */
-#agent-app {
-  --ns-font: inherit;
-  --ns-primary: #0b5f8a;
-  --ns-accent: #083f5c;
-  --ns-fg: #10243a;
-  --ns-muted: #3f5367;
-  --ns-border: #c9d6e2;
-}
-
-.assistant {
-  background: var(--paper);
-  border: 2px solid var(--line);
-  border-radius: 0.75rem;
-  padding: 1.25rem 1.5rem;
-}
-
-/* The assistant's buttons keep the runtime's own look, not the page's button rule. */
-#agent-app button:hover {
-  background: revert-layer;
-}
-
-/* The confirmation dialog site.js adds to <body>. */
-.assistant-review {
-  max-width: 34rem;
-  border: 2px solid var(--brand);
-  border-radius: 0.75rem;
-  padding: 1.5rem;
-}
-
-.assistant-review dl {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 0.25rem 1rem;
-}
-
-.assistant-review dt {
-  font-weight: 700;
-}
-
-.assistant-review dd {
+.visit-card fieldset {
+  min-width: 0;
   margin: 0;
+  padding: 0;
+  border: 0;
 }
 
-.assistant-review .assistant-decline {
-  background: var(--paper);
-  color: var(--brand);
-  margin-left: 0.5rem;
+.visit-card legend {
+  padding: 0;
+  font-weight: 500;
+}
+
+.helps {
+  display: grid;
+  margin-top: 4px;
+}
+
+.help {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.help input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--fill);
+}
+
+.visit-card .link-button {
+  min-height: 44px;
+  font-size: 0.92rem;
+}
+
+.ticket {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  animation: rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.ticket-top {
+  padding: 26px 24px 24px;
+  background: var(--deep);
+  color: #ffffff;
+}
+
+.ticket-check {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #0b4f74;
+}
+
+.ticket-label {
+  margin-top: 18px;
+  font-size: 0.88rem;
+}
+
+.ticket-code {
+  font-size: 2.1rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+}
+
+/* Two notches and a dashed line, like a ticket to tear. */
+.ticket-details {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  padding: 26px 24px 20px;
+  border-top: 2px dashed var(--track);
+}
+
+.ticket-details::before,
+.ticket-details::after {
+  content: "";
+  position: absolute;
+  top: -13px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--page);
+}
+
+.ticket-details::before {
+  left: -13px;
+}
+
+.ticket-details::after {
+  right: -13px;
+}
+
+.ticket-details dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.ticket-details dd {
+  font-weight: 500;
+}
+
+.ticket-arrival {
+  margin: 0 24px 24px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--pale);
+  font-size: 0.92rem;
+}
+
+/* ---------- Reviews ---------- */
+
+.reviews {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 44px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reviews li {
+  display: flex;
+  flex-direction: column;
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.stars {
+  color: var(--star);
+  letter-spacing: 0.12em;
+}
+
+.reviews blockquote {
+  flex: 1;
+  margin: 14px 0 24px;
+  font-size: 1.08rem;
+}
+
+.review-by {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.review-by .portrait {
+  width: 52px;
+  height: 52px;
+}
+
+.review-by b,
+.review-by small {
+  display: block;
+  font-weight: 500;
+}
+
+.review-by small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* ---------- Before you come ---------- */
+
+#visit {
+  padding-top: 0;
+}
+
+.visit {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 44px;
+}
+
+.visit > div {
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  background: var(--pale);
+}
+
+.visit-wide {
+  grid-column: span 2;
+}
+
+.visit dt {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.visit dd {
+  color: var(--muted);
+}
+
+/* ---------- Footer ---------- */
+
+.footer {
+  padding: 36px 0 48px;
+  border-top: 1px solid var(--line);
+}
+
+.footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 40px;
+}
+
+.footer p {
+  max-width: 56ch;
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+
+/* ---------- Smaller screens ---------- */
+
+@media (max-width: 1100px) {
+  .planner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .planner-visit {
+    position: static;
+  }
+}
+
+@media (max-width: 900px) {
+  .hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scene {
+    margin-inline: -20px;
+  }
+  .figures {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .figures > div {
+    padding: 20px 16px;
+  }
+  .figures > div:nth-child(3) {
+    border-left: 0;
+  }
+  .figures > div:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+  .needs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reviews,
+  .visit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .visit-wide {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 600px) {
+  .brand-rest {
+    display: none;
+  }
+  /* Under the picture the pins become a plain list. */
+  .pins {
+    display: grid;
+    gap: 8px;
+    padding: 0 20px;
+  }
+  .pin {
+    position: static;
+    box-shadow: none;
+  }
 }

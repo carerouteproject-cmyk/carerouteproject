@@ -4,7 +4,7 @@
 import { App } from "./js/careroute-page.js";
 import { AssistantMount, mountAssistant } from "./kit/assistant-mount.js";
 import { AboutYou } from "./js/about-you.js";
-import { AssistantLayout } from "./js/assistant-layout.js";
+import { AssistantLayout } from "./kit/assistant-layout.js";
 import { attachVoice } from "./a11y/careroute-a11y.js";
 
 // Voice input and output for the chat; written chat always works too.
@@ -13,6 +13,9 @@ attachVoice({ entry: true, siteName: "CareRoute" });
 /** First chat message once the visitor has a key. */
 const GREETING =
   "Hi, I'm CareRoute. I arrange the doctor, the ride and the medicine with your connected services. Nothing is booked without your yes.";
+
+/** First chat message while the visitor still has to connect an AI model. */
+const WELCOME = "Hi, I'm CareRoute. Tell me what you need and I'll arrange the doctor, the ride and the medicine.";
 
 // Wait for the page object and the demo services, so the first turn sees them.
 const page = await App.ready();
@@ -26,7 +29,7 @@ const mount = await mountAssistant({
 if (mount.engine) {
   const root = document.querySelector("#agent-app");
   const needsKey = AssistantMount.needsKey(mount.engine);
-  new AssistantLayout(root, needsKey, mount.engine.byokKey).arrange();
+  new AssistantLayout(root, needsKey, mount.engine.byokKey, WELCOME).arrange();
   // Without a key, connecting a model is the first thing to do; the page reloads after it.
   if (!needsKey) {
     new AboutYou(root, page).ask();

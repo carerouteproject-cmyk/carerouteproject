@@ -1,8 +1,8 @@
-// CareRoute's layout of the assistant panel.
+// The assistant panel's layout, shared by CareRoute and its partner sites.
 //
 // Cognizant's runtime draws the chat, its settings and its badges, and we never edit it.
 // Once it has drawn them, this module moves its own elements (with their listeners) into a
-// calmer layout and shortens the words around them. globals.css does the rest.
+// calmer layout and shortens the words around them. assistant-panel.css does the rest.
 //
 // - Without an AI key, a small "Connect an AI model" card sits inside the chat.
 // - With a key, the settings fold into one line under the chat, with a Disconnect button.
@@ -39,11 +39,13 @@ export class AssistantLayout {
    * @param {HTMLElement} root - #agent-app, already filled by the runtime.
    * @param {boolean} needsKey - True while the visitor has no AI key.
    * @param {string} [key] - The visitor's AI key in use, if any.
+   * @param {string} [welcome] - The first chat message while there is no key.
    */
-  constructor(root, needsKey, key = "") {
+  constructor(root, needsKey, key = "", welcome = "") {
     this.root = root;
     this.needsKey = needsKey;
     this.key = key;
+    this.welcome = welcome;
   }
 
   /** Arrange every part. A part the runtime no longer draws is left out. */
@@ -78,7 +80,7 @@ export class AssistantLayout {
       return;
     }
 
-    // Otari's one-click sign-in comes first. CareRoute does not offer the runtime's other
+    // Otari's one-click sign-in comes first. The panel does not offer the runtime's other
     // one, OpenRouter: its button goes away with the row it sits in.
     const choices = make("div", "connect-choices");
     const otari = body.querySelector("#ns-connect-otari");
@@ -163,8 +165,8 @@ export class AssistantLayout {
       status.textContent = "Connect an AI model to start.";
     }
     const welcome = messages.querySelector(".ns-msg.bot");
-    if (welcome) {
-      welcome.textContent = "Hi, I'm CareRoute. Tell me what you need and I'll arrange the doctor, the ride and the medicine.";
+    if (welcome && this.welcome) {
+      welcome.textContent = this.welcome;
     }
   }
 

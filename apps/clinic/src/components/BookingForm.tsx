@@ -6,6 +6,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import type { ClinicPage } from "@/lib/clinic-page-types";
 import type { PublicSlot } from "@/server/clinic-types";
+import { Portrait } from "./Portrait";
 
 /** The access support the clinic arranges (mirrors @careroute/domain/clinic). */
 const ACCESS_NEEDS = [
@@ -18,10 +19,14 @@ const ACCESS_NEEDS = [
 interface Props {
   page: ClinicPage;
   slot: PublicSlot;
+  /** The slot's start time, such as "10:30 AM", for the button. */
+  time: string;
+  /** The day and time, such as "Mon, Dec 21 at 10:30 AM". */
+  when: string;
   onDone: () => void;
 }
 
-export function BookingForm({ page, slot, onDone }: Props) {
+export function BookingForm({ page, slot, time, when, onDone }: Props) {
   const [error, setError] = useState<{ field?: string; reason: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -62,47 +67,56 @@ export function BookingForm({ page, slot, onDone }: Props) {
     ) : null;
 
   return (
-    <section aria-labelledby="booking-heading" className="card">
-      <h2 id="booking-heading">Book {slot.startsAt.label}</h2>
-      <p>
-        With {slot.doctorName}, {slot.durationMinutes} minutes, floor {slot.floor}.
-      </p>
-      <form ref={formRef} onSubmit={onSubmit} className="form-grid" noValidate>
+    <section aria-labelledby="booking-heading" className="visit-card">
+      <div className="visit-summary">
+        <Portrait doctorId={slot.doctorId} name={slot.doctorName} />
+        <div>
+          <h3 id="booking-heading">{when}</h3>
+          <p>
+            {slot.doctorName}, {slot.durationMinutes} minutes
+          </p>
+          <p>
+            {slot.floor === 0 ? "Ground floor" : `Floor ${slot.floor}`}, {slot.stepFreeRoom ? "step-free room" : "room has steps"}
+          </p>
+        </div>
+      </div>
+      <form ref={formRef} onSubmit={onSubmit} noValidate>
         {error && !error.field ? (
-          <p role="alert" className="notice error">
+          <p role="alert" className="form-error">
             {error.reason}
           </p>
         ) : null}
-        <label>
+        <label className="form-field">
           Patient&apos;s full name
           <input name="fullName" autoComplete="name" maxLength={80} required aria-invalid={error?.field === "fullName"} aria-describedby="fullName-error" />
           {fieldError("fullName")}
         </label>
-        <label>
+        <label className="form-field">
           Phone number
           <input name="phone" type="tel" autoComplete="tel" maxLength={24} required aria-invalid={error?.field === "phone"} aria-describedby="phone-error" />
           {fieldError("phone")}
         </label>
         <fieldset>
-          <legend>Access support (optional)</legend>
-          {ACCESS_NEEDS.map((need) => (
-            <label key={need.id} className="check">
-              <input type="checkbox" name="accessNeeds" value={need.id} /> {need.name}
-            </label>
-          ))}
+          <legend>What would help you? (optional)</legend>
+          <div className="helps">
+            {ACCESS_NEEDS.map((need) => (
+              <label key={need.id} className="help">
+                <input type="checkbox" name="accessNeeds" value={need.id} />
+                <span>{need.name}</span>
+              </label>
+            ))}
+          </div>
         </fieldset>
-        <label>
+        <label className="form-field">
           Reason for the visit (optional)
-          <textarea name="note" maxLength={300} rows={3} />
+          <textarea name="note" maxLength={300} rows={2} />
         </label>
-        <div className="actions">
-          <button type="submit" disabled={busy}>
-            {busy ? "Booking…" : "Book the appointment"}
-          </button>
-          <button type="button" className="secondary" onClick={onDone}>
-            Choose another time
-          </button>
-        </div>
+        <button type="submit" className="btn btn-dark" disabled={busy}>
+          {busy ? "Booking…" : `Book ${time}`}
+        </button>
+        <button type="button" className="link-button" onClick={onDone}>
+          Choose another time
+        </button>
       </form>
     </section>
   );

@@ -5,7 +5,7 @@
  * A business never installs CareRoute. It publishes its own agent with the Open Agentic
  * Web standard, and CareRoute (or any other agentic site) can then work with it.
  */
-import { RevealWords } from "./ScrollReveal";
+import { RevealWords } from "@careroute/agent-kit/scroll-reveal";
 
 /** The public code: CareRoute, the Riverbend example sites and the voice kit. */
 const REPOSITORY = "https://github.com/carerouteproject-cmyk/carerouteproject";

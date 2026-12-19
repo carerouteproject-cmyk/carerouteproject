@@ -1,0 +1,80 @@
+/**
+ * The clinic's line icons. Always decorative: the text beside an icon says what it means.
+ */
+import type { ReactNode } from "react";
+
+const SHAPES = {
+  stethoscope: (
+    <>
+      <path d="M5 3v6a5 5 0 0 0 10 0V3M3.500 3H6M14 3h2.500M10 14v2a5 5 0 0 0 10 0v-2" />
+      <circle cx="20" cy="12" r="2" />
+    </>
+  ),
+  heart: <path d="M12 20S3.500 15 3.500 9A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8.500 2c0 6-8.500 11-8.500 11z" />,
+  eye: (
+    <>
+      <path d="M2 12s3.600-6.500 10-6.500S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  walk: (
+    <>
+      <circle cx="12.500" cy="4" r="1.800" />
+      <path d="m8 21 2.500-6.500L9 11l1-3.500 3-.5 2.500 3.500L18 12M10.500 14.500 14 17l1 4M9.800 8 7 10v3" />
+    </>
+  ),
+  pin: (
+    <>
+      <path d="M12 21s-7-6-7-11.500a7 7 0 0 1 14 0C19 15 12 21 12 21z" />
+      <circle cx="12" cy="9.500" r="2.500" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3.500 2" />
+    </>
+  ),
+  phone: <path d="M6 3h3l2 5-2.500 1.500a12 12 0 0 0 6 6L16 13l5 2v3a3 3 0 0 1-3 3A15 15 0 0 1 3 6a3 3 0 0 1 3-3z" />,
+  elevator: (
+    <>
+      <rect x="4" y="3" width="16" height="18" rx="3" />
+      <path d="M12 3v18M6.700 10.500 8 9l1.300 1.500M14.700 13.500 16 15l1.300-1.500" />
+    </>
+  ),
+  door: <path d="M3 21h18M6 21V4h12v17M12 4v17M9.500 12v1.500M14.500 12v1.500" />,
+  car: (
+    <>
+      <path d="M3 16v-4l2-5.500h11L20 12l1 1v3h-2M9 16h6M3 16h2M4 12h16" />
+      <circle cx="7" cy="17" r="2" />
+      <circle cx="17" cy="17" r="2" />
+    </>
+  ),
+  bag: <path d="M5 8h14l1 13H4zM8.500 8V6.500a3.500 3.500 0 0 1 7 0V8M12 12v5M9.500 14.500h5" />,
+  people: (
+    <>
+      <circle cx="9" cy="8" r="3.500" />
+      <path d="M2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M15.500 4.800a3.500 3.500 0 0 1 0 6.400M18 14.500c2.200.8 3.500 2.700 3.500 5.500" />
+    </>
+  ),
+  check: <path d="m5 12.500 4.500 4.500L19 7.500" />,
+  down: <path d="M12 5v14M6 13l6 6 6-6" />,
+} satisfies Record<string, ReactNode>;
+
+/** The available icons. */
+export type IconName = keyof typeof SHAPES;
+
+/**
+ * Draw an icon.
+ *
+ * @param props.name - The icon.
+ * @param props.boxed - Put it on a soft blue square.
+ */
+export function Icon({ name, boxed = false }: { name: IconName; boxed?: boolean }) {
+  const drawing = (
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+      {SHAPES[name]}
+    </svg>
+  );
+  return boxed ? <span className="icon-box">{drawing}</span> : drawing;
+}

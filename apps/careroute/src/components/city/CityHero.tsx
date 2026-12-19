@@ -4,7 +4,7 @@
  * and a pharmacy, and a label appears at each stop. Decorative, with a Pause button.
  */
 import { useEffect, useRef } from "react";
-import { updateSettings, usePageSettings } from "@/lib/page-settings";
+import { updateSettings, usePageSettings } from "@careroute/agent-kit/page-settings";
 import { Icon, type IconName } from "../Icon";
 import { CityStage } from "./city-stage";
 
