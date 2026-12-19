@@ -228,6 +228,11 @@ buttons beside the heading open a drawer (`CarePanel.tsx`); a new plan step open
 **From the city to the assistant.** `components/CityToAssistant.tsx` continues the van's route out of
 the city: two roads meet at CareRoute's mark and draw the panel's outline as the page scrolls.
 
+**Scroll animations.** `components/ScrollReveal.tsx`: mark an element `data-reveal="up|word|left|right|grow"` and it
+enters when scrolling reaches it (`RevealWords` does a heading word by word). The server sends everything
+visible; only the script hides what is below the screen, and never with reduced motion or Pause.
+Do not mark anything inside the assistant.
+
 **The hero's city** (`apps/careroute/src/components/city`) must look and run the same on every
 computer, with or without a graphics card, and never slow the assistant. So the page draws
 it in plain 2D from images (`city*.webp`), which `scripts/render-city.mjs` photographs from

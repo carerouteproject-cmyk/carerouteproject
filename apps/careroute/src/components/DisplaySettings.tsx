@@ -57,13 +57,13 @@ export function AccessTiles() {
 
   return (
     <div className="tiles">
-      <button type="button" className="tile" onClick={readSample}>
+      <button type="button" className="tile" data-reveal="grow" onClick={readSample}>
         <span className="tile-art">
           <Wave bars={22} />
         </span>
         <span className="tile-name">{listen}</span>
       </button>
-      <button type="button" className="tile" aria-pressed={large} onClick={() => toggleText(large)}>
+      <button type="button" className="tile" data-reveal="grow" aria-pressed={large} onClick={() => toggleText(large)}>
         <span className="tile-art" aria-hidden="true">
           Aa
         </span>
@@ -71,7 +71,7 @@ export function AccessTiles() {
           Larger text <span className="switch" aria-hidden="true" />
         </span>
       </button>
-      <button type="button" className="tile" aria-pressed={high} onClick={() => toggleContrast(high)}>
+      <button type="button" className="tile" data-reveal="grow" aria-pressed={high} onClick={() => toggleContrast(high)}>
         <span className="tile-art">
           <span className="half-circle" aria-hidden="true" />
         </span>

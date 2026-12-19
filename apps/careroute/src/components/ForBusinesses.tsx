@@ -5,6 +5,8 @@
  * A business never installs CareRoute. It publishes its own agent with the Open Agentic
  * Web standard, and CareRoute (or any other agentic site) can then work with it.
  */
+import { RevealWords } from "./ScrollReveal";
+
 /** The public code: CareRoute, the Riverbend example sites and the voice kit. */
 const REPOSITORY = "https://github.com/carerouteproject-cmyk/carerouteproject";
 
@@ -39,18 +41,18 @@ const VOICE_SNIPPET = `<script type="module">
 export function ForBusinesses() {
   return (
     <section id="businesses" className="section wrap" aria-labelledby="businesses-heading">
-      <p className="label">For businesses</p>
-      <h2 id="businesses-heading" className="reveal">
-        Join the route. No integration deal needed.
+      <p className="label" data-reveal="left">For businesses</p>
+      <h2 id="businesses-heading">
+        <RevealWords>Join the route. No integration deal needed.</RevealWords>
       </h2>
-      <p className="biz-lead">
+      <p className="biz-lead" data-reveal="up">
         You don&apos;t install CareRoute. You publish your own agent, and CareRoute, or any other agentic site, can work
         with it. Each business keeps its own rules and confirms its own bookings.
       </p>
 
       <ol className="biz-steps">
         {STEPS.map((step, index) => (
-          <li key={step.title} className="biz-card">
+          <li key={step.title} className="biz-card" data-reveal="grow">
             <span className="biz-num" aria-hidden="true">
               {index + 1}
             </span>
@@ -59,7 +61,7 @@ export function ForBusinesses() {
           </li>
         ))}
       </ol>
-      <div className="biz-links">
+      <div className="biz-links" data-reveal="up">
         <a className="btn btn-dark" href={AGENTIFY_GUIDE} target="_blank" rel="noreferrer">
           Cognizant&apos;s guide to publishing an agent <span className="visually-hidden">(opens in a new tab)</span>
         </a>
@@ -68,8 +70,8 @@ export function ForBusinesses() {
         </a>
       </div>
 
-      <div className="biz-kit">
-        <div>
+      <div className="biz-kit" data-reveal="grow">
+        <div data-reveal="left">
           <h3>Give any agentic site a voice</h3>
           <p>
             CareRoute&apos;s voice kit adds “Speak” and “Read aloud” to the chat of any site built on Cognizant&apos;s
@@ -80,7 +82,7 @@ export function ForBusinesses() {
             All our code on GitHub <span className="visually-hidden">(opens in a new tab)</span>
           </a>
         </div>
-        <figure>
+        <figure data-reveal="right">
           <figcaption>Add these lines to your page:</figcaption>
           <pre>
             <code>{VOICE_SNIPPET}</code>

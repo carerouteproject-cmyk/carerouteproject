@@ -2194,15 +2194,15 @@ dialog.assistant-review::backdrop {
   }
 }
 
-/* Content rises as it scrolls into view. Browsers without scroll timelines show it at once. */
-@supports (animation-timeline: view()) {
-  .reveal,
-  .steps,
-  .tiles {
-    animation: rise linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 45%;
+/* What ScrollReveal.tsx keeps for later. It plays each entrance when scrolling gets there. */
+@media screen {
+  [data-waiting] {
+    opacity: 0;
   }
+}
+
+.reveal-word {
+  display: inline-block;
 }
 
 /* The hero's Pause button stops every endless animation. */

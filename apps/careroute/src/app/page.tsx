@@ -11,6 +11,7 @@ import { AccessTiles } from "@/components/DisplaySettings";
 import { ForBusinesses } from "@/components/ForBusinesses";
 import { HowItWorks } from "@/components/HowItWorks";
 import { Icon } from "@/components/Icon";
+import { RevealWords, ScrollReveal } from "@/components/ScrollReveal";
 import { Logo, SiteNav } from "@/components/SiteNav";
 
 export const metadata: Metadata = {
@@ -52,6 +53,7 @@ export default function HomePage() {
   return (
     <>
       <SiteNav />
+      <ScrollReveal />
       <main id="main">
         <header className="hero">
           <div className="wrap">
@@ -72,15 +74,15 @@ export default function HomePage() {
         <CarePanel />
 
         <section id="how" className="section wrap" aria-labelledby="how-heading">
-          <p className="label">How it works</p>
-          <h2 id="how-heading" className="reveal">
-            From one request to a finished errand.
+          <p className="label" data-reveal="left">How it works</p>
+          <h2 id="how-heading">
+            <RevealWords>From one request to a finished errand.</RevealWords>
           </h2>
           <HowItWorks />
         </section>
 
         <section id="any-site" aria-labelledby="any-heading">
-          <div className="tape">
+          <div className="tape" data-reveal="up">
             <div className="tape-track">
               {[false, true].map((copy) => (
                 <ul key={String(copy)} aria-hidden={copy || undefined}>
@@ -92,33 +94,37 @@ export default function HomePage() {
             </div>
           </div>
           <div className="wrap join">
-            <h2 id="any-heading">Any website with an open agent can join your route.</h2>
-            <a className="btn btn-light" href="#services">
+            <h2 id="any-heading" data-reveal="left">
+              Any website with an open agent can join your route.
+            </h2>
+            <a className="btn btn-light" href="#services" data-reveal="right">
               Connect a website
             </a>
           </div>
         </section>
 
         <section id="access" className="section wrap" aria-labelledby="access-heading">
-          <p className="label">Accessibility</p>
-          <h2 id="access-heading" className="reveal">
-            Easy to hear, see and use.
+          <p className="label" data-reveal="left">Accessibility</p>
+          <h2 id="access-heading">
+            <RevealWords>Easy to hear, see and use.</RevealWords>
           </h2>
           <AccessTiles />
         </section>
 
         <section id="privacy" className="wrap" aria-labelledby="privacy-heading">
-          <div className="privacy reveal">
+          <div className="privacy" data-reveal="grow">
             <div>
-              <h2 id="privacy-heading">Your details stay yours.</h2>
-              <p>
+              <h2 id="privacy-heading">
+                <RevealWords>Your details stay yours.</RevealWords>
+              </h2>
+              <p data-reveal="up">
                 You type your name, phone and address only in the window of the site you are booking with. CareRoute has no
                 account and keeps nothing on a server.
               </p>
             </div>
             <div className="veil" aria-hidden="true">
               {["Name", "Phone", "Address"].map((field) => (
-                <div key={field}>
+                <div key={field} data-reveal="right">
                   <b>{field}</b>
                   <i />
                 </div>

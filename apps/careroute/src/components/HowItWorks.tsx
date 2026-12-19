@@ -88,7 +88,7 @@ export function HowItWorks() {
     <div className={moving ? "steps steps-moving" : "steps"}>
       <ol>
         {STEPS.map((item, index) => (
-          <li key={item.title}>
+          <li key={item.title} data-reveal="left">
             <button
               type="button"
               aria-current={index === step ? "step" : undefined}
@@ -106,7 +106,7 @@ export function HowItWorks() {
         ))}
       </ol>
       {/* The sample repeats the step's words as a picture. */}
-      <div className="stage" aria-hidden="true">
+      <div className="stage" data-reveal="right" aria-hidden="true">
         <div className="sample" key={step}>
           {STEPS[step]?.screen}
         </div>
