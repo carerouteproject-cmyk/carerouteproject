@@ -21,6 +21,20 @@ export function ClinicApp({ catalog }: { catalog: ClinicCatalog }) {
   return (
     <>
       <header className="site-header">
+        {/* First stop for the keyboard and screen readers: the accessibility layer
+            (careroute-a11y.js) turns voice mode on and off from any [data-voice-toggle]. */}
+        <button
+          type="button"
+          className="voice-mode-toggle"
+          data-voice-toggle=""
+          aria-pressed="false"
+          title="The assistant reads everything aloud and listens after each answer. Shortcut: Alt+V."
+        >
+          <span aria-hidden="true">🎧</span> Voice mode
+        </button>
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
         <p className="brand">{catalog.facts.name}</p>
         <p className="tagline">Appointments made simple, with step-free access throughout.</p>
       </header>

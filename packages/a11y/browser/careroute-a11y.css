@@ -29,18 +29,8 @@
 /* The runtime's input bar button rule would paint these like Send. */
 .ns-inputbar .voice-button { background: var(--ns-bg, #ffffff); color: var(--ns-fg, #1f2328); }
 .ns-inputbar .voice-button[aria-pressed="true"] { background: var(--ns-primary, #2563eb); color: #ffffff; }
-/* Voice language and speed sit with the buttons; the bar wraps on narrow screens. */
+/* The bar wraps on narrow screens. */
 .ns-inputbar .voice-controls { flex-wrap: wrap; align-items: center; }
-.ns-inputbar .voice-language { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
-.ns-inputbar .voice-language select {
-  min-height: 44px;
-  padding: 6px 10px;
-  border: 2px solid var(--ns-primary, #2563eb);
-  border-radius: 8px;
-  background: var(--ns-bg, #ffffff);
-  color: var(--ns-fg, #1f2328);
-  font: inherit;
-}
 /* The voice entry: first on the page and hidden until focused, like a skip link, so a
    keyboard or screen reader user meets it before anything else. */
 .voice-entry {
@@ -60,3 +50,21 @@
   transform: translateY(-200%);
 }
 .voice-entry:focus, .voice-entry[aria-pressed="true"]:focus-visible { transform: none; outline: 3px solid #ffbf00; }
+/* The page's own voice-mode button, first in its navigation. Pressed means on. */
+.voice-mode-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 2px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.voice-mode-toggle[aria-pressed="true"] { background: #0f4c3f; border-color: #0f4c3f; color: #ffffff; }
+.voice-mode-toggle:focus-visible { outline: 3px solid #ffbf00; outline-offset: 2px; }

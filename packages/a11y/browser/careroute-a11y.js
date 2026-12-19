@@ -4,7 +4,7 @@
 // that runs Cognizant's agent runtime can use it, CareRoute's or anyone else's:
 //   <script type="module">
 //     import { attachVoice } from "https://careroute-tau.vercel.app/a11y/careroute-a11y.js";
-//     attachVoice();
+//     attachVoice({ entry: true, siteName: "My site" });
 //   </script>
 // attachVoice() can run before or after the runtime boots: it waits until the chat
 // (#ns-input, #ns-msgs, #ns-send) exists, then adds voice controls to its input bar:
@@ -12,23 +12,29 @@
 //     was heard after a longer one, so the visitor sees it in the chat as well;
 //   - "Read aloud": read replies, choice lists, consent cards and confirmation dialogs;
 //   - "Hands-free": after each reply is read, the microphone opens again by itself;
-//   - the voice's language and speed.
-// With { entry: true } it also puts a "Use CareRoute by voice" button first on the page
-// (the first thing a keyboard or screen reader user reaches) and listens for Alt+V.
+//   - the voice's speed.
+//
+// Voice mode (reading aloud plus hands-free) is turned on and off by:
+//   - any element with a data-voice-toggle attribute, which the page puts first in its
+//     navigation so a keyboard or screen reader user meets it first;
+//   - with { entry: true } and no such element, a skip-link style button first in <body>;
+//   - with { entry: true }, Alt+V anywhere on the page.
+// Browsers do not let a page talk before the visitor presses a key or clicks, so one of
+// these is how a blind visitor starts; screen readers read the rest of the page already.
 //
 // What the visitor can say while a question is on screen:
-//   - a choice list: its number ("two", "option 2", "dos") or the option's words;
+//   - a choice list: its number ("two", "option 2") or the option's words;
 //   - a consent card: "allow" / "yes" (allow once) or "decline" / "no";
 //   - anytime: "repeat" (say the last thing again) and "stop listening".
 //
 // Rules it keeps:
 //   - Written chat always works. Each control is shown only where the browser supports it.
-//   - Voice never confirms a booking, an order or anything else that cannot be undone:
-//     confirmation dialogs are read aloud and answered with a click or the keyboard, and
-//     hands-free listening pauses while one is open. A consent card only lets CareRoute
-//     ask a site a question, so voice may answer it, once, never "always allow".
-//   - Browsers do not let a page talk before the visitor presses a key or clicks, so the
-//     entry button is how a blind visitor starts; screen readers already read the page.
+//   - The visitor chooses by voice, but confirms with a key. When a booking, order or
+//     cancellation dialog opens, it is read in full, the microphone stays off, and focus
+//     moves to the confirm button: Enter confirms, Escape cancels. A misheard word can
+//     pick the wrong option, which the dialog then reads back, but it can never book.
+//   - A consent card only lets the assistant ask a site a question, so voice may answer
+//     it, once; "Always allow" is a lasting permission and takes a press.
 //   - Nothing leaves the page here: no request of our own. The browser's own speech
 //     service may process the dictated audio (Chrome sends it to Google), which the
 //     button's tooltip says.
@@ -42,12 +48,6 @@ const STATUS_CLASS = "ns-turn-status";
 /** How long a pause ends a dictated message, in milliseconds. */
 const END_OF_MESSAGE_PAUSE_MS = 1800;
 
-/** The voice's languages: recognition and speech use the same one. */
-export const VOICE_LANGUAGES = [
-  { code: "en-US", label: "English" },
-  { code: "es-AR", label: "Español" },
-];
-
 /** Speech speeds, as SpeechSynthesisUtterance.rate values, in the order the button cycles. */
 const SPEEDS = [
   { rate: 0.8, label: "Slow" },
@@ -55,26 +55,27 @@ const SPEEDS = [
   { rate: 1.15, label: "Fast" },
 ];
 
-/** Spoken numbers, in English and Spanish, for choosing an option by voice. */
+/** Spoken numbers, for choosing an option by voice. "to", "too" and "for" are what the
+ * recognizer often writes for a lone "two" or "four". */
 const NUMBER_WORDS = {
-  one: 1, first: 1, uno: 1, una: 1, primera: 1, primero: 1,
-  two: 2, second: 2, to: 2, too: 2, dos: 2, segunda: 2, segundo: 2,
-  three: 3, third: 3, tres: 3, tercera: 3, tercero: 3,
-  four: 4, fourth: 4, for: 4, cuatro: 4, cuarta: 4, cuarto: 4,
-  five: 5, fifth: 5, cinco: 5, quinta: 5, quinto: 5,
-  six: 6, sixth: 6, seis: 6,
-  seven: 7, siete: 7,
-  eight: 8, ocho: 8,
-  nine: 9, nueve: 9,
+  one: 1, first: 1, won: 1,
+  two: 2, second: 2, to: 2, too: 2,
+  three: 3, third: 3,
+  four: 4, fourth: 4, for: 4,
+  five: 5, fifth: 5,
+  six: 6, sixth: 6,
+  seven: 7, seventh: 7,
+  eight: 8, eighth: 8,
+  nine: 9, ninth: 9,
 };
 
 /** Words that answer a consent card. "Always" is left out on purpose. */
-const ALLOW_WORDS = ["allow", "yes", "ok", "okay", "sure", "go ahead", "si", "sí", "permitir", "dale", "acepto"];
-const DECLINE_WORDS = ["decline", "no", "don't", "do not", "rechazar", "cancelar"];
+const ALLOW_WORDS = ["allow", "yes", "ok", "okay", "sure", "go ahead", "allow it"];
+const DECLINE_WORDS = ["decline", "no", "don't", "do not", "no thanks", "deny"];
 
 /** Words of the commands that work anytime. */
-const REPEAT_WORDS = ["repeat", "say that again", "again", "repetir", "repeti", "repetí", "otra vez"];
-const STOP_WORDS = ["stop listening", "stop", "dejar de escuchar", "basta", "para"];
+const REPEAT_WORDS = ["repeat", "say that again", "again", "repeat that"];
+const STOP_WORDS = ["stop listening", "stop", "voice off", "turn off voice"];
 
 /**
  * The browser's speech recognition constructor, or null when the browser has none
@@ -89,29 +90,17 @@ function recognitionClass() {
 /**
  * Read the saved settings, ignoring anything malformed.
  *
- * @param {string} defaultLang - The language to use when none was saved.
- * @returns {{readAloud: boolean, handsFree: boolean, lang: string, speed: number}}
+ * @returns {{readAloud: boolean, handsFree: boolean, speed: number}}
  */
-function readSettings(defaultLang) {
+function readSettings() {
   let saved = {};
   try {
     saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}") || {};
   } catch {
     saved = {};
   }
-  const lang = VOICE_LANGUAGES.some((language) => language.code === saved.lang) ? saved.lang : defaultLang;
   const speed = Number.isInteger(saved.speed) && SPEEDS[saved.speed] ? saved.speed : 1;
-  return { readAloud: saved.readAloud === true, handsFree: saved.handsFree === true, lang, speed };
-}
-
-/**
- * Pick the supported voice language closest to the page's or the browser's language.
- *
- * @returns {string} A code from VOICE_LANGUAGES.
- */
-function defaultLanguage() {
-  const wanted = (navigator.language || document.documentElement.lang || "en").toLowerCase();
-  return wanted.startsWith("es") ? "es-AR" : "en-US";
+  return { readAloud: saved.readAloud === true, handsFree: saved.handsFree === true, speed };
 }
 
 /**
@@ -140,7 +129,7 @@ export function normalizeSpeech(text) {
 function saysOneOf(said, phrases) {
   return phrases.some((phrase) => {
     const wanted = normalizeSpeech(phrase);
-    return said === wanted || said === `${wanted} please` || said === `${wanted} por favor`;
+    return said === wanted || said === `${wanted} please`;
   });
 }
 
@@ -153,14 +142,18 @@ function saysOneOf(said, phrases) {
  */
 export function matchChoice(said, titles) {
   const words = said.split(" ");
-  // "two", "option two", "number 2", "la dos", "opcion 3".
-  const filler = new Set(["option", "number", "the", "opcion", "numero", "la", "el", "choose", "elijo", "pick"]);
+  // "two", "option two", "number 2", "the second one".
+  const filler = new Set(["option", "number", "the", "one", "choose", "pick", "please", "i'll", "take"]);
   const rest = words.filter((word) => !filler.has(word));
   if (rest.length === 1) {
     const number = /^\d+$/.test(rest[0]) ? Number(rest[0]) : NUMBER_WORDS[rest[0]];
     if (number >= 1 && number <= titles.length) {
       return number - 1;
     }
+  }
+  // A lone "one" was dropped as filler above: it still means the first option.
+  if (!rest.length && words.includes("one")) {
+    return titles.length ? 0 : -1;
   }
   // The option's own words: the whole title, or the title inside what was said.
   const normalized = titles.map(normalizeSpeech);
@@ -211,7 +204,7 @@ export function speakableText(element) {
  * @returns {string}
  */
 function sentence(text) {
-  const trimmed = text.trim();
+  const trimmed = (text || "").trim();
   return !trimmed || /[.?!:]$/.test(trimmed) ? trimmed : `${trimmed}.`;
 }
 
@@ -221,14 +214,16 @@ function sentence(text) {
 export class VoiceLayer {
   /**
    * @param {object} [options]
-   * @param {string} [options.lang] - Voice language when the visitor saved none.
-   * @param {boolean} [options.entry] - Add the "Use CareRoute by voice" entry button and Alt+V.
+   * @param {string} [options.lang] - BCP 47 language of speech; defaults to US English.
+   * @param {boolean} [options.entry] - Add Alt+V, and an entry button when the page has
+   *   no [data-voice-toggle] of its own.
    * @param {string} [options.siteName] - The site's name, for the entry button and welcome.
    */
   constructor(options = {}) {
     this.options = options;
+    this.lang = options.lang || "en-US";
     this.siteName = options.siteName || "this site";
-    this.settings = readSettings(options.lang || defaultLanguage());
+    this.settings = readSettings();
     this.synth = window.speechSynthesis || null;
     this.Recognition = recognitionClass();
     /** @type {SpeechRecognition | null} The running recognition, while listening. */
@@ -252,6 +247,11 @@ export class VoiceLayer {
     return Boolean(this.Recognition);
   }
 
+  /** True while voice mode (reading aloud and hands-free) is on. */
+  get voiceMode() {
+    return this.settings.readAloud && (this.settings.handsFree || !this.canListen);
+  }
+
   /** True while the assistant is working on a turn. */
   get turnActive() {
     return this.elements.inputBar?.dataset.turnActive === "true";
@@ -260,6 +260,35 @@ export class VoiceLayer {
   /** True while a confirmation dialog is open: voice must not answer it. */
   get dialogOpen() {
     return Boolean(document.querySelector("dialog[open]"));
+  }
+
+  /**
+   * Listen for voice-mode toggles and Alt+V. These work before the chat exists, so a
+   * visitor who presses them early is not ignored: voice mode starts once it is ready.
+   */
+  listenForToggles() {
+    // One listener for every [data-voice-toggle], including ones a framework re-renders.
+    document.addEventListener("click", (event) => {
+      if (event.target instanceof Element && event.target.closest("[data-voice-toggle]")) {
+        this.toggleVoiceMode();
+      }
+    });
+    if (!this.options.entry) {
+      return;
+    }
+    // Capture on window, so a chat box or widget that stops the key event cannot hide it.
+    // event.code names the physical key, whatever the keyboard layout or Alt's own output.
+    window.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey && event.code === "KeyV") {
+          event.preventDefault();
+          event.stopPropagation();
+          this.toggleVoiceMode();
+        }
+      },
+      true,
+    );
   }
 
   /**
@@ -282,17 +311,17 @@ export class VoiceLayer {
     this.watchTurns();
     // CareRoute's own dialog sends its readable content; other dialogs are read from the page.
     window.addEventListener("careroute:dialog-opened", (event) => this.readDialog(event.detail));
+    // Escape stops the voice; the runtime's and the dialog's own Escape still work.
     document.addEventListener("keydown", (event) => {
-      // Escape stops the voice; the runtime's and the dialog's own Escape still work.
       if (event.key === "Escape") {
         this.stopSpeaking();
       }
-      // Alt+V starts or ends voice mode from anywhere on the page.
-      if (this.options.entry && event.altKey && !event.ctrlKey && !event.metaKey && event.key.toLowerCase() === "v") {
-        event.preventDefault();
-        this.toggleVoiceMode();
-      }
     });
+    if (this.wantedVoiceMode) {
+      // The visitor asked for voice mode before the chat was ready.
+      this.wantedVoiceMode = false;
+      this.toggleVoiceMode();
+    }
     return true;
   }
 
@@ -323,48 +352,18 @@ export class VoiceLayer {
       this.elements.handsFree.addEventListener("click", () => this.setHandsFree(!this.settings.handsFree, true));
       group.append(this.elements.handsFree);
     }
+    if (this.canSpeak) {
+      this.elements.speed = VoiceLayer.button("⏩", "", "Change how fast the voice speaks.");
+      this.elements.speed.addEventListener("click", () => this.cycleSpeed());
+      group.append(this.elements.speed);
+    }
     if (group.childElementCount) {
-      group.append(this.languageSelect());
-      if (this.canSpeak) {
-        this.elements.speed = VoiceLayer.button("⏩", "", "Change how fast the voice speaks.");
-        this.elements.speed.addEventListener("click", () => this.cycleSpeed());
-        group.append(this.elements.speed);
-      }
       send.before(group);
     }
-    this.refreshControls();
-    if (this.options.entry) {
+    if (this.options.entry && !document.querySelector("[data-voice-toggle]")) {
       this.addEntryButton();
     }
-  }
-
-  /**
-   * The voice-language picker.
-   *
-   * @returns {HTMLLabelElement}
-   */
-  languageSelect() {
-    const label = document.createElement("label");
-    label.className = "voice-language";
-    const text = document.createElement("span");
-    text.className = "voice-label";
-    text.textContent = "Voice language";
-    const select = document.createElement("select");
-    for (const language of VOICE_LANGUAGES) {
-      const option = document.createElement("option");
-      option.value = language.code;
-      option.textContent = language.label;
-      option.lang = language.code;
-      select.append(option);
-    }
-    select.value = this.settings.lang;
-    select.addEventListener("change", () => {
-      this.settings.lang = select.value;
-      this.save();
-      this.say(select.value.startsWith("es") ? "Voy a escuchar y hablar en español." : "I will listen and speak in English.", { interrupt: true });
-    });
-    label.append(text, select);
-    return label;
+    this.refreshControls();
   }
 
   /**
@@ -397,11 +396,11 @@ export class VoiceLayer {
     if (this.elements.speed) {
       this.elements.speed.querySelector(".voice-label").textContent = `Speed: ${SPEEDS[this.settings.speed].label}`;
     }
+    // The page's own voice-mode buttons only change state; their words are the page's.
+    document.querySelectorAll("[data-voice-toggle]").forEach((toggle) => toggle.setAttribute("aria-pressed", String(this.voiceMode)));
     if (this.elements.entry) {
-      const on = this.settings.readAloud && this.settings.handsFree;
-      this.elements.entry.setAttribute("aria-pressed", String(on));
-      this.elements.entry.textContent = on
-        ? `Voice mode is on. Press Enter or Alt+V to turn it off.`
+      this.elements.entry.textContent = this.voiceMode
+        ? "Voice mode is on. Press Enter or Alt+V to turn it off."
         : `Use ${this.siteName} by voice: press Enter, or Alt+V anytime.`;
     }
   }
@@ -427,11 +426,12 @@ export class VoiceLayer {
     if (!on) {
       // Hands-free without a voice would listen without telling the visitor anything.
       this.settings.handsFree = false;
+      this.stopListening();
       this.stopSpeaking();
     }
     this.save();
     if (on && tell) {
-      this.say(this.t("Reading aloud is on. Press Escape to stop me talking.", "La lectura en voz alta está activada. Escape me hace callar."), { interrupt: true });
+      this.say("Reading aloud is on. Press Escape to stop me talking.", { interrupt: true });
     }
   }
 
@@ -450,12 +450,7 @@ export class VoiceLayer {
     }
     this.save();
     if (tell) {
-      this.say(
-        on
-          ? this.t("Hands-free is on. After each answer I will listen again. Say stop listening to end it.", "Manos libres activado. Después de cada respuesta vuelvo a escuchar. Decí basta para terminar.")
-          : this.t("Hands-free is off.", "Manos libres desactivado."),
-        { interrupt: true },
-      );
+      this.say(on ? "Hands-free is on. After each answer I will listen again. Say stop listening to end it." : "Hands-free is off.", { interrupt: true });
     }
     this.scheduleRelisten();
   }
@@ -464,42 +459,35 @@ export class VoiceLayer {
   cycleSpeed() {
     this.settings.speed = (this.settings.speed + 1) % SPEEDS.length;
     this.save();
-    this.say(this.t(`This is the ${SPEEDS[this.settings.speed].label.toLowerCase()} speed.`, "Así suena esta velocidad."), { interrupt: true });
-  }
-
-  /**
-   * Pick the English or the Spanish wording for the current voice language.
-   *
-   * @param {string} english
-   * @param {string} spanish
-   * @returns {string}
-   */
-  t(english, spanish) {
-    return this.settings.lang.startsWith("es") ? spanish : english;
+    this.say(`This is the ${SPEEDS[this.settings.speed].label.toLowerCase()} speed.`, { interrupt: true });
   }
 
   // ---------------------------------------------------------------- voice mode
 
   /**
-   * Put a button first on the page, so a keyboard or screen reader user reaches it
-   * before anything else. It is visible only while it has focus, like a skip link.
+   * A skip-link style button first in <body>, for pages without a [data-voice-toggle] of
+   * their own. It is visible only while it has focus.
    */
   addEntryButton() {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "voice-entry";
-    button.addEventListener("click", () => this.toggleVoiceMode());
+    button.setAttribute("data-voice-toggle", "");
     this.elements.entry = button;
     document.body.prepend(button);
-    this.refreshControls();
   }
 
   /** Turn voice mode (reading aloud and hands-free) on or off. */
   toggleVoiceMode() {
-    if (this.settings.readAloud && this.settings.handsFree) {
+    if (!this.attached) {
+      // The chat is still loading: start voice mode as soon as it is there.
+      this.wantedVoiceMode = !this.wantedVoiceMode;
+      return;
+    }
+    if (this.voiceMode) {
       this.setHandsFree(false);
       this.setReadAloud(false);
-      this.elements.entry?.focus();
+      this.say("Voice mode is off.", { interrupt: true });
       return;
     }
     this.settings.readAloud = true;
@@ -512,15 +500,14 @@ export class VoiceLayer {
    * Explain voice mode and where the conversation is, then start listening.
    */
   welcome() {
-    const last = [...this.elements.messages.querySelectorAll(".ns-msg.bot")].filter((node) => VoiceLayer.isReply(node) && !node.querySelector(".ns-widget")).pop();
+    const last = [...this.elements.messages.querySelectorAll(".ns-msg.bot")]
+      .filter((node) => VoiceLayer.isReply(node) && !node.querySelector(".ns-widget"))
+      .pop();
     const parts = [
-      this.t(
-        `Voice mode is on. I will read everything ${this.siteName} says, and listen after each answer. Say what you need in your own words. When I read a list, say the number you want. Say repeat to hear something again, and stop listening to end. Escape stops me talking. Confirmations that book or order something are never answered by voice: press Tab to reach their buttons.`,
-        `Modo voz activado. Voy a leer todo lo que diga ${this.siteName} y escuchar después de cada respuesta. Decí lo que necesitás con tus palabras. Cuando lea una lista, decí el número que querés. Decí repetir para volver a escuchar, y basta para terminar. Escape me hace callar. Las confirmaciones de reservas o pedidos nunca se responden por voz: con Tab llegás a sus botones.`,
-      ),
+      `Voice mode is on. I will read everything ${this.siteName} says, and listen after each answer. Say what you need in your own words. When I read a list, say the number you want. Say repeat to hear something again, and stop listening to end. Escape stops me talking. Before anything is booked or ordered, I read it back and you press Enter to confirm, or Escape to cancel.`,
     ];
     if (last) {
-      parts.push(this.t("The assistant last said:", "Lo último que dijo el asistente:"), sentence(speakableText(last)));
+      parts.push("The assistant last said:", sentence(speakableText(last)));
     }
     this.elements.input.focus();
     this.say(parts.join(" "), { interrupt: true });
@@ -544,7 +531,7 @@ export class VoiceLayer {
     this.stopSpeaking();
     const { input } = this.elements;
     const recognition = new this.Recognition();
-    recognition.lang = this.settings.lang;
+    recognition.lang = this.lang;
     recognition.interimResults = true;
     recognition.continuous = true;
     recognition.maxAlternatives = 1;
@@ -572,9 +559,9 @@ export class VoiceLayer {
       // "no-speech" and "aborted" are normal ends; others are worth telling.
       if (event.error === "not-allowed" || event.error === "service-not-allowed") {
         this.setHandsFree(false);
-        this.announce(this.t("The microphone is blocked. Allow it in your browser's address bar, or type your message.", "El micrófono está bloqueado. Permitilo en la barra de direcciones del navegador, o escribí tu mensaje."));
+        this.announce("The microphone is blocked. Allow it in your browser's address bar, or type your message.");
       } else if (event.error === "network") {
-        this.announce(this.t("Voice typing needs an internet connection. You can type your message instead.", "El dictado necesita conexión a internet. Podés escribir tu mensaje."));
+        this.announce("Voice typing needs an internet connection. You can type your message instead.");
       }
     };
     recognition.onend = () => {
@@ -613,13 +600,13 @@ export class VoiceLayer {
       return;
     }
     if (saysOneOf(normalized, REPEAT_WORDS)) {
-      this.say(this.lastSpoken || this.t("There is nothing to repeat yet.", "Todavía no hay nada para repetir."), { interrupt: true });
+      this.say(this.lastSpoken || "There is nothing to repeat yet.", { interrupt: true });
       this.scheduleRelisten();
       return;
     }
-    if (this.pendingConsent() && /\b(always|siempre)\b/.test(normalized)) {
+    if (this.pendingConsent() && /\balways\b/.test(normalized)) {
       // "Always allow" is a lasting permission: it takes a press, not a word.
-      this.say(this.t('Voice can allow this site only once. To always allow it, press Tab to reach "Always allow". Or say "allow".', 'Por voz solo se permite una vez. Para permitirlo siempre, con Tab llegás a "Always allow". O decí "permitir".'), { interrupt: true });
+      this.say('Voice can allow this site only once. To always allow it, press Tab to reach "Always allow". Or say "allow".', { interrupt: true });
       return;
     }
     if (this.answerQuestion(normalized)) {
@@ -646,12 +633,12 @@ export class VoiceLayer {
       const allow = buttons.find((button) => /^allow$/i.test(button.textContent.trim()) || /allow once/i.test(button.textContent));
       const decline = buttons.find((button) => /decline|deny/i.test(button.textContent));
       if (allow && saysOneOf(said, ALLOW_WORDS)) {
-        this.say(this.t("Allowed, this once.", "Permitido, por esta vez."), { interrupt: true });
+        this.say("Allowed, this once.", { interrupt: true });
         allow.click();
         return true;
       }
       if (decline && saysOneOf(said, DECLINE_WORDS)) {
-        this.say(this.t("Declined.", "Rechazado."), { interrupt: true });
+        this.say("Declined.", { interrupt: true });
         decline.click();
         return true;
       }
@@ -661,7 +648,7 @@ export class VoiceLayer {
       const titles = choices.map((button) => button.querySelector(".ns-w-ctitle")?.textContent || button.textContent);
       const index = matchChoice(said, titles);
       if (index >= 0) {
-        this.say(this.t(`You chose: ${titles[index]}.`, `Elegiste: ${titles[index]}.`), { interrupt: true });
+        this.say(`You chose: ${titles[index]}.`, { interrupt: true });
         choices[index].click();
         return true;
       }
@@ -687,7 +674,7 @@ export class VoiceLayer {
     }
     button.classList.toggle("listening", listening);
     button.setAttribute("aria-pressed", String(listening));
-    button.querySelector(".voice-label").textContent = listening ? this.t("Listening… tap to stop", "Escuchando… tocá para terminar") : "Speak";
+    button.querySelector(".voice-label").textContent = listening ? "Listening… tap to stop" : "Speak";
   }
 
   /**
@@ -790,9 +777,12 @@ export class VoiceLayer {
       return;
     }
     dialog.dataset.voiceRead = "true";
-    const choices = Array.from(dialog.querySelectorAll("button"), (button) => `"${button.textContent.trim()}"`).filter((label) => label !== '""');
-    const ask = choices.length ? ` ${this.t("Press Tab to reach the buttons:", "Con Tab llegás a los botones:")} ${choices.join(", ")}.` : "";
-    this.say(`${sentence(speakableText(dialog))}${ask}`, { interrupt: true });
+    const buttons = [...dialog.querySelectorAll("button")].filter((button) => button.textContent.trim());
+    const confirm = buttons[0];
+    const how = confirm
+      ? ` Press Enter for "${confirm.textContent.trim()}", or Escape to cancel.`
+      : "";
+    this.say(`${sentence(speakableText(dialog))}${how}`, { interrupt: true, onDone: () => this.focusConfirm(dialog, confirm) });
   }
 
   /**
@@ -813,8 +803,8 @@ export class VoiceLayer {
   }
 
   /**
-   * Read a confirmation dialog: the question, the plain sentence, the details and the
-   * two choices. The visitor answers with a button, never by voice.
+   * Read a confirmation dialog in full: the question, the plain sentence, the details and
+   * how to answer. Then, in voice mode, focus its confirm button, so one Enter confirms.
    *
    * @param {{dialog?: HTMLDialogElement, content: {title: string, sentence: string, details: object, confirm: string, decline: string}}} detail
    */
@@ -827,13 +817,28 @@ export class VoiceLayer {
     if (!this.settings.readAloud || !detail?.content) {
       return;
     }
-    const { title, sentence: plain, details, confirm, decline } = detail.content;
+    const { title, sentence: plain, details, confirm } = detail.content;
     const facts = Object.entries(details || {}).map(([label, value]) => `${label}: ${value}.`);
-    const how = this.t(
-      `This needs your own press, not your voice. Press Tab to reach "${confirm}" to go ahead, or "${decline}".`,
-      `Esto se confirma con una tecla, no con la voz. Con Tab llegás a "${confirm}" para seguir, o a "${decline}".`,
-    );
-    this.say([sentence(title), sentence(plain), ...facts, how].join(" "), { interrupt: true });
+    const how = `To confirm, press Enter on "${confirm}". To cancel, press Escape.`;
+    const confirmButton = [...(detail.dialog?.querySelectorAll("button") || [])].find((button) => button.textContent.trim() === confirm);
+    this.say([sentence(title), sentence(plain), ...facts, how].join(" "), {
+      interrupt: true,
+      onDone: () => this.focusConfirm(detail.dialog, confirmButton),
+    });
+  }
+
+  /**
+   * After a dialog was read in full, move focus to its confirm button, so Enter confirms.
+   * Only in voice mode: a sighted visitor using the mouse keeps the dialog's own focus,
+   * which starts on the heading so a stray Enter confirms nothing.
+   *
+   * @param {HTMLDialogElement | undefined} dialog
+   * @param {HTMLButtonElement | undefined} button
+   */
+  focusConfirm(dialog, button) {
+    if (this.voiceMode && dialog?.open && button?.isConnected) {
+      button.focus();
+    }
   }
 
   /**
@@ -847,8 +852,8 @@ export class VoiceLayer {
     }
     card.dataset.voiceRead = "true";
     const how = this.canListen
-      ? this.t('Say "allow" to let it ask, this once, or "decline". You can also press the buttons.', 'Decí "permitir" para dejarlo consultar, por esta vez, o "rechazar". También podés tocar los botones.')
-      : this.t("Press Tab to reach Allow, Always allow or Decline.", "Con Tab llegás a Allow, Always allow o Decline.");
+      ? 'Say "allow" to let it ask, this once, or "decline". You can also press the buttons.'
+      : "Press Tab to reach Allow, Always allow or Decline.";
     this.say(`${sentence(speakableText(card))} ${how}`, { interrupt: true });
   }
 
@@ -871,14 +876,14 @@ export class VoiceLayer {
       choices.forEach((choice, index) => {
         const name = choice.querySelector(".ns-w-ctitle")?.textContent || "";
         const extra = [choice.querySelector(".ns-w-csub")?.textContent, choice.querySelector(".ns-w-cmeta")?.textContent].filter(Boolean).join(", ");
-        parts.push(sentence(`${this.t("Option", "Opción")} ${index + 1}: ${name}${extra ? `, ${extra}` : ""}`));
+        parts.push(sentence(`Option ${index + 1}: ${name}${extra ? `, ${extra}` : ""}`));
       });
-      parts.push(this.canListen ? this.t("Say the number you want.", "Decí el número que querés.") : this.t("Press Tab to reach the options.", "Con Tab llegás a las opciones."));
+      parts.push(this.canListen ? "Say the number you want." : "Press Tab to reach the options.");
     } else {
       // A form: name its fields; the visitor fills it in with the keyboard or by typing.
       const fields = [...widget.querySelectorAll(".ns-w-label")].map((label) => label.textContent.replace(/\s*\*$/, ""));
       if (fields.length) {
-        parts.push(this.t(`It asks for: ${fields.join(", ")}. Press Tab to fill it in.`, `Pide: ${fields.join(", ")}. Con Tab lo completás.`));
+        parts.push(`It asks for: ${fields.join(", ")}. Press Tab to fill it in.`);
       }
     }
     this.say(parts.filter(Boolean).join(" "));
@@ -925,10 +930,11 @@ export class VoiceLayer {
    * Say something. Replies queue behind each other; questions interrupt what is playing.
    *
    * @param {string} text - The words.
-   * @param {{interrupt?: boolean}} [options]
+   * @param {{interrupt?: boolean, onDone?: () => void}} [options]
    */
   say(text, options = {}) {
     if (!this.canSpeak || !text) {
+      options.onDone?.();
       return;
     }
     if (options.interrupt) {
@@ -936,11 +942,17 @@ export class VoiceLayer {
     }
     this.lastSpoken = text;
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = this.settings.lang;
+    utterance.lang = this.lang;
     utterance.rate = SPEEDS[this.settings.speed].rate;
     this.pendingSpeech += 1;
+    let finished = false;
     const done = () => {
+      if (finished) {
+        return;
+      }
+      finished = true;
       this.pendingSpeech = Math.max(0, this.pendingSpeech - 1);
+      options.onDone?.();
       if (this.pendingSpeech === 0) {
         this.scheduleRelisten(400);
       }
@@ -981,6 +993,7 @@ export class VoiceLayer {
  */
 export function attachVoice(options) {
   const layer = new VoiceLayer(options);
+  layer.listenForToggles();
   if (!layer.attach()) {
     // Wait for the runtime to draw its chat, then stop watching.
     const waiting = new MutationObserver(() => {

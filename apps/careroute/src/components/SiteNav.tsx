@@ -32,6 +32,20 @@ export function SiteNav() {
   return (
     <nav className="nav" aria-label="Main">
       <div className="wrap">
+        {/* First stop for the keyboard and screen readers: the accessibility layer
+            (careroute-a11y.js) turns voice mode on and off from any [data-voice-toggle]. */}
+        <button
+          type="button"
+          className="voice-mode-toggle"
+          data-voice-toggle=""
+          aria-pressed="false"
+          title="The assistant reads everything aloud and listens after each answer. Shortcut: Alt+V."
+        >
+          <span aria-hidden="true">🎧</span> Voice mode
+        </button>
+        <a className="skip-link" href="#main">
+          Skip to content
+        </a>
         <Logo />
         <ul className="nav-links">
           {SECTIONS.map((section) => (

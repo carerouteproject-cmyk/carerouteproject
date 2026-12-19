@@ -19,11 +19,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         {/* The runtime's chat layout; the clinic's palette in globals.css overrides it. */}
         <link rel="stylesheet" href="/kit/assistant.css" />
+        {/* Voice controls, loaded early so the navigation's Voice mode button is styled at once. */}
+        <link rel="stylesheet" href="/a11y/careroute-a11y.css" data-careroute-a11y="" />
       </head>
       <body>
-        <a className="skip-link" href="#main">
-          Skip to content
-        </a>
         {children}
       </body>
     </html>

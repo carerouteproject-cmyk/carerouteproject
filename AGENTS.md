@@ -43,15 +43,19 @@ Other sites import it from `https://careroute-tau.vercel.app/a11y/careroute-a11y
 section (`ForBusinesses.tsx`, nav link) shows the snippet and how a business joins.
 Controls: "Speak" (continuous recognition, sends after a 1.8 s pause), "Read aloud"
 (replies, numbered choice lists, consent cards, confirmation dialogs), "Hands-free"
-(listens again after each reply), voice language (English / Español, same for
-recognition and speech) and speed; saved in localStorage `careroute.voice.v1`.
-`attachVoice({ entry: true, siteName })` (all four sites) adds a skip-link style
-"Use … by voice" button, first in `<body>`, plus Alt+V: browsers forbid speech before a
-key press, so this is how a blind visitor starts. By voice the visitor can pick a
-choice by number or words, answer a consent card with "allow" (once only, never
-"always allow") or "decline", and say "repeat" / "stop listening". Confirmation dialogs
-(book, order, cancel) are never answered by voice: they are read with how to Tab to the
-buttons, and hands-free stops listening while one is open. Each control shows only
+(listens again after each reply) and speed; saved in localStorage `careroute.voice.v1`.
+English only for now (`en-US`). Voice mode (read aloud + hands-free) is toggled by any
+`[data-voice-toggle]`: every site's navigation starts with a "🎧 Voice mode" button,
+the first Tab stop, before the skip link (`SiteNav.tsx`, `*App.tsx` headers). With
+`attachVoice({ entry: true, siteName })` Alt+V toggles it too (window capture,
+`event.code`), and a page without a toggle gets a skip-link style button. Browsers forbid
+speech before a key press, so this is how a blind visitor starts. Each layout loads
+`/a11y/careroute-a11y.css` in `<head>` so the nav button is styled at once.
+By voice the visitor picks a choice by number or words, answers a consent card with
+"allow" (once only, never "always allow") or "decline", and says "repeat" / "stop
+listening". **Choose by voice, confirm with a key:** a confirmation dialog (book, order,
+cancel) is read in full with the microphone off; then, in voice mode only, focus moves to
+its confirm button, so Enter confirms and Escape cancels. Each control shows only
 where the browser supports it, and written chat always works.
 
 ## 2. Hard rules (the hackathon and the team)
