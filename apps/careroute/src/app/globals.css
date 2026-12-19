@@ -569,13 +569,8 @@ a {
   --ns-msgbg: var(--pale);
   --ns-muted: var(--muted);
   --ns-radius: 20px;
-  --ns-header-pad: 0 0 14px;
   margin-top: 14px;
   font-size: 1rem;
-}
-
-.board #agent-app .ns-header {
-  border-bottom: 0;
 }
 
 .board .assistant .assistant-panels {
@@ -654,6 +649,501 @@ a {
 .board #agent-app .ns-consent-actions button.ghost {
   border-color: var(--field);
   color: var(--ink);
+}
+
+/* The panel's layout: public/js/assistant-layout.js moves the runtime's parts into place. */
+.board #agent-app .ns-agents,
+.board #agent-app .ns-title,
+.board #agent-app[data-needs-key="true"] .ns-llmbadge,
+.board #agent-app:not([data-dev="true"]) .ns-action-status,
+.board #agent-app:not([data-dev="true"]) [data-ns-slot="agents"] {
+  display: none;
+}
+
+.board #agent-app[data-needs-key="true"].ns-composed-app [data-ns-slot="chat"] {
+  height: auto;
+}
+
+.board #agent-app[data-needs-key="true"] .ns-msgs {
+  flex: none;
+}
+
+/* The message box and Send fill the first line. */
+.board #agent-app .ns-inputbar input {
+  flex: 1 1 calc(100% - 130px);
+}
+
+.board #agent-app .ns-inputbar .ns-send {
+  flex: none;
+  padding: 0 24px;
+}
+
+.board #agent-app .ns-inputbar #ns-newchat {
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 8px;
+  border: 0 !important;
+  font-size: 0.85rem;
+}
+
+.board #agent-app .ns-inputbar .voice-button {
+  min-height: 44px;
+  border: 0;
+  background: var(--pale);
+  font-size: 0.85rem;
+}
+
+.board #agent-app .ns-inputbar .voice-button[aria-pressed="true"] {
+  background: var(--green);
+}
+
+/* Line icons in place of the voice kit's emoji. */
+.board #agent-app .voice-button > [aria-hidden] {
+  width: 18px;
+  height: 18px;
+  overflow: hidden;
+  background: currentColor;
+  color: inherit;
+  font-size: 0;
+  -webkit-mask: var(--shape) center / contain no-repeat;
+  mask: var(--shape) center / contain no-repeat;
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3'/%3E%3Cpath d='M5 11a7 7 0 0 0 14 0M12 18v3'/%3E%3C/svg%3E");
+}
+
+.board #agent-app .voice-button[aria-pressed] > [aria-hidden] {
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6M19.500 6a8 8 0 0 1 0 12'/%3E%3C/svg%3E");
+}
+
+/* ---------- The agents' route ---------- */
+
+.agents {
+  margin-top: 16px;
+  padding: 20px 22px 18px;
+  border-radius: 22px;
+  background: var(--pale);
+}
+
+.agents-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 16px;
+}
+
+.agents-head h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+.agents-head p {
+  color: var(--muted);
+  font-size: 0.85rem;
+  animation: rise 0.4s both;
+}
+
+.agents-route {
+  position: relative;
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agent {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.75rem;
+  text-align: center;
+  animation: rise 0.5s both;
+}
+
+/* The road from the stop before, with a light that travels along it. */
+.agent + .agent::before {
+  content: "";
+  position: absolute;
+  top: 21px;
+  right: calc(50% + 27px);
+  width: calc(100% - 54px);
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--green), transparent) no-repeat -100% 0 / 60% 100%, #cfdad3;
+  animation: agent-light 4.8s linear infinite;
+}
+
+.agent:nth-child(3)::before { animation-delay: 0.4s !important; }
+.agent:nth-child(4)::before { animation-delay: 0.8s !important; }
+.agent:nth-child(5)::before { animation-delay: 1.2s !important; }
+.agent:nth-child(6)::before { animation-delay: 1.6s !important; }
+.agent:nth-child(7)::before { animation-delay: 2s !important; }
+.agent:nth-child(8)::before { animation-delay: 2.4s !important; }
+.agent:nth-child(9)::before { animation-delay: 2.8s !important; }
+
+.agents[data-phase="working"] .agent::before {
+  animation-duration: 2.4s;
+}
+
+.agent-dot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--green);
+  transition:
+    background 0.35s,
+    color 0.35s;
+}
+
+.agent-lead {
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.agent-lead .agent-dot,
+.agent[data-state="active"] .agent-dot {
+  border-color: var(--green);
+  background: var(--green);
+  color: #ffffff;
+}
+
+.agent-lead svg {
+  width: 32px;
+  fill: #ffffff;
+}
+
+.agent-lead path {
+  fill: none;
+  stroke: #bfe8d4;
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.agent[data-state] {
+  color: var(--ink);
+}
+
+.agent[data-state="active"] .agent-dot::after,
+.agents[data-phase="working"] .agent-lead .agent-dot::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border: 2px solid var(--green);
+  border-radius: 50%;
+  animation: agent-ring 1.5s ease-out infinite;
+}
+
+.agent[data-state="done"] .agent-dot {
+  background: var(--mint);
+}
+
+.agent[data-state="done"] .agent-dot::after {
+  content: "✓";
+  position: absolute;
+  right: -5px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 19px;
+  height: 19px;
+  border: 2px solid var(--pale);
+  border-radius: 50%;
+  background: var(--green);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  animation: agent-check 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (max-width: 600px) {
+  .agents {
+    padding: 18px 12px;
+  }
+  .agents-route {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-auto-flow: row;
+    row-gap: 16px;
+  }
+  .agent:nth-child(4n + 1)::before {
+    display: none;
+  }
+}
+
+/* ---------- The AI model settings ---------- */
+
+.board #agent-app .ns-settings {
+  border: 0;
+  font-size: 0.9rem;
+}
+
+.board #agent-app .ns-settings > summary {
+  padding: 12px 0;
+}
+
+.board #agent-app .ns-settings-body {
+  gap: 14px;
+  padding: 4px 0 12px;
+}
+
+/* Without a key, the settings are a card inside the chat. */
+.board #agent-app .ns-chat > .ns-settings {
+  margin: 0 20px 20px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 18px 44px -24px rgb(15 76 63 / 35%);
+  animation: rise 0.6s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.board #agent-app .ns-chat > .ns-settings > summary,
+.board #agent-app .ns-chat > .ns-settings .ns-in-use {
+  display: none;
+}
+
+.board #agent-app .ns-chat > .ns-settings .ns-settings-body {
+  padding: 0;
+}
+
+.connect-head h3 {
+  margin: 0 0 4px;
+  font-size: 1.15rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+.connect-head p {
+  color: var(--muted);
+}
+
+.connect-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 10px;
+}
+
+.board #agent-app .connect-choices button {
+  align-self: stretch;
+  padding: 14px 18px;
+  border: 1px solid var(--green);
+  border-radius: 16px;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-align: left;
+  transition:
+    transform 0.25s,
+    box-shadow 0.25s,
+    background 0.25s;
+}
+
+.board #agent-app .connect-choices button:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px -14px rgb(15 76 63 / 60%);
+}
+
+.board #agent-app .connect-choices button + button {
+  border-color: var(--field);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.connect-choices small {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  font-weight: 400;
+}
+
+.connect-or {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.connect-or::before,
+.connect-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.key-row {
+  display: flex;
+  gap: 8px;
+}
+
+.board #agent-app .key-row label {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+/* The box's placeholder says the same; screen readers still get the label. */
+.key-row label > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.board #agent-app .ns-settings-body :is(input, select) {
+  min-height: 46px;
+  padding: 0 16px;
+  border: 1px solid var(--field);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.board #agent-app .key-row input {
+  width: 100%;
+  border-radius: var(--pill);
+}
+
+.board #agent-app .key-row button,
+.board #agent-app .ns-profile-actions button {
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: var(--pill);
+  background: var(--ink);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.board #agent-app .ns-profile-actions button {
+  border: 1px solid var(--field);
+  background: transparent;
+  color: var(--ink);
+}
+
+.board #agent-app .ns-key-help:not([hidden]) {
+  flex-flow: row wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+
+.ns-key-help > .ns-key-providers {
+  align-items: baseline;
+  gap: 4px 14px;
+}
+
+.board #agent-app .ns-key-help a {
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--green);
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--mint);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.board #agent-app .ns-key-help :is(small, a > span) {
+  display: none;
+}
+
+.board #agent-app .ns-settings-advanced {
+  border-top: 1px solid var(--line);
+}
+
+.board #agent-app .ns-settings-advanced > summary {
+  padding: 12px 0 0;
+  font-size: 0.83rem;
+}
+
+.board #agent-app .ns-settings-advanced-body {
+  gap: 12px;
+  padding-top: 12px;
+}
+
+.board #agent-app .ns-settings-body .ns-hint {
+  margin: 0;
+  font-size: 0.83rem;
+}
+
+.board #agent-app .ns-settings-body .ns-hint[hidden] {
+  display: none;
+}
+
+.board #agent-app .ns-header {
+  border: 0;
+  justify-content: flex-end;
+  padding: 12px 0 0;
+}
+
+.board #agent-app .ns-llmbadge {
+  margin: 0 auto 0 0;
+  font-weight: 500;
+}
+
+.board #agent-app .ns-llmbadge:is(.pending, .real) {
+  border: 0;
+  background: var(--pale);
+  color: var(--green);
+}
+
+.board #agent-app .ns-devtoggle {
+  min-height: 36px;
+  border: 0;
+  font: inherit;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 600px) {
+  .board #agent-app .ns-chat > .ns-settings {
+    margin: 0 12px 14px;
+    padding: 18px 16px;
+  }
+  .key-row {
+    flex-direction: column;
+  }
+}
+
+@keyframes agent-light {
+  0% {
+    background-position: -150% 0;
+  }
+  18%,
+  100% {
+    background-position: 250% 0;
+  }
+}
+
+@keyframes agent-ring {
+  to {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+}
+
+@keyframes agent-check {
+  from {
+    transform: scale(0);
+  }
 }
 
 /* The confirmation dialog from the shared mount. */
@@ -1402,6 +1892,7 @@ dialog.assistant-review::backdrop {
 }
 
 /* The hero's Pause button stops every endless animation. */
+.still .agent::before,
 .still .wave i,
 .still .tape-track,
 .still .veil i {

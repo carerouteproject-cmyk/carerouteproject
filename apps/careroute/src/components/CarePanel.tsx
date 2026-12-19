@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { AssistantSection, importPublicModule, usePageObject, usePageSnapshot } from "@careroute/agent-kit/react";
 import type { CarePageModule, CarePageObject } from "@/lib/careroute-page-types";
+import { AgentRoute } from "./AgentRoute";
 import { PlanCard } from "./PlanCard";
 import { ProfileCard } from "./ProfileCard";
 import { ServicesCard } from "./ServicesCard";
@@ -36,7 +37,9 @@ export function CarePanel() {
       <AssistantSection
         heading="Your assistant"
         intro="Try “a heart doctor next week, a wheelchair van there and my pills delivered”."
+        note="Your messages go to the AI provider you choose. Nothing is booked without your yes."
         ready={page !== null}
+        agents={page ? <LiveAgents page={page} /> : null}
       />
       <div className="side">
         {error ? (
@@ -49,6 +52,11 @@ export function CarePanel() {
       </div>
     </section>
   );
+}
+
+/** The agents' route, subscribed to the page object. */
+function LiveAgents({ page }: { page: CarePageObject }) {
+  return <AgentRoute services={usePageSnapshot(page).services} />;
 }
 
 /** The tabs and their panels, subscribed to the page object. */

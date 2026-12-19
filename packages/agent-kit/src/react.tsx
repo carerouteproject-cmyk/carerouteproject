@@ -73,6 +73,10 @@ export interface AssistantSectionProps {
   bootScript?: string;
   /** Load the boot module only once this is true (for example once the page object exists). */
   ready: boolean;
+  /** Where the visitor's words go, and who decides. Replaces the default sentence. */
+  note?: ReactNode;
+  /** The site's own view of the agents at work, shown under the chat. */
+  agents?: ReactNode;
 }
 
 /**
@@ -82,7 +86,7 @@ export interface AssistantSectionProps {
  * fills the data-ns-slot elements. React renders the empty slots once and never touches
  * them again, so the runtime owns their content.
  */
-export function AssistantSection({ heading, intro, bootScript = "/site.js", ready }: AssistantSectionProps) {
+export function AssistantSection({ heading, intro, bootScript = "/site.js", ready, note, agents }: AssistantSectionProps) {
   useEffect(() => {
     if (!ready) {
       return;
@@ -102,8 +106,12 @@ export function AssistantSection({ heading, intro, bootScript = "/site.js", read
       <h2 id="assistant-heading">{heading}</h2>
       <p>{intro}</p>
       <p className="assistant-note">
-        Your messages and this page&apos;s data go to the AI provider you choose in the settings below. You confirm anything that
-        cannot be undone before it happens.
+        {note ?? (
+          <>
+            Your messages and this page&apos;s data go to the AI provider you choose in the settings below. You confirm anything
+            that cannot be undone before it happens.
+          </>
+        )}
       </p>
       <p id="assistant-status" role="status">
         Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.
@@ -115,6 +123,7 @@ export function AssistantSection({ heading, intro, bootScript = "/site.js", read
           <div data-ns-slot="chat" suppressHydrationWarning />
           <div data-ns-slot="agents" suppressHydrationWarning />
         </div>
+        {agents}
         <div data-ns-slot="settings" suppressHydrationWarning />
       </div>
     </section>

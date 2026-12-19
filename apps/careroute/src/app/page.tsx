@@ -24,7 +24,7 @@ const SITE_KINDS = ["Clinics", "Hospitals", "Rides", "Pharmacies", "Groceries", 
 const HEADLINE: Array<Array<{ word: string; look?: string }>> = [
   [{ word: "Care" }, { word: "is" }, { word: "not" }, { word: "one" }],
   [{ word: "website.", look: "soft" }],
-  [{ word: "It's" }, { word: "an" }, { word: "agentic" }, { word: "Route.", look: "highlight" }],
+  [{ word: "It's" }, { word: "an" }, { word: "agentic Route.", look: "highlight" }],
 ];
 
 /** The animated headline. Screen readers get it as one sentence. */

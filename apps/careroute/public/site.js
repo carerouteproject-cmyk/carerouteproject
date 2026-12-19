@@ -2,7 +2,8 @@
 // once the page object exists. It reuses the shared mount from kit/.
 
 import { App } from "./js/careroute-page.js";
-import { mountAssistant } from "./kit/assistant-mount.js";
+import { AssistantMount, mountAssistant } from "./kit/assistant-mount.js";
+import { AssistantLayout } from "./js/assistant-layout.js";
 import { attachVoice } from "./a11y/careroute-a11y.js";
 
 // Voice input and output for the chat; written chat always works too.
@@ -22,6 +23,7 @@ const mount = await mountAssistant({
 });
 
 if (mount.engine) {
+  new AssistantLayout(document.querySelector("#agent-app"), AssistantMount.needsKey(mount.engine)).arrange();
   // Bind every role in the live session, and keep doing so when the visitor changes one.
   page.connections.attach(mount.engine);
   // A role without a binding would make the runtime ask for a URL in the chat. CareRoute

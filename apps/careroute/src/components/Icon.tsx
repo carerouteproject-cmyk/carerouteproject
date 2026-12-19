@@ -26,6 +26,14 @@ const SHAPES = {
   home: <path d="m3 11 9-8 9 8M6 9v11h12V9" />,
   shield: <path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM9 12l2 2 4-4" />,
   link: <path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" />,
+  heart: <path d="M12 20S3.5 15 3.5 9A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 8.5 2c0 6-8.5 11-8.5 11z" />,
+  coin: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M15 9c-.6-1-1.700-1.500-3-1.500-1.700 0-3 .8-3 2.200 0 3 6 1.500 6 4.500 0 1.400-1.300 2.300-3 2.300-1.400 0-2.500-.5-3-1.500M12 5.800v1.700M12 16.500v1.700" />
+    </>
+  ),
+  document: <path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" />,
   down: <path d="M12 5v14M6 13l6 6 6-6" />,
 } satisfies Record<string, ReactNode>;
 
@@ -38,6 +46,9 @@ const ROLE_ICONS: Record<string, IconName> = {
   transport: "van",
   pharmacy: "pill",
   medication_safety: "shield",
+  care_support: "heart",
+  benefits: "coin",
+  documents: "document",
 };
 
 /**

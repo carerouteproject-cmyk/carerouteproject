@@ -202,6 +202,11 @@ in `public/agent-manifest.json`. Accessibility: 18px base text, AA contrast, vis
 `lib/page-settings.ts`). The partner sites will be restyled with the same system, each
 keeping its own brand color.
 
+**The assistant panel.** The runtime draws it; `public/js/assistant-layout.js` then moves its parts
+(the AI key card inside the chat, the settings and developer line under it) and shortens the words.
+`components/AgentRoute.tsx` replaces the runtime's "Agents working for you" list: the connected
+services as stops that light up from the engine's trace events.
+
 **The hero's city** (`apps/careroute/src/components/city`) is decoration and must never slow
 the assistant: three.js loads only after `careroute:assistant-ready`, and without a GPU
 (`failIfMajorPerformanceCaveat`) a picture of the same city (`city.webp`, with the van's
