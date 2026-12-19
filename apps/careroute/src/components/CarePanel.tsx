@@ -78,44 +78,66 @@ export function CarePanel() {
     setOpen(null);
   }
 
+  // The panel grows into place the first time it scrolls into view.
+  const board = useRef<HTMLElement>(null);
+  const [waiting, setWaiting] = useState(false);
+  useEffect(() => {
+    const element = board.current;
+    if (!element || element.getBoundingClientRect().top < window.innerHeight) return;
+    setWaiting(true);
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry?.isIntersecting) return;
+        setWaiting(false);
+        observer.disconnect();
+      },
+      { rootMargin: "0px 0px -12% 0px" },
+    );
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <section className="wrap board" aria-label="CareRoute assistant" data-open={open !== null}>
-      <AssistantSection
-        heading="Your assistant"
-        intro="Try “a heart doctor next week, a wheelchair van there and my pills delivered”."
-        note="Your messages go to the AI provider you choose. Nothing is booked without your yes."
-        ready={page !== null}
-        actions={
-          <div className="views">
-            {VIEWS.map(({ id, label }) => (
-              <button
-                key={id}
-                type="button"
-                id={`open-${id}`}
-                aria-expanded={open === id}
-                aria-controls="drawer"
-                onClick={() => toggle(id)}
-              >
-                {label}
-                {id === "errand" && page ? <StepCount page={page} onNewStep={() => setOpen("errand")} /> : null}
-              </button>
-            ))}
-          </div>
-        }
-        aside={
-          <Drawer ref={drawer} open={open} onClose={close}>
-            {error ? (
-              <p role="alert">The panel could not load. Please reload the page.</p>
-            ) : page ? (
-              (view) => <View id={view} page={page} needs={needs} />
-            ) : (
-              <p role="status">Loading your services…</p>
-            )}
-          </Drawer>
-        }
-        agents={page ? <LiveAgents page={page} /> : null}
-      />
-    </section>
+    <>
+      <div className="road" aria-hidden="true" />
+      <section className="wrap board" ref={board} aria-label="CareRoute assistant" data-open={open !== null} data-waiting={waiting}>
+        <AssistantSection
+          heading="Your assistant"
+          intro="Try “a heart doctor next week, a wheelchair van there and my pills delivered”."
+          note="Your messages go to the AI provider you choose. Nothing is booked without your yes."
+          ready={page !== null}
+          actions={
+            <div className="views">
+              {VIEWS.map(({ id, label }) => (
+                <button
+                  key={id}
+                  type="button"
+                  id={`open-${id}`}
+                  aria-expanded={open === id}
+                  aria-controls="drawer"
+                  onClick={() => toggle(id)}
+                >
+                  {label}
+                  {id === "errand" && page ? <StepCount page={page} onNewStep={() => setOpen("errand")} /> : null}
+                </button>
+              ))}
+            </div>
+          }
+          aside={
+            <Drawer ref={drawer} open={open} onClose={close}>
+              {error ? (
+                <p role="alert">The panel could not load. Please reload the page.</p>
+              ) : page ? (
+                (view) => <View id={view} page={page} needs={needs} />
+              ) : (
+                <p role="status">Loading your services…</p>
+              )}
+            </Drawer>
+          }
+          agents={page ? <LiveAgents page={page} /> : null}
+        />
+      </section>
+    </>
   );
 }
 

@@ -503,13 +503,59 @@ a {
 
 /* ---------- The assistant and its tabs ---------- */
 
+/* The route leaves the city and leads down to the assistant. */
+.road {
+  position: relative;
+  width: 14px;
+  height: clamp(96px, 10vw, 150px);
+  margin: 28px auto 18px;
+}
+
+.road::before {
+  content: "";
+  position: absolute;
+  inset: 0 6px 14px;
+  border-radius: 2px;
+  background: linear-gradient(transparent, var(--green), transparent) no-repeat 0 -100% / 100% 50%, linear-gradient(transparent, #cfdad3 40%);
+  animation: road-light 2.6s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+}
+
+.road::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--green);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+@keyframes road-light {
+  from {
+    background-position: 0 -100%, 0 0;
+  }
+  to {
+    background-position: 0 200%, 0 0;
+  }
+}
+
 .board {
-  margin-top: 28px;
+  transform-origin: top;
+  transition:
+    opacity 0.7s,
+    transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow);
   overflow: hidden;
+}
+
+.board[data-waiting="true"] {
+  opacity: 0;
+  transform: scale(0.94);
 }
 
 /* The chat fills the panel. A button in its heading opens the drawer in the second column. */
@@ -2082,6 +2128,7 @@ dialog.assistant-review::backdrop {
 }
 
 /* The hero's Pause button stops every endless animation. */
+.still .road::before,
 .still .agent::before,
 .still .wave i,
 .still .tape-track,
