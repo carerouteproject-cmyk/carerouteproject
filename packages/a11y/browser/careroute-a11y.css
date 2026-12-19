@@ -1,7 +1,8 @@
 /* CareRoute accessibility layer: the voice buttons in the chat's input bar.
-   Colors come from the runtime's variables, so each site keeps its own palette. */
-#agent-app .voice-controls { display: flex; gap: 8px; }
-#agent-app .voice-button {
+   Colors come from the runtime's variables, so each site keeps its own palette. Selectors
+   hang off the runtime's .ns-inputbar, not a page id, so any site can use them. */
+.ns-inputbar .voice-controls { display: flex; gap: 8px; }
+.ns-inputbar .voice-button {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -16,15 +17,15 @@
   font-weight: 600;
   cursor: pointer;
 }
-#agent-app .voice-button[aria-pressed="true"] {
+.ns-inputbar .voice-button[aria-pressed="true"] {
   background: var(--ns-primary, #2563eb);
   color: #ffffff;
 }
-#agent-app .voice-button:focus-visible { outline: 3px solid var(--ns-fg, #1f2328); outline-offset: 2px; }
+.ns-inputbar .voice-button:focus-visible { outline: 3px solid var(--ns-fg, #1f2328); outline-offset: 2px; }
 /* A slow pulse while the microphone is on; none for visitors who ask for less motion. */
-#agent-app .voice-button.listening { animation: voice-pulse 1.2s ease-in-out infinite; }
+.ns-inputbar .voice-button.listening { animation: voice-pulse 1.2s ease-in-out infinite; }
 @keyframes voice-pulse { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--ns-primary, #2563eb) 30%, transparent); } }
-@media (prefers-reduced-motion: reduce) { #agent-app .voice-button.listening { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ns-inputbar .voice-button.listening { animation: none; } }
 /* The runtime's input bar button rule would paint these like Send. */
-#agent-app .ns-inputbar .voice-button { background: var(--ns-bg, #ffffff); color: var(--ns-fg, #1f2328); }
-#agent-app .ns-inputbar .voice-button[aria-pressed="true"] { background: var(--ns-primary, #2563eb); color: #ffffff; }
+.ns-inputbar .voice-button { background: var(--ns-bg, #ffffff); color: var(--ns-fg, #1f2328); }
+.ns-inputbar .voice-button[aria-pressed="true"] { background: var(--ns-primary, #2563eb); color: #ffffff; }

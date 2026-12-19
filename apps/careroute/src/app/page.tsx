@@ -2,12 +2,13 @@
  * / — CareRoute's single page. The headline and the animated city introduce it, and the
  * assistant follows at once, with no sign-in, so the conformance check and every visitor
  * find it at the site's main address. How it works, openness, accessibility and privacy
- * come below. /app redirects here.
+ * come below, then how businesses join. /app redirects here.
  */
 import type { Metadata } from "next";
 import { CarePanel } from "@/components/CarePanel";
 import { CityHero } from "@/components/city/CityHero";
 import { AccessTiles } from "@/components/DisplaySettings";
+import { ForBusinesses } from "@/components/ForBusinesses";
 import { HowItWorks } from "@/components/HowItWorks";
 import { Icon } from "@/components/Icon";
 import { Logo, SiteNav } from "@/components/SiteNav";
@@ -125,6 +126,8 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+
+        <ForBusinesses />
       </main>
       <footer className="footer">
         <div className="wrap">

@@ -17,7 +17,12 @@ const nextConfig: NextConfig = {
     return [{ source: "/app", destination: "/", permanent: true }];
   },
   async headers() {
-    return agentFileHeaders({ networkName: "careroute_coordinator" });
+    return [
+      ...agentFileHeaders({ networkName: "careroute_coordinator" }),
+      // The voice kit is shared with the community: any agentic site may import it from
+      // here (a cross-origin module needs CORS). It is static and reads nothing.
+      { source: "/a11y/:file*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
+    ];
   },
 };
 

@@ -1,8 +1,13 @@
 // CareRoute accessibility layer: voice input and output for the Cognizant runtime's chat.
 //
-// It is copied into each app's public/a11y/ folder by scripts/sync-runtime.mjs. A site's
-// public/site.js calls attachVoice() before mountAssistant(); the layer then waits for the
-// "careroute:assistant-ready" event and adds two buttons to the chat's input bar:
+// It is copied into each app's public/a11y/ folder by scripts/sync-runtime.mjs. Any page
+// that runs Cognizant's agent runtime can use it, CareRoute's or anyone else's:
+//   <script type="module">
+//     import { attachVoice } from "https://careroute-tau.vercel.app/a11y/careroute-a11y.js";
+//     attachVoice();
+//   </script>
+// attachVoice() can run before or after the runtime boots: it waits until the chat
+// (#ns-input, #ns-msgs, #ns-send) exists, then adds two buttons to its input bar:
 //   - "Speak": dictate a message with the browser's speech recognition. What was heard
 //     is written into the chat box and sent, so the visitor sees it in the chat as well;
 //   - "Read aloud": read the assistant's replies, consent cards and confirmation dialogs
@@ -81,6 +86,7 @@ export class VoiceLayer {
     /** @type {SpeechRecognition | null} The running recognition, while listening. */
     this.recognition = null;
     this.observer = null;
+    this.attached = false;
     this.speakButton = null;
     this.listenButton = null;
   }
@@ -103,13 +109,15 @@ export class VoiceLayer {
     const input = document.querySelector("#ns-input");
     const messages = document.querySelector("#ns-msgs");
     const send = document.querySelector("#ns-send");
-    if (!input || !messages || !send) {
-      return;
+    if (this.attached || !input || !messages || !send) {
+      return this.attached;
     }
+    this.attached = true;
     this.addButtons(input, send);
     this.watchMessages(messages);
+    this.watchDialogs();
+    // CareRoute's own dialog sends its readable content; other dialogs are read from the page.
     window.addEventListener("careroute:dialog-opened", (event) => this.readDialog(event.detail));
-    window.addEventListener("careroute:consent-shown", () => this.readConsentCard(messages));
     // Escape stops the voice; the runtime's and the dialog's own Escape still work.
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape") {
@@ -271,11 +279,45 @@ export class VoiceLayer {
         for (const node of record.addedNodes) {
           if (VoiceLayer.isReply(node)) {
             requestAnimationFrame(() => this.say(speakableText(node)));
+          } else if (node instanceof HTMLElement && node.classList.contains("ns-consent")) {
+            // The runtime draws the card's buttons in the same task.
+            requestAnimationFrame(() => this.readConsentCard(messages));
           }
         }
       }
     });
     this.observer.observe(messages, { childList: true });
+  }
+
+  /**
+   * Read confirmation dialogs that the page adds to <body>, such as the runtime's own
+   * action review. CareRoute's dialog is read from its event instead, with its details.
+   */
+  watchDialogs() {
+    new MutationObserver((records) => {
+      for (const record of records) {
+        for (const node of record.addedNodes) {
+          if (node instanceof HTMLDialogElement) {
+            requestAnimationFrame(() => this.readPageDialog(node));
+          }
+        }
+      }
+    }).observe(document.body, { childList: true });
+  }
+
+  /**
+   * Read a dialog from its text and buttons, unless it was already read.
+   *
+   * @param {HTMLDialogElement} dialog
+   */
+  readPageDialog(dialog) {
+    if (!this.settings.readAloud || dialog.dataset.voiceRead || !dialog.isConnected) {
+      return;
+    }
+    dialog.dataset.voiceRead = "true";
+    const choices = Array.from(dialog.querySelectorAll("button"), (button) => `"${button.textContent.trim()}"`).filter((label) => label !== '""');
+    const ask = choices.length ? ` Your choices are ${choices.join(", ")}.` : "";
+    this.say(`${speakableText(dialog)}${ask}`, { interrupt: true });
   }
 
   /**
@@ -302,6 +344,10 @@ export class VoiceLayer {
    * @param {{content: {title: string, sentence: string, details: object, confirm: string, decline: string}}} detail
    */
   readDialog(detail) {
+    if (detail?.dialog) {
+      // Keep the page-dialog watcher from reading it a second time.
+      detail.dialog.dataset.voiceRead = "true";
+    }
     if (!this.settings.readAloud || !detail?.content) {
       return;
     }
@@ -373,15 +419,23 @@ export class VoiceLayer {
 }
 
 /**
- * Add voice to the page's assistant once it is ready. Call before mountAssistant(), so
- * the ready event is not missed.
+ * Add voice to the page's agent chat as soon as it exists. Works on any page that runs
+ * Cognizant's runtime, whether called before or after the runtime boots.
  *
  * @param {object} [options] - See the VoiceLayer constructor.
  * @returns {VoiceLayer}
  */
 export function attachVoice(options) {
   const layer = new VoiceLayer(options);
-  window.addEventListener("careroute:assistant-ready", () => layer.attach(), { once: true });
+  if (!layer.attach()) {
+    // Wait for the runtime to draw its chat, then stop watching.
+    const waiting = new MutationObserver(() => {
+      if (layer.attach()) {
+        waiting.disconnect();
+      }
+    });
+    waiting.observe(document.documentElement, { childList: true, subtree: true });
+  }
   // The stylesheet travels with the script, so a site needs only the import.
   if (!document.querySelector("link[data-careroute-a11y]")) {
     const link = document.createElement("link");

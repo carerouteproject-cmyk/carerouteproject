@@ -10,6 +10,7 @@ const SECTIONS = [
   { href: "#how", label: "How it works" },
   { href: "#access", label: "Accessibility" },
   { href: "#privacy", label: "Privacy" },
+  { href: "#businesses", label: "For businesses" },
 ];
 
 /** CareRoute's mark, a route between two stops, and its name. */

@@ -36,8 +36,11 @@ conformance check opens exactly the submitted URL and does not follow links, so 
 must stay on `/`. `/app` (the old panel) redirects to `/`.
 
 The **accessibility layer** (`packages/a11y/browser/careroute-a11y.js`) adds voice to any
-site built with Cognizant's runtime: each `site.js` calls `attachVoice()` before
-`mountAssistant()`. "Speak" dictates a message (Web Speech recognition) and sends it;
+site built with Cognizant's runtime, ours or anyone's: `attachVoice()` waits for the
+runtime's chat (`#ns-input`, `#ns-msgs`, `#ns-send`) and attaches, before or after boot.
+Other sites import it from `https://careroute-tau.vercel.app/a11y/careroute-a11y.js`
+(CORS `*` on `/a11y/*` in `apps/careroute/next.config.ts`); the page's "For businesses"
+section (`ForBusinesses.tsx`, nav link) shows the snippet and how a business joins. "Speak" dictates a message (Web Speech recognition) and sends it;
 "Read aloud" reads replies, consent cards and confirmation dialogs (events
 `careroute:dialog-opened`, `careroute:consent-shown`). Voice never confirms anything:
 the visitor answers dialogs and cards with a click or the keyboard. Each button shows

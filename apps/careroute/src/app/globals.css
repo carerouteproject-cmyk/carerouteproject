@@ -1419,3 +1419,106 @@ dialog.assistant-review::backdrop {
     transition: none !important;
   }
 }
+
+/* ---------- For businesses ---------- */
+
+.biz-lead {
+  max-width: 40em;
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: 1.1rem;
+}
+
+.biz-steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  margin: 44px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.biz-card {
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: var(--surface);
+}
+
+.biz-card h3 {
+  margin: 18px 0 8px;
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
+}
+
+.biz-card p {
+  color: var(--muted);
+}
+
+.biz-num {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--mint);
+  color: var(--green);
+  font-weight: 700;
+}
+
+.biz-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.biz-kit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+  margin-top: 56px;
+  padding: clamp(28px, 5vw, 56px);
+  border-radius: 32px;
+  background: var(--pale);
+}
+
+.biz-kit h3 {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+.biz-kit p {
+  margin: 12px 0 20px;
+  color: var(--muted);
+}
+
+.biz-kit figure {
+  margin: 0;
+}
+
+.biz-kit figcaption {
+  margin-bottom: 8px;
+  font-weight: 500;
+}
+
+.biz-kit pre {
+  /* Wrap long lines: sideways scrolling is hard with a magnifier. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0;
+  padding: 20px;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: #e0f1e8;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+  .biz-steps,
+  .biz-kit {
+    grid-template-columns: 1fr;
+  }
+}
