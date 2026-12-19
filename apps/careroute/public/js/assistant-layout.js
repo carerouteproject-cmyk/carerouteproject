@@ -166,5 +166,18 @@ export class AssistantLayout {
     if (header && slot) {
       slot.append(header);
     }
+    // The developer view is long. Closing it brings the visitor back to the assistant's top.
+    // The runtime's own listener ran first, so data-dev already says what the click did.
+    this.root.querySelector("#ns-devtoggle")?.addEventListener("click", () => {
+      if (this.root.dataset.dev === "true") {
+        return;
+      }
+      const heading = document.querySelector("#assistant-heading");
+      if (heading) {
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+      }
+      document.querySelector("#assistant")?.scrollIntoView({ block: "start" });
+    });
   }
 }
