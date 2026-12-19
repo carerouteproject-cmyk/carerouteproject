@@ -127,16 +127,41 @@ export function voiceScore(voice) {
   return score;
 }
 
+/** The two voices the visitor chooses between. */
+export const VOICE_KINDS = [
+  { value: "female", label: "Female" },
+  { value: "male", label: "Male" },
+];
+
+/** Voice names that tell a voice's gender. Browsers do not say it any other way. */
+const FEMALE_NAMES = /\b(female|woman|aria|jenny|ava|emma|michelle|ana|samantha|allison|susan|zoe|zira|hazel|libby|sonia|natasha|karen|moira|tessa|victoria|nicky)\b|^Google US English$/i;
+const MALE_NAMES = /\b(male|man|guy|andrew|brian|christopher|eric|roger|steffan|davis|tony|jason|evan|nathan|tom|alex|daniel|aaron|fred|david|mark|george|ryan|thomas|liam)\b/i;
+
 /**
- * A voice's name without the vendor's wording, for the voice picker.
+ * Tell a voice's gender from its name.
  *
  * @param {SpeechSynthesisVoice} voice
- * @returns {string}
+ * @returns {"female" | "male" | null}
  */
-function voiceLabel(voice) {
-  const name = voice.name.replace(/^Microsoft\s+/i, "").replace(/\s*-\s*English.*$/i, "").replace(/\s*\(Natural\)/i, " (natural)").replace(/\bOnline\b\s*/i, "");
-  const region = voice.lang.replace(/^en-?/i, "");
-  return region ? `${name.trim()}, ${region}` : name.trim();
+export function voiceKind(voice) {
+  // "Female" is tested first: "Google UK English Female" also contains "male".
+  if (FEMALE_NAMES.test(voice.name)) return "female";
+  if (MALE_NAMES.test(voice.name)) return "male";
+  return null;
+}
+
+/**
+ * The most natural voice of one gender: US English first, then other English. The old
+ * robotic voices are used only when the browser has nothing better of that gender.
+ *
+ * @param {SpeechSynthesisVoice[]} voices - English voices.
+ * @param {"female" | "male"} kind
+ * @returns {SpeechSynthesisVoice | null}
+ */
+export function bestVoice(voices, kind) {
+  const ofKind = voices.filter((voice) => voiceKind(voice) === kind);
+  const rank = (voice) => voiceScore(voice) + (voiceScore(voice) > 0 && voice.lang === "en-US" ? 1000 : 0);
+  return ofKind.sort((a, b) => rank(b) - rank(a))[0] || null;
 }
 
 /**
@@ -528,18 +553,21 @@ export class VoiceLayer {
   }
 
   /**
-   * The voice to speak with: the visitor's choice if this browser has it, otherwise the
-   * most natural English voice.
+   * The voice to speak with: the most natural one of the gender the visitor chose
+   * (female unless they chose male), or the most natural English voice of any kind.
    *
    * @returns {SpeechSynthesisVoice | null}
    */
   currentVoice() {
     const voices = this.englishVoices();
-    return voices.find((voice) => voice.name === this.settings.voice) || voices[0] || null;
+    const kind = this.settings.voice === "male" ? "male" : "female";
+    return bestVoice(voices, kind) || voices[0] || null;
   }
 
   /**
-   * The voice picker. Browsers load their voice list late, so it fills in when it arrives.
+   * The voice picker: Female or Male, each the most natural voice of that gender the
+   * browser has. Browsers load their voices late, so the picker shows once they arrive,
+   * and only when both genders are there.
    *
    * @returns {HTMLLabelElement}
    */
@@ -550,22 +578,17 @@ export class VoiceLayer {
     text.className = "voice-label";
     text.textContent = "Voice";
     const select = document.createElement("select");
-    select.title = "Choose the voice that reads aloud. The most natural one is chosen first.";
+    select.title = "Choose a female or a male voice to read aloud.";
+    for (const kind of VOICE_KINDS) {
+      const option = document.createElement("option");
+      option.value = kind.value;
+      option.textContent = kind.label;
+      select.append(option);
+    }
     const fill = () => {
       const voices = this.englishVoices();
-      const chosen = this.currentVoice();
-      select.replaceChildren(
-        ...voices.map((voice) => {
-          const option = document.createElement("option");
-          option.value = voice.name;
-          option.textContent = voiceLabel(voice);
-          return option;
-        }),
-      );
-      if (chosen) {
-        select.value = chosen.name;
-      }
-      label.hidden = voices.length < 2;
+      select.value = this.settings.voice === "male" ? "male" : "female";
+      label.hidden = !(bestVoice(voices, "female") && bestVoice(voices, "male"));
     };
     fill();
     this.synth.addEventListener?.("voiceschanged", fill);

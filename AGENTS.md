@@ -45,7 +45,8 @@ Controls: "Speak" (continuous recognition, sends after a 1.8 s pause), "Read alo
 (replies, numbered choice lists, consent cards, confirmation dialogs), "Hands-free"
 (listens again after each reply), voice (the most natural English voice the browser
 has is picked first by `voiceScore`: Edge "Natural", Google online, Apple enhanced; the
-visitor can change it) and speed; saved in localStorage `careroute.voice.v1`.
+visitor picks Female or Male, each the most natural voice of that gender, US first, by
+`bestVoice`; robotic voices only as a last resort) and speed; saved in localStorage `careroute.voice.v1`.
 English only for now (`en-US`). Voice mode (read aloud + hands-free) is toggled by any
 `[data-voice-toggle]`: every site's navigation starts with a "🎧 Voice mode" button,
 the first Tab stop, before the skip link (`SiteNav.tsx`, `*App.tsx` headers). With
