@@ -213,7 +213,8 @@ keeping its own brand color.
 **The assistant panel.** The runtime draws it; `public/js/assistant-layout.js` then moves its parts
 (the AI key card inside the chat, the settings and developer line under it) and shortens the words.
 `components/AgentRoute.tsx` replaces the runtime's "Agents working for you" list: the connected
-services as stops that light up from the engine's trace events.
+services as stops that light up from the engine's trace events. The Errand, Services and About me
+buttons beside the heading open a drawer (`CarePanel.tsx`); a new plan step opens it by itself.
 
 **The hero's city** (`apps/careroute/src/components/city`) must look and run the same on every
 computer, with or without a graphics card, and never slow the assistant. So the page draws

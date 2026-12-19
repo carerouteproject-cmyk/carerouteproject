@@ -75,6 +75,10 @@ export interface AssistantSectionProps {
   ready: boolean;
   /** Where the visitor's words go, and who decides. Replaces the default sentence. */
   note?: ReactNode;
+  /** Buttons beside the heading. */
+  actions?: ReactNode;
+  /** A panel that those buttons open, placed right after them. */
+  aside?: ReactNode;
   /** The site's own view of the agents at work, shown under the chat. */
   agents?: ReactNode;
 }
@@ -86,7 +90,7 @@ export interface AssistantSectionProps {
  * fills the data-ns-slot elements. React renders the empty slots once and never touches
  * them again, so the runtime owns their content.
  */
-export function AssistantSection({ heading, intro, bootScript = "/site.js", ready, note, agents }: AssistantSectionProps) {
+export function AssistantSection({ heading, intro, bootScript = "/site.js", ready, note, actions, aside, agents }: AssistantSectionProps) {
   useEffect(() => {
     if (!ready) {
       return;
@@ -103,7 +107,15 @@ export function AssistantSection({ heading, intro, bootScript = "/site.js", read
 
   return (
     <section id="assistant" className="assistant" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading">{heading}</h2>
+      {actions ? (
+        <div className="assistant-head">
+          <h2 id="assistant-heading">{heading}</h2>
+          {actions}
+        </div>
+      ) : (
+        <h2 id="assistant-heading">{heading}</h2>
+      )}
+      {aside}
       <p>{intro}</p>
       <p className="assistant-note">
         {note ?? (

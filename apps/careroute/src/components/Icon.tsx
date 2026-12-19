@@ -34,6 +34,7 @@ const SHAPES = {
     </>
   ),
   document: <path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6" />,
+  close: <path d="M6 6l12 12M18 6 6 18" />,
   down: <path d="M12 5v14M6 13l6 6 6-6" />,
 } satisfies Record<string, ReactNode>;
 
