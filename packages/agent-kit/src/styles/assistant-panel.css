@@ -282,25 +282,23 @@
   display: contents;
 }
 
-/* The select says the language itself; screen readers still get the label. */
-.board #agent-app .voice-language .voice-label {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-.board #agent-app .voice-language {
-  color: var(--muted);
-  font-size: 0.85rem;
-  font-weight: 400;
-}
-
-.board #agent-app .voice-language select {
-  padding: 0 8px;
-  border: 1px solid var(--line);
+/* The voice picker, its word and its list, looks like one more button of the row. */
+.board #agent-app .ns-inputbar .voice-picker:not([hidden]) {
+  padding-left: 14px;
   border-radius: var(--pill);
+  background: var(--pale);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.board #agent-app .ns-inputbar .voice-picker select {
+  min-height: 44px;
+  padding: 0 10px 0 4px;
+  border: 0;
+  border-radius: var(--pill);
+  background: var(--pale);
+  color: var(--ink);
+  font-size: inherit;
 }
 
 /* Line icons in place of the voice kit's emoji. */

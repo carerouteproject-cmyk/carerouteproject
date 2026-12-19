@@ -3,28 +3,37 @@
  * the glass elevator, the drop-off bay and the accessible van.
  *
  * The site never loads this file. scripts/render-clinic.mjs photographs the scene by day
- * and by night, and the page shows the photographs, so every computer sees the same
- * picture. It follows CareRoute's city (apps/careroute/src/components/city/city-3d.ts).
+ * and by night, and everything that moves (clinic-moves.ts) along its path. The page plays
+ * the photographs (clinic-stage.ts), so every computer sees the same picture. It follows CareRoute's city (apps/careroute/src/components/city/city-3d.ts).
  *
  * Everything is built from simple shapes in code. One unit is about one meter; x runs
  * along the front of the building, y up and z towards the street.
  */
 import * as T from "three";
+import { momentAt, PATHS, STILL_AT, type Pose } from "./clinic-moves";
 
 /** Height of one floor. */
 const FLOOR = 3.6;
 
+/** Side of the square a moving thing is photographed in, in pixels. */
+export const SHOT = 420;
+
+/** One photograph of a moving thing. Its place in the picture is the middle of the square. */
+export interface Shot {
+  x: number;
+  y: number;
+}
+
 /**
- * Draw the clinic on a canvas.
+ * Build the clinic, ready to photograph.
  *
  * @param canvas - The canvas to draw on. The background stays transparent.
  * @param width - Picture width in pixels.
  * @param height - Picture height in pixels.
  * @param night - Moonlight and lit windows, for the page's dark mode.
  */
-export function drawClinic(canvas: HTMLCanvasElement, width: number, height: number, night: boolean): void {
+export function openClinic(canvas: HTMLCanvasElement, width: number, height: number, night: boolean) {
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
-  renderer.setSize(width, height, false);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene();
@@ -55,7 +64,7 @@ export function drawClinic(canvas: HTMLCanvasElement, width: number, height: num
     leaf: [flat(0x5fa585), flat(0x7dbb98), flat(0x4b9273)], yellow: flat(0xf2bf4a), skin: [flat(0xc98f6b), flat(0x8a5a3c), flat(0xe7b998)],
     coral: flat(0xd9775d), amber: shining(0xffd48a, 0xffc56b),
     pane: shining(0x86b4c9, 0xffd79a, 0.1), lit: shining(0xa9cbd9, 0xffcf85, 0.95), lobby: shining(0x9cc7da, 0xffdca6, 0.8),
-    sign: shining(0xffffff, 0xeaf6ff, 0.95), glass: shining(0xa8d3e6, 0x9ad4f5, 0.45),
+    inside: shining(0x4d6f80, 0xffdca6, 0.6), sign: shining(0xffffff, 0xeaf6ff, 0.95), glass: shining(0xa8d3e6, 0x9ad4f5, 0.45),
   };
 
   // ---- Helpers ----
@@ -84,13 +93,17 @@ export function drawClinic(canvas: HTMLCanvasElement, width: number, height: num
     mesh.rotation.x = -Math.PI / 2;
   }
   const crown = new T.IcosahedronGeometry(1, 2);
-  function tree(x: number, z: number, size: number, seed: number): void {
-    add(new T.CylinderGeometry(0.14, 0.2, 2.6, 8), M.wood, x, 1.3, z);
+  function tree(x: number, z: number, size: number, seed: number): T.Group {
+    const group = new T.Group();
+    group.position.set(x, 0, z);
+    scene.add(group);
+    add(new T.CylinderGeometry(0.14, 0.2, 2.6, 8), M.wood, 0, 1.3, 0, group);
     const leaf = M.leaf[Math.floor(seed * 3) % 3]!;
     for (const [dx, dy, dz, k] of [[0, 0, 0, 1], [0.75, -0.35, 0.45, 0.66], [-0.7, -0.25, 0.3, 0.6], [0.1, 0.65, -0.2, 0.68]] as const) {
-      const ball = add(crown, leaf, x + dx * size, 2.4 + size * (0.85 + dy), z + dz * size);
+      const ball = add(crown, leaf, dx * size, 2.4 + size * (0.85 + dy), dz * size, group);
       ball.scale.setScalar(size * k);
     }
+    return group;
   }
   function bush(x: number, z: number, size: number): void {
     add(crown, M.hedge, x, size * 0.6 + 0.2, z).scale.set(size * 1.2, size * 0.8, size);
@@ -104,7 +117,7 @@ export function drawClinic(canvas: HTMLCanvasElement, width: number, height: num
   // ---- The ground: a rounded island with lawn, path and street ----
   slab(M.curb, 0, -0.9, 3, 58, 42, 0.5, 5);
   slab(M.grass, 0, -0.4, 3, 57, 41, 0.4, 4.6);
-  slab(M.path, 0, -0.35, 8.2, 47, 10, 0.4, 1);
+  slab(M.path, 0, -0.35, 8.7, 47, 11, 0.4, 1);
   box(M.road, 0, -0.38, 18, 57, 0.4, 7);
   for (let x = -25; x <= 25; x += 5) box(M.white, x, 0.02, 18.9, 2.4, 0.02, 0.18);
   // The drop-off bay at the door: level with the path, marked in blue.
@@ -152,19 +165,35 @@ export function drawClinic(canvas: HTMLCanvasElement, width: number, height: num
   box(M.slate, -5, 4 * FLOOR + 1.87, -7.5, 1.7, 0.1, 1.7);
 
   // The glass elevator tower, between the two wings, reaches every floor.
-  box(M.glass, 2.6, 0, -1.6, 4, 4 * FLOOR + 2.2, 4);
+  const glassTower = box(M.glass, 2.6, 0, -1.6, 4, 4 * FLOOR + 2.2, 4);
   for (const dx of [-2, 2]) for (const dz of [-2, 2]) box(M.white, 2.6 + dx, 0, -1.6 + dz, 0.24, 4 * FLOOR + 2.2, 0.24);
   for (let f = 1; f <= 4; f += 1) box(M.white, 2.6, f * FLOOR - 0.1, -1.6, 4.2, 0.2, 4.2);
   box(M.white, 2.6, 4 * FLOOR + 2.2, -1.6, 4.7, 0.35, 4.7);
-  box(M.blue, 2.6, 2 * FLOOR + 0.35, -1.35, 2.5, 2.7, 2.9);
-  box(M.lit, 2.6, 2 * FLOOR + 0.65, 0.16, 1.9, 1.9, 0.1);
+  // Its cabin, seen through the glass: open at the front, with the visitor inside.
+  const cabin = new T.Group();
+  cabin.position.set(2.6, 0, -0.9);
+  scene.add(cabin);
+  box(M.blue, 0, 0.1, 0, 3, 0.28, 2.4, cabin);
+  box(M.blue, 0, 2.9, 0, 3, 0.28, 2.4, cabin);
+  box(M.lit, 0, 0.38, -1.1, 3, 2.52, 0.12, cabin);
+  box(M.lit, -1.44, 0.38, 0, 0.12, 2.52, 2.4, cabin);
+  for (const x of [-1.4, 1.4]) box(M.blue, x, 0.38, 1.1, 0.16, 2.52, 0.16, cabin);
+  box(M.blue, 1.4, 0.38, -1.1, 0.16, 2.52, 0.16, cabin);
 
   // The entrance: a glass lobby with automatic doors at ground level, and a canopy.
   box(M.lobby, -4.5, 0, 1.6, 10, 3.1, 3.2);
   for (let i = 0; i <= 6; i += 1) box(M.white, -9.5 + (i * 10) / 6, 0, 3.2, 0.13, 3.1, 0.13);
   box(M.white, -4.5, 2.35, 3.22, 10, 0.1, 0.1);
   box(M.blue, -2, 0, 3.26, 2.9, 2.65, 0.12);
-  for (const dx of [-0.66, 0.66]) box(M.glass, -2 + dx, 0.06, 3.34, 1.2, 2.45, 0.08);
+  box(M.inside, -2, 0.06, 3.28, 2.6, 2.45, 0.12);
+  const doors = new T.Group();
+  doors.position.set(-2, 0, 3.42);
+  scene.add(doors);
+  const panes = [-1, 1].map((way) => {
+    const pane = box(M.glass, way * 0.66, 0.06, 0, 1.24, 2.45, 0.08, doors);
+    box(M.white, -way * 0.58, -1.225, 0.02, 0.08, 2.45, 0.08, pane);
+    return pane;
+  });
   box(M.blue, -4.2, 3.1, 3.2, 12.6, 0.5, 6.4);
   box(M.white, -4.2, 3.6, 3.2, 12.2, 0.1, 6);
   for (const x of [-9.8, 1.4]) add(new T.CylinderGeometry(0.14, 0.14, 3.1, 16), M.white, x, 1.55, 5.9);
@@ -175,7 +204,6 @@ export function drawClinic(canvas: HTMLCanvasElement, width: number, height: num
 
   // ---- The accessible van in the bay, with its side ramp down ----
   const van = new T.Group();
-  van.position.set(7.2, 0.05, 15.4);
   scene.add(van);
   const side = new T.Shape(([[-3, 0.5], [2.95, 0.5], [3, 1.25], [2.75, 1.6], [2.1, 1.8], [1.25, 2.95], [0.9, 3.1], [-2.7, 3.1], [-3, 2.85]] as const).map(([x, y]) => new T.Vector2(x, y)));
   add(new T.ExtrudeGeometry(side, { depth: 2.2, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.1, bevelSegments: 4 }), M.white, 0, 0, -1.1, van);
@@ -228,27 +256,50 @@ export function drawClinic(canvas: HTMLCanvasElement, width: number, height: num
   onGround.rotation.x = -Math.PI / 2;
   onGround.castShadow = false;
 
+  // ---- A car that passes on the street ----
+  const car = new T.Group();
+  scene.add(car);
+  const outline = (points: ReadonlyArray<readonly [number, number]>) => new T.Shape(points.map(([x, y]) => new T.Vector2(x, y)));
+  const body = outline([[-2.1, 0.4], [2.1, 0.4], [2.15, 0.95], [1.3, 1.15], [-2.1, 1.15]]);
+  add(new T.ExtrudeGeometry(body, { depth: 1.6, bevelEnabled: true, bevelSize: 0.1, bevelThickness: 0.1, bevelSegments: 4 }), M.coral, 0, 0, -0.8, car);
+  const top = outline([[-1.6, 1.15], [1.05, 1.15], [0.35, 1.8], [-1.2, 1.8]]);
+  add(new T.ExtrudeGeometry(top, { depth: 1.36, bevelEnabled: false }), M.dark, 0, 0, -0.68, car);
+  box(M.coral, -0.42, 1.8, 0, 1.6, 0.08, 1.4, car);
+  for (const z of [-0.6, 0.6]) box(M.amber, 2.2, 0.75, z, 0.1, 0.2, 0.34, car);
+  for (const x of [-1.25, 1.25])
+    for (const z of [-0.84, 0.84]) {
+      add(new T.CylinderGeometry(0.38, 0.38, 0.26, 24), M.dark, x, 0.38, z, car).rotation.x = Math.PI / 2;
+      add(new T.CylinderGeometry(0.2, 0.2, 0.3, 18), M.stone, x, 0.38, z, car).rotation.x = Math.PI / 2;
+    }
+
   // ---- People ----
   /** A person standing at (x, z), turned by `turn`. */
-  function person(x: number, z: number, top: T.Material, skin: T.Material, hair: T.Material, turn = 0): T.Group {
+  function person(x: number, z: number, top: T.Material, skin: T.Material, hair: T.Material, turn = 0) {
     const group = new T.Group();
     group.position.set(x, 0.05, z);
     group.rotation.y = turn;
     scene.add(group);
-    for (const dx of [-0.15, 0.15]) add(new T.CapsuleGeometry(0.12, 0.62, 4, 10), M.slate, dx, 0.42, 0, group);
+    /** An arm or a leg that swings from its top. */
+    const limb = (geometry: T.BufferGeometry, material: T.Material, dx: number, top: number, length: number) => {
+      const joint = new T.Group();
+      joint.position.set(dx, top, 0);
+      group.add(joint);
+      add(geometry, material, 0, -length, 0, joint);
+      return joint;
+    };
+    const legs = [-0.15, 0.15].map((dx) => limb(new T.CapsuleGeometry(0.12, 0.62, 4, 10), M.slate, dx, 0.85, 0.43));
     add(new T.CapsuleGeometry(0.28, 0.5, 6, 14), top, 0, 1.12, 0, group);
-    for (const dx of [-0.36, 0.36]) add(new T.CapsuleGeometry(0.085, 0.5, 4, 8), top, dx, 1.12, 0.05, group);
+    const arms = [-0.36, 0.36].map((dx) => limb(new T.CapsuleGeometry(0.085, 0.5, 4, 8), top, dx, 1.42, 0.3));
     add(new T.SphereGeometry(0.22, 18, 14), skin, 0, 1.76, 0, group);
     add(new T.SphereGeometry(0.235, 18, 14, 0, 7, 0, 1.5), hair, 0, 1.79, -0.03, group);
-    return group;
+    return { group, legs, arms };
   }
   person(0.2, 7.2, M.white, M.skin[1]!, M.dark, 0.5);
   person(-7.6, 9.6, M.coral, M.skin[2]!, M.stone, 0.9);
   person(-8.6, 9.9, M.blue, M.skin[0]!, M.dark, 1.1);
+  const walker = person(0, 0, M.yellow, M.skin[0]!, M.wood);
   // A visitor in a wheelchair on the step-free path.
   const chair = new T.Group();
-  chair.position.set(-2, 0.05, 9.6);
-  chair.rotation.y = Math.PI + 0.55;
   scene.add(chair);
   for (const x of [-0.42, 0.42]) {
     const wheel = add(new T.TorusGeometry(0.44, 0.05, 8, 28), M.dark, x, 0.5, 0, chair);
@@ -265,14 +316,10 @@ export function drawClinic(canvas: HTMLCanvasElement, width: number, height: num
   add(new T.SphereGeometry(0.24, 18, 14, 0, 7, 0, 1.6), M.stone, 0, 1.73, -0.05, chair);
 
   // ---- Garden: trees, hedges, benches and lamps ----
-  tree(-24, 1, 2.1, 0.1);
   tree(-21.5, -8, 2.5, 0.5);
   tree(-24.5, -12, 2.2, 0.9);
-  tree(25, -3, 2.2, 0.4);
-  tree(24.5, 6.5, 1.9, 0.8);
-  tree(-21.5, 9.5, 1.7, 0.7);
-  tree(17, 3.4, 1.4, 0.2);
-  tree(10.2, 3.2, 1.3, 0.6);
+  // These sway, in the order they are drawn: the farthest first.
+  const trees = [tree(25, -3, 2.2, 0.4), tree(-24, 1, 2.1, 0.1), tree(10.2, 3.2, 1.3, 0.6), tree(17, 3.4, 1.4, 0.2), tree(24.5, 6.5, 1.9, 0.8), tree(-21.5, 9.5, 1.7, 0.7)];
   for (let i = 0; i < 7; i += 1) bush(6.4 + i * 2.4, 1.7, 0.85 + random(i, 3) * 0.25);
   for (let i = 0; i < 4; i += 1) bush(-17.6 + i * 1.9, 1.7, 0.8 + random(i, 8) * 0.25);
   for (const x of [-13.6, 8.4]) {
@@ -293,5 +340,136 @@ export function drawClinic(canvas: HTMLCanvasElement, width: number, height: num
     }
   }
 
-  renderer.render(scene, camera);
+  // ---- What moves ----
+  /** The visitor who rides in the cabin: a copy of the one outside. */
+  const rider = chair.clone();
+  rider.position.set(0, 0.38, 0.1);
+  rider.rotation.y = 0.35;
+  cabin.add(rider);
+  const movers = { walker: walker.group, visitor: chair, van, car, doors, lift: cabin };
+  const moving = [...Object.values(movers), ...trees];
+  /** The shadow of a moving thing, on the ground. */
+  const ground = new T.Mesh(new T.PlaneGeometry(57, 41), new T.ShadowMaterial({ opacity: night ? 0.28 : 0.16 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set(0, 0.07, 3);
+  ground.receiveShadow = true;
+  ground.visible = false;
+  scene.add(ground);
+
+  const place = (group: T.Object3D, { x, z, turn }: Pose) => {
+    group.position.set(x, 0.05, z);
+    group.rotation.y = turn;
+  };
+  /** Put something at a share of its path. */
+  function follow(name: keyof typeof PATHS, share: number): void {
+    place(movers[name], PATHS[name].pose(share));
+    if (name !== "walker") return;
+    const swing = Math.sin(share * 42 * 2.3) * 0.5;
+    walker.legs.forEach((leg, side) => (leg.rotation.x = side ? swing : -swing));
+    walker.arms.forEach((arm, side) => (arm.rotation.x = side ? -swing * 0.8 : swing * 0.8));
+  }
+  const openDoors = (share: number) => panes.forEach((pane, side) => (pane.position.x = (side ? 1 : -1) * (0.66 + share * 0.95)));
+  const ride = (share: number) => (cabin.position.y = share * 3 * FLOOR);
+
+  const meshes: T.Mesh[] = [];
+  scene.traverse((object) => {
+    if (object instanceof T.Mesh && object !== ground) meshes.push(object);
+  });
+  const looks = new Map(meshes.map((mesh) => [mesh, { material: mesh.material, castShadow: mesh.castShadow }]));
+  /** Leaves no color, but still hides what is behind it. */
+  const hider = new T.MeshBasicMaterial({ colorWrite: false });
+  /** Leaves no color and hides nothing: only its shadow stays. */
+  const ghost = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  const within = (mesh: T.Object3D, group: T.Object3D) => {
+    for (let at: T.Object3D | null = mesh; at; at = at.parent) if (at === group) return true;
+    return false;
+  };
+
+  /** Photograph the whole picture. */
+  function whole(): void {
+    renderer.setSize(width, height, false);
+    camera.clearViewOffset();
+    renderer.render(scene, camera);
+  }
+
+  /** Photograph one thing alone with its shadow, and cut by what stands in front of it. */
+  function alone(group: T.Object3D, at: T.Vector3): Shot {
+    for (const mesh of meshes) {
+      const own = within(mesh, group);
+      const look = looks.get(mesh)!;
+      mesh.visible = own || !moving.some((other) => within(mesh, other));
+      // The cabin is seen through its glass. The page cuts it with the glass's shape.
+      mesh.material = own ? look.material : hider;
+      mesh.renderOrder = own ? 0 : -1;
+      mesh.castShadow = own && look.castShadow;
+      if (group === cabin && !own) mesh.visible = false;
+    }
+    ground.visible = group !== cabin && group !== doors && !trees.includes(group as T.Group);
+    return shoot(at);
+  }
+
+  /** Photograph the square around a point. */
+  function shoot(at: T.Vector3): Shot {
+    camera.clearViewOffset();
+    camera.updateMatrixWorld();
+    const point = at.clone().project(camera);
+    const x = Math.round(((point.x + 1) / 2) * width);
+    const y = Math.round(((1 - point.y) / 2) * height);
+    renderer.setSize(SHOT, SHOT, false);
+    camera.setViewOffset(width, height, x - SHOT / 2, y - SHOT / 2, SHOT, SHOT);
+    renderer.render(scene, camera);
+    return { x, y };
+  }
+
+  return {
+    /** The whole picture at the moment the animation starts. */
+    still(): void {
+      const now = momentAt(STILL_AT);
+      for (const name of Object.keys(PATHS) as Array<keyof typeof PATHS>) {
+        follow(name, now[name].share);
+        movers[name].visible = now[name].alpha > 0;
+      }
+      openDoors(now.doors);
+      // The glass is solid in the picture: the page draws the cabin over it.
+      whole();
+      for (const group of moving) group.visible = true;
+    },
+    /** The picture without what moves. The trees leave their shadow. */
+    empty(): void {
+      for (const group of moving) group.visible = trees.includes(group as T.Group);
+      for (const group of trees) group.traverse((mesh) => mesh instanceof T.Mesh && (mesh.material = ghost));
+      whole();
+      for (const group of moving) group.visible = true;
+    },
+    /** Something at a share of its path. */
+    mover(name: keyof typeof PATHS, share: number): Shot {
+      follow(name, share);
+      return alone(movers[name], movers[name].position.clone().setY(1));
+    },
+    doors(share: number): Shot {
+      openDoors(share);
+      return alone(doors, new T.Vector3(-2, 1.2, 3.4));
+    },
+    /** The elevator's cabin, with the visitor inside or empty. */
+    lift(share: number, riding: boolean): Shot {
+      ride(share);
+      rider.visible = riding;
+      return alone(cabin, cabin.position.clone().setY(cabin.position.y + 1.6));
+    },
+    /** A swaying tree, around the foot of its trunk. */
+    tree(index: number): Shot {
+      return alone(trees[index]!, trees[index]!.position.clone());
+    },
+    /** The part of the elevator's glass that can be seen, as a shape. */
+    glass(): void {
+      for (const mesh of meshes) {
+        mesh.visible = !moving.some((group) => within(mesh, group));
+        mesh.material = mesh === glassTower ? new T.MeshBasicMaterial({ color: 0xffffff }) : hider;
+        mesh.renderOrder = mesh === glassTower ? 0 : -1;
+      }
+      ground.visible = false;
+      whole();
+    },
+    dispose: () => renderer.dispose(),
+  };
 }

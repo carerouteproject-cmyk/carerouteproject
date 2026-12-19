@@ -82,6 +82,7 @@ export class CityStage {
   private colors = DAY;
   private night = false;
   private readonly resizing: ResizeObserver;
+  private readonly labelling: ResizeObserver;
   private readonly watching: IntersectionObserver;
 
   /**
@@ -100,6 +101,9 @@ export class CityStage {
     this.clock = paused ? 11 : 0;
     this.resizing = new ResizeObserver(() => this.resize());
     this.resizing.observe(elements.frame);
+    // Larger text makes the labels wider: keep them inside the frame.
+    this.labelling = new ResizeObserver(() => this.placeLabels());
+    for (const label of elements.labels) this.labelling.observe(label);
     this.watching = new IntersectionObserver((entries) => {
       this.visible = entries[entries.length - 1]?.isIntersecting ?? true;
     });
@@ -130,6 +134,7 @@ export class CityStage {
     this.disposed = true;
     cancelAnimationFrame(this.request);
     this.resizing.disconnect();
+    this.labelling.disconnect();
     this.watching.disconnect();
   }
 

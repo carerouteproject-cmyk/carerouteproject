@@ -345,8 +345,8 @@ a {
   font-weight: 500;
 }
 
-/* On a phone only its icon fits beside the logo and the display switches. */
-@media (max-width: 600px) {
+/* On a narrow screen only its icon fits beside the logo and the other buttons. */
+@media (max-width: 720px) {
   .nav .voice-mode-toggle {
     flex: none;
     width: 44px;
@@ -430,9 +430,50 @@ a {
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 580px) {
   .nav-ask {
     display: none;
+  }
+}
+
+.nav-ask,
+.brand {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* With larger text the bar saves room between its parts, so every button stays on one line. */
+:root[data-text="large"] .nav .brand {
+  font-size: 1.12rem;
+}
+
+:root[data-text="large"] .nav-links {
+  gap: 20px;
+  font-size: 0.9rem;
+}
+
+@media (max-width: 1240px) {
+  :root[data-text="large"] .nav-links {
+    display: none;
+  }
+}
+
+/* The smallest phones. The buttons keep their full size. */
+@media (max-width: 400px) {
+  .nav > .wrap {
+    width: calc(100% - 24px);
+    gap: 8px;
+  }
+  .nav .brand,
+  :root[data-text="large"] .nav .brand {
+    font-size: 18px;
+  }
+  .nav .brand svg {
+    width: 28px;
+    height: 28px;
+  }
+  .nav :is(.nav-actions, .display-settings) {
+    gap: 5px;
   }
 }
 

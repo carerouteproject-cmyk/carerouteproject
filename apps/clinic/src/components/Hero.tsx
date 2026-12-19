@@ -2,9 +2,8 @@
  * The top of the page: the headline, the two ways to start, and the clinic by day (or by
  * night in dark mode) with what makes it easy to reach.
  */
+import { ClinicScene } from "./ClinicScene";
 import { Icon, type IconName } from "./Icon";
-import day from "./scene/clinic-day.webp";
-import night from "./scene/clinic-night.webp";
 
 /** What the picture shows, each pinned beside its place. */
 const PINS: Array<{ id: string; icon: IconName; title: string; detail: string }> = [
@@ -31,23 +30,7 @@ export function Hero() {
             </a>
           </div>
         </div>
-        <div className="scene">
-          {/* globals.css shows the picture for the theme; a hidden lazy image is not loaded. */}
-          <img
-            className="scene-day"
-            src={day.src}
-            width={day.width}
-            height={day.height}
-            alt="The clinic: a white building with a glass elevator, a level path to the door and an accessible van in the drop-off bay."
-          />
-          <img
-            className="scene-night"
-            src={night.src}
-            width={night.width}
-            height={night.height}
-            loading="lazy"
-            alt="The clinic at night, with its windows lit and an accessible van in the drop-off bay."
-          />
+        <ClinicScene>
           <ul className="pins">
             {PINS.map((pin) => (
               <li key={pin.id} className={`pin pin-${pin.id}`}>
@@ -59,7 +42,7 @@ export function Hero() {
               </li>
             ))}
           </ul>
-        </div>
+        </ClinicScene>
       </div>
     </header>
   );

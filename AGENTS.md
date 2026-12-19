@@ -243,7 +243,9 @@ them; rides and pharmacy do not yet.
 **The clinic's page.** Booking happens inside "Meet our doctors" (`Doctors.tsx`): "See times" opens that doctor's free times and the
 form under their card (`DoctorTimes.tsx`), one day at a time. What is open is read back from the page object's last search, so
 the right doctor opens when the assistant shows times. The building is a 3D scene photographed by
-`node scripts/render-clinic.mjs` (`src/components/scene`); the page loads only the .webp files. The doctors' portraits
+`node scripts/render-clinic.mjs` (`src/components/scene`); the page loads only the .webp files. What moves in it (van, visitor,
+elevator, car, trees) is photographed along its path: `clinic-moves.ts` says what happens when, `clinic-stage.ts` plays it in
+2D. Change either the scene or the moves and run the script again. The doctors' portraits
 (`src/components/doctors`) were made with AI and show no real person. The doctors, figures and reviews are made up and the page says so: keep those notes, and never give
 the figures or reviews to the assistant.
 

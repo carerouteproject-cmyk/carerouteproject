@@ -4,6 +4,7 @@
  * clinic's catalog.
  */
 import { RevealWords } from "@careroute/agent-kit/scroll-reveal";
+import { CountUp } from "./CountUp";
 
 /** Example figures. */
 const FIGURES = [
@@ -41,7 +42,7 @@ export function Figures() {
           <div key={figure.label}>
             <dt>{figure.label}</dt>
             <dd>
-              {figure.value}
+              <CountUp value={figure.value} />
               <small>{figure.unit}</small>
             </dd>
           </div>
