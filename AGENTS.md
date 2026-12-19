@@ -239,6 +239,10 @@ the choice is remembered. `prefers-contrast: more` raises contrast in both theme
 services as stops that light up from the engine's trace events. The Errand, Services and About me
 buttons beside the heading open a drawer (`CarePanel.tsx`); a new plan step opens it by itself.
 
+**The "about you" question.** With a key and an empty profile, `public/js/about-you.js` adds a card under the
+greeting: "Fill in About me" opens the drawer and waits for Save; "Maybe later" is remembered. It uses the
+runtime's choice-list classes, so voice mode reads it and takes "one" or "two".
+
 **From the city to the assistant.** `components/CityToAssistant.tsx` continues the van's route out of
 the city: two roads meet at CareRoute's mark and draw the panel's outline as the page scrolls.
 

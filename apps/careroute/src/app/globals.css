@@ -912,7 +912,7 @@ a {
   color: var(--ink);
 }
 
-:root[data-theme="dark"] #agent-app :is(.ns-w-choice, .ns-w-choice:hover, .ns-w-choice:disabled:hover),
+:root[data-theme="dark"] #agent-app .ns-widget:not(.about-you) .ns-w-choice,
 :root[data-theme="dark"] :is(.ns-row, .ns-mact, .ns-pill, .ns-node.origin, .ns-modal-card pre) {
   background: var(--pale);
   color: var(--ink);
@@ -952,6 +952,67 @@ a {
 .nav .voice-mode-toggle[aria-pressed="true"] {
   border-color: var(--fill);
   background: var(--fill);
+}
+
+/* The question after the greeting: public/js/about-you.js. */
+.board #agent-app .about-you {
+  gap: 6px;
+  max-width: min(85%, 640px);
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--surface);
+  animation: rise 0.6s 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (max-width: 600px) {
+  /* The voice buttons take several rows here. */
+  .board #agent-app:not([data-needs-key="true"]).ns-composed-app [data-ns-slot="chat"] {
+    height: 660px;
+  }
+  .board #agent-app .about-you {
+    max-width: 100%;
+    padding: 14px;
+  }
+  .board #agent-app .about-you .ns-w-choice {
+    padding: 0 14px;
+  }
+}
+
+.about-you .ns-w-head {
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
+.about-you .ns-w-desc {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.about-you .ns-w-choices {
+  flex-flow: row wrap;
+  margin-top: 8px;
+}
+
+.board #agent-app .about-you .ns-w-choice {
+  min-height: 46px;
+  padding: 0 20px;
+  border: 1px solid var(--field);
+  border-radius: var(--pill);
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+}
+
+.board #agent-app .about-you .ns-w-choice:first-child {
+  border-color: var(--fill);
+  background: var(--fill);
+  color: #ffffff;
+}
+
+.about-you .ns-w-ctitle {
+  font-size: 0.92rem;
+  font-weight: 500;
 }
 
 /* The panel's layout: public/js/assistant-layout.js moves the runtime's parts into place. */
@@ -1040,16 +1101,24 @@ a {
   --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3'/%3E%3Cpath d='M5 11a7 7 0 0 0 14 0M12 18v3'/%3E%3C/svg%3E");
 }
 
-.board #agent-app .voice-button[aria-pressed] > [aria-hidden] {
+.board #agent-app .voice-button[data-icon="🔊"] > [aria-hidden] {
   --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 9v6h4l5 4V5L8 9zM17 9a4 4 0 0 1 0 6M19.500 6a8 8 0 0 1 0 12'/%3E%3C/svg%3E");
 }
 
-/* The kit's third and fourth buttons: hands-free and speed. */
-.board #agent-app .voice-button:nth-of-type(3) > [aria-hidden] {
+/* The kit's other buttons, known by their emoji. */
+.board #agent-app .voice-button[data-icon="🔁"] > [aria-hidden] {
   --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 11a8 8 0 0 1 14-4.500L20 9M20 4v5h-5M20 13a8 8 0 0 1-14 4.500L4 15M4 20v-5h5'/%3E%3C/svg%3E");
 }
 
-.board #agent-app .voice-button:nth-of-type(4) > [aria-hidden] {
+.board #agent-app .voice-button[data-icon="⏹"] > [aria-hidden] {
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='6' y='6' width='12' height='12' rx='2.5'/%3E%3C/svg%3E");
+}
+
+.board #agent-app .voice-button[data-icon="↻"] > [aria-hidden] {
+  --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12a8 8 0 1 0 3-6.2L4 8M4 3.500V8h4.500'/%3E%3C/svg%3E");
+}
+
+.board #agent-app .voice-button[data-icon="⏩"] > [aria-hidden] {
   --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 17a9 9 0 1 1 16 0M12 14l4-5'/%3E%3C/svg%3E");
 }
 

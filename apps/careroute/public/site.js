@@ -3,6 +3,7 @@
 
 import { App } from "./js/careroute-page.js";
 import { AssistantMount, mountAssistant } from "./kit/assistant-mount.js";
+import { AboutYou } from "./js/about-you.js";
 import { AssistantLayout } from "./js/assistant-layout.js";
 import { attachVoice } from "./a11y/careroute-a11y.js";
 
@@ -11,7 +12,7 @@ attachVoice({ entry: true, siteName: "CareRoute" });
 
 /** First chat message once the visitor has a key. */
 const GREETING =
-  "Hi, I'm CareRoute. Tell me what you need, such as a doctor's appointment, a ride there or medicine, and I'll arrange it with your connected services. You agree before I contact any site, and each site asks you before it books anything.";
+  "Hi, I'm CareRoute. I arrange the doctor, the ride and the medicine with your connected services. Nothing is booked without your yes.";
 
 // Wait for the page object and the demo services, so the first turn sees them.
 const page = await App.ready();
@@ -23,7 +24,13 @@ const mount = await mountAssistant({
 });
 
 if (mount.engine) {
-  new AssistantLayout(document.querySelector("#agent-app"), AssistantMount.needsKey(mount.engine)).arrange();
+  const root = document.querySelector("#agent-app");
+  const needsKey = AssistantMount.needsKey(mount.engine);
+  new AssistantLayout(root, needsKey).arrange();
+  // Without a key, connecting a model is the first thing to do; the page reloads after it.
+  if (!needsKey) {
+    new AboutYou(root, page).ask();
+  }
   // Bind every role in the live session, and keep doing so when the visitor changes one.
   page.connections.attach(mount.engine);
   // A role without a binding would make the runtime ask for a URL in the chat. CareRoute

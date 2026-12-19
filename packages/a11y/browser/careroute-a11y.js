@@ -482,6 +482,8 @@ export class VoiceLayer {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "voice-button";
+    // A site can draw its own icon for each button.
+    button.dataset.icon = icon;
     button.title = hint;
     const iconSpan = document.createElement("span");
     iconSpan.setAttribute("aria-hidden", "true");

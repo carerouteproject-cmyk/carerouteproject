@@ -32,6 +32,8 @@ export function ProfileCard({ page, profile, needs }: ProfileCardProps) {
     const result = page.updateProfile({ zone, language });
     setError(result.ok ? "" : result.reason);
     setSaved(result.ok);
+    // The chat may be waiting for this answer (public/js/about-you.js).
+    if (result.ok) window.dispatchEvent(new Event("careroute:profile-saved"));
   }
 
   /** Add or remove one need right away. */
@@ -60,6 +62,15 @@ export function ProfileCard({ page, profile, needs }: ProfileCardProps) {
             placeholder="English"
           />
         </div>
+        <fieldset className="needs">
+          <legend>What helps me</legend>
+          {needs.map((need) => (
+            <label key={need.id} className="need">
+              <input type="checkbox" checked={profile.needs.includes(need.id)} onChange={(event) => toggleNeed(need.id, event.target.checked)} />
+              {need.label}
+            </label>
+          ))}
+        </fieldset>
         {error ? (
           <p className="field-error" role="alert">
             {error}
@@ -72,15 +83,6 @@ export function ProfileCard({ page, profile, needs }: ProfileCardProps) {
           <span role="status">{saved ? "Saved." : ""}</span>
         </div>
       </form>
-      <fieldset className="needs">
-        <legend>What helps me</legend>
-        {needs.map((need) => (
-          <label key={need.id} className="need">
-            <input type="checkbox" checked={profile.needs.includes(need.id)} onChange={(event) => toggleNeed(need.id, event.target.checked)} />
-            {need.label}
-          </label>
-        ))}
-      </fieldset>
     </section>
   );
 }
