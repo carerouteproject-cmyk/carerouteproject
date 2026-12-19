@@ -341,7 +341,7 @@ Done and tested locally:
   agentic site (tested with the Riverbend sites and with a real external site from
   Cognizant's public list). `check_site.mjs` on `/`: **PASS**.
 
-Live on Vercel (team "carerouteproject"); every push to `main` deploys all four:
+Live on Vercel (team "carerouteproject"); every push to `main` deploys all four (see section 9: work on `dev`):
 - CareRoute: https://careroute-tau.vercel.app (the URL to submit)
 - Clinic: https://riverbend-clinic.vercel.app
 - Rides: https://riverbend-rides.vercel.app
@@ -371,6 +371,17 @@ To do, in order:
 
 ## 9. Git workflow
 
-- Branch `main` is the shared branch. Commit small, working steps with clear English
-  messages. Pull before you push.
+- **Work on branch `dev`; `main` is what is live.** Every push to `main` deploys all four
+  Vercel projects, and Vercel's free plan allows about 100 deployments a day (about 25
+  pushes between us; we hit it on 2026-12-19). Pushes to `dev` never deploy: each app's
+  `vercel.json` sets `git.deploymentEnabled.dev = false`.
+- Commit small, working steps to `dev` with clear English messages, and push them to
+  `dev` so the other person gets them. Pull (`git pull --rebase origin dev`) before you
+  push.
+- **Publish a batch of tested changes** by fast-forwarding `main` to `dev`:
+  `git checkout main && git pull --rebase && git merge --ff-only dev && git push && git checkout dev`.
+  Then wait about 90 s and run Cognizant's check on the live sites. Check a deploy with
+  `gh api repos/carerouteproject-cmyk/carerouteproject/commits/<sha>/statuses`.
+- A skipped build still counts as a deployment on Vercel, so `ignoreCommand` does not
+  help; batching pushes to `main` is what saves deployments.
 - Never commit `.env*` (except `.env.example`), `node_modules`, `.next`, `.pglite`.
