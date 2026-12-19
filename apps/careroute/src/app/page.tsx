@@ -23,7 +23,7 @@ const SITE_KINDS = ["Clinics", "Hospitals", "Rides", "Pharmacies", "Groceries", 
 const HEADLINE: Array<Array<{ word: string; look?: string }>> = [
   [{ word: "Care" }, { word: "is" }, { word: "not" }, { word: "one" }],
   [{ word: "website.", look: "soft" }],
-  [{ word: "It's" }, { word: "a" }, { word: "Route.", look: "highlight" }],
+  [{ word: "It's" }, { word: "an" }, { word: "agentic" }, { word: "Route.", look: "highlight" }],
 ];
 
 /** The animated headline. Screen readers get it as one sentence. */
@@ -31,7 +31,7 @@ function Headline() {
   let order = 0;
   return (
     <h1>
-      <span className="visually-hidden">Care is not one website. It&apos;s a Route.</span>
+      <span className="visually-hidden">Care is not one website. It&apos;s an agentic Route.</span>
       <span aria-hidden="true">
         {HEADLINE.map((line, index) => (
           <span className="headline-line" key={index}>

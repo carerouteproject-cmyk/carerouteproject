@@ -2,12 +2,13 @@
  * Runs the hero's city animation: draws the ground and the route in 2D, loads the 3D
  * layer, moves the van and places the labels.
  *
- * The scene is decoration, so it never competes with the assistant: the 3D layer loads
- * only after the chat has started. Without a GPU, or if the module is missing, simple 2D
- * buildings and van take its place.
+ * The scene is decoration, so it never competes with the assistant: a picture of the city
+ * comes first, and the 3D layer loads only after the chat has started. Without a GPU, or
+ * if the module is missing, the picture stays, with its own moving van.
  */
 import type { City3D } from "./city-3d";
-import { BLOCK_S, BLOCK_T, isPark, isQuiet, Projection, random, river, Route, STOPS, TILT } from "./city-map";
+import { BLOCK_S, BLOCK_T, isPark, Projection, random, river, Route, STOPS, TILT } from "./city-map";
+import { CityPicture } from "./city-picture";
 
 /** Seconds of one full trip. */
 const LOOP = 13.5;
@@ -17,17 +18,6 @@ const REPLACED_AT = [4.2, 9, LOOP] as const;
 const FADE_AT = 12.7;
 /** The longest wait for the assistant before loading the 3D layer, in milliseconds. */
 const ASSISTANT_WAIT = 12_000;
-
-/** A color for each visible face of a 2D block. */
-interface BlockColors {
-  roof: string;
-  front: string;
-  side: string;
-  edge: string;
-}
-const PLAIN: BlockColors = { roof: "#ffffff", front: "#edf2ef", side: "#dde6e0", edge: "#b4c2ba" };
-const LANDMARK: BlockColors = { roof: "#bfe8d4", front: "#0f4c3f", side: "#0b3a30", edge: "#0b3a30" };
-const VAN: BlockColors = { roof: "#ffffff", front: "#17705c", side: "#0f4c3f", edge: "#0b3a30" };
 
 /** Resolve once the assistant has started (see kit/assistant-mount.js), or after a while. */
 function assistantStarted(): Promise<void> {
@@ -66,8 +56,8 @@ export class CityStage {
   private request = 0;
   private visible = true;
   private disposed = false;
-  /** True once the 3D layer is known to be unavailable. */
-  private flat = false;
+  /** Stands in for the 3D layer until it is ready, or for good. */
+  private picture: CityPicture | null = null;
   private readonly resizing: ResizeObserver;
   private readonly watching: IntersectionObserver;
 
@@ -87,6 +77,7 @@ export class CityStage {
       this.visible = entries[entries.length - 1]?.isIntersecting ?? true;
     });
     this.watching.observe(elements.frame);
+    void this.loadPicture();
     void this.loadBuildings();
     this.request = requestAnimationFrame(this.tick);
   }
@@ -103,6 +94,22 @@ export class CityStage {
     this.resizing.disconnect();
     this.watching.disconnect();
     this.city?.dispose();
+    this.picture?.dispose();
+  }
+
+  /** Show the picture of the city, unless the 3D layer came first. */
+  private async loadPicture(): Promise<void> {
+    try {
+      const picture = await CityPicture.create(this.elements.solid);
+      if (this.disposed || this.city) {
+        picture.dispose();
+        return;
+      }
+      this.picture = picture;
+      this.resize();
+    } catch {
+      // The images did not load: the ground and the route still show.
+    }
   }
 
   /** Load three.js and the buildings once the assistant has started. */
@@ -114,10 +121,10 @@ export class CityStage {
       if (this.disposed) return;
       this.city = new City3D(this.elements.solid);
       this.resize();
+      this.picture?.dispose();
+      this.picture = null;
     } catch {
-      // No GPU or no module: the 2D buildings do the job.
-      this.flat = true;
-      this.resize();
+      // No GPU or no module: the picture stays.
     }
   }
 
@@ -146,6 +153,7 @@ export class CityStage {
     }
     this.drawGround();
     this.city?.resize(this.projection, this.ratio);
+    this.picture?.resize(this.projection, this.ratio);
     this.placeLabels();
     this.draw();
   }
@@ -195,52 +203,6 @@ export class CityStage {
     }
     this.drawRiver(c);
     this.drawLanes(c);
-    if (this.flat) this.drawFlatBuildings(c);
-  }
-
-  /** The 2D buildings, from back to front. */
-  private drawFlatBuildings(c: CanvasRenderingContext2D): void {
-    for (let j = -6; j < 9; j++) {
-      for (let i = -10; i < 10; i++) {
-        const s = (i + 0.5) * BLOCK_S;
-        const t = (j + 0.5) * BLOCK_T;
-        if (this.projection.point(s, t)[2] < 0.1) continue;
-        const stop = STOPS.find((each) => Math.abs(each.s - s) < 0.01 && Math.abs(each.t - BLOCK_T / 2 - t) < 0.01);
-        if (stop) {
-          this.block(c, s, t, 0.034, 0.026, stop.height, LANDMARK);
-          continue;
-        }
-        if (isPark(i, j) || Math.abs(s - river(t)) < 0.085) continue;
-        const low = isQuiet(i, j);
-        for (const side of [-1, 1]) {
-          const height = low ? 0.012 : 0.016 + random(i + side, j) * 0.045;
-          this.block(c, s + side * 0.021, t, 0.015, 0.022, height, PLAIN);
-        }
-      }
-    }
-  }
-
-  /** A box on the street, with its three visible faces. */
-  private block(c: CanvasRenderingContext2D, s: number, t: number, halfS: number, halfT: number, height: number, colors: BlockColors): void {
-    const [left, right, back, front] = [s - halfS, s + halfS, t - halfT, t + halfT];
-    const inner = s < 0 ? right : left;
-    const face = (color: string, corners: Array<[number, number, number]>) => {
-      c.beginPath();
-      for (const corner of corners) {
-        const [x, y] = this.projection.point(...corner);
-        c.lineTo(x, y);
-      }
-      c.closePath();
-      c.fillStyle = color;
-      c.fill();
-      c.stroke();
-    };
-    c.lineWidth = 1;
-    c.lineJoin = "round";
-    c.strokeStyle = colors.edge;
-    face(colors.side, [[inner, back, 0], [inner, front, 0], [inner, front, height], [inner, back, height]]);
-    face(colors.front, [[left, front, 0], [right, front, 0], [right, front, height], [left, front, height]]);
-    face(colors.roof, [[left, back, height], [right, back, height], [right, front, height], [left, front, height]]);
   }
 
   /** Fill a patch between two street coordinates, following the sphere's curve. */
@@ -360,27 +322,10 @@ export class CityStage {
       this.elements.labels[index]?.classList.toggle("on", shown);
     });
 
-    const { point } = path.at(travelled);
-    if (this.city) {
-      const ahead = path.at(Math.max(0.006, travelled + 0.006)).point;
-      const behind = path.at(Math.min(path.total - 0.006, travelled - 0.006)).point;
-      this.city.render(
-        {
-          s: point[0],
-          t: point[1],
-          headingS: ahead[0] - behind[0],
-          headingT: ahead[1] - behind[1],
-          travelled,
-          size: (small ? 0.105 : 0.088) * Math.min(1, now / 0.5) * fade,
-        },
-        this.running,
-      );
-    } else {
-      const ahead = path.at(travelled + 0.006).point;
-      const across = Math.abs(ahead[0] - point[0]) >= Math.abs(ahead[1] - point[1]);
-      const size = small ? 1.5 : 1;
-      this.block(c, point[0], point[1], (across ? 0.024 : 0.011) * size, (across ? 0.011 : 0.024) * size, 0.022 * size, VAN);
-    }
+    const pose = path.pose(travelled);
+    const size = (small ? 0.105 : 0.088) * Math.min(1, now / 0.5) * fade;
+    this.city?.render({ ...pose, travelled, size }, this.running);
+    this.picture?.render([pose.s, pose.t], travelled / path.total, size);
     c.globalAlpha = 1;
   }
 

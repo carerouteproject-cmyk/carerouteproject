@@ -106,6 +106,14 @@ export class Route {
     return [corner[0] + (neighbor[0] - corner[0]) * scale, corner[1] + (neighbor[1] - corner[1]) * scale];
   }
 
+  /** Where a vehicle is and which way it points at a distance along the route. */
+  pose(distance: number): { s: number; t: number; headingS: number; headingT: number } {
+    const { point } = this.at(distance);
+    const ahead = this.at(Math.max(0.006, distance + 0.006)).point;
+    const behind = this.at(Math.min(this.total - 0.006, distance - 0.006)).point;
+    return { s: point[0], t: point[1], headingS: ahead[0] - behind[0], headingT: ahead[1] - behind[1] };
+  }
+
   /** The place at a distance along the route. */
   at(distance: number): RoutePlace {
     const wanted = Math.max(0, Math.min(this.total, distance));

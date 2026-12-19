@@ -53,19 +53,22 @@ export class City3D {
   readonly resize: (projection: Projection, ratio: number) => void;
   /** Draw a frame: the van, and the other traffic at a running time in seconds. */
   readonly render: (van: VanState, time: number) => void;
+  /** Show only the van; the city still hides what is behind it. Used by scripts/render-city.mjs. */
+  readonly isolateVan: () => void;
   /** Free the geometry and the renderer. */
   readonly dispose: () => void;
 
   constructor(canvas: HTMLCanvasElement) {
-    const { resize, render, dispose } = buildCity(canvas);
+    const { resize, render, isolateVan, dispose } = buildCity(canvas);
     this.resize = resize;
     this.render = render;
+    this.isolateVan = isolateVan;
     this.dispose = dispose;
   }
 }
 
 /** Build the whole scene and return its controls. */
-function buildCity(canvas: HTMLCanvasElement): Pick<City3D, "resize" | "render" | "dispose"> {
+function buildCity(canvas: HTMLCanvasElement): Pick<City3D, "resize" | "render" | "isolateVan" | "dispose"> {
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: true,
@@ -523,6 +526,16 @@ function buildCity(canvas: HTMLCanvasElement): Pick<City3D, "resize" | "render" 
       }
       watchSpeed();
       renderer.render(scene, camera);
+    },
+    /** Turn the city into invisible obstacles, so a picture holds the van and its shadow alone. */
+    isolateVan() {
+      const obstacle = new T.MeshBasicMaterial({ colorWrite: false });
+      for (const { car } of cars) car.group.visible = false;
+      for (const object of scene.children) {
+        if (!(object instanceof T.Mesh) || object === ground) continue;
+        object.material = obstacle;
+        object.castShadow = false;
+      }
     },
     /** Free the geometry, materials and renderer. */
     dispose() {
