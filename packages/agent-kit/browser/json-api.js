@@ -33,7 +33,7 @@ export class JsonApi {
   /**
    * Read with GET, the input as JSON in the `input` query parameter. Use it for
    * everything that changes nothing (searches, quotes, checks), never with personal data:
-   * the input travels in the URL.
+   * the input travels in the URL. A read that fails is tried once more, which is harmless.
    *
    * @param {string} path - The route under /api/.
    * @param {object} input - The read's input.
@@ -41,7 +41,8 @@ export class JsonApi {
   read(path, input) {
     const url = new URL(path, this.base);
     url.searchParams.set("input", JSON.stringify(input));
-    return this.request(url, { method: "GET" });
+    const read = () => this.request(url, { method: "GET" });
+    return read().catch(read);
   }
 
   /**

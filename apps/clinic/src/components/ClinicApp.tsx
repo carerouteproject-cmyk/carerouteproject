@@ -12,7 +12,7 @@ import type { ClinicCatalog } from "@/server/clinic-types";
 import { BeforeYouCome } from "./BeforeYouCome";
 import { Doctors } from "./Doctors";
 import { Hero } from "./Hero";
-import { Figures, Reviews } from "./Reviews";
+import { ClinicFigures, ClinicReviews } from "./Reviews";
 
 /** The page module's URL: the same one site.js and site-actions.js import. */
 const PAGE_MODULE_URL = "/js/clinic-page.js";
@@ -51,20 +51,19 @@ export function ClinicApp({ catalog }: { catalog: ClinicCatalog }) {
       <ScrollReveal />
       <main id="main">
         <Hero />
-        <Figures />
+        <ClinicFigures />
         <Doctors catalog={catalog} page={page} failed={Boolean(error)} />
 
-
-        <section className="wrap board" aria-label="Clinic assistant">
+        <section className="wrap board board-small" aria-label="Clinic assistant">
           <AssistantSection
             heading="Ask the clinic"
-            intro="Try “a heart doctor on Tuesday morning, in a step-free room”. Type or speak."
+            intro="Ask about our doctors, or let it find you a time. Type or speak."
             note="Your messages go to the AI provider you choose. Nothing is booked without your yes."
             ready={page !== null}
           />
         </section>
 
-        <Reviews />
+        <ClinicReviews />
         <BeforeYouCome facts={catalog.facts} />
       </main>
       <footer className="footer">

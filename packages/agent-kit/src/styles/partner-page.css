@@ -1,0 +1,1011 @@
+/*
+ * What the pages of the partner sites share, on top of base.css: the hero with its living
+ * picture, the figures, the cards that open in place, the forms, the ticket, the reviews
+ * and the footer. Each site's globals.css sets its colors and dresses what only it has.
+ */
+
+h3,
+h4,
+dl,
+dd,
+blockquote {
+  margin: 0;
+}
+
+h3 {
+  font-size: 1.3rem;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+small {
+  font-size: 0.83rem;
+}
+
+.brand > span {
+  white-space: nowrap;
+}
+
+/* ---------- Hero ---------- */
+
+.hero {
+  padding-top: clamp(24px, 4vw, 56px);
+  overflow: hidden;
+}
+
+.hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.hero-words {
+  position: relative;
+  z-index: 1;
+  animation: rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.hero h1 {
+  font-size: min(13vw, clamp(2.6rem, 5vw, 4.2rem));
+}
+
+.highlight {
+  position: relative;
+  display: inline-block;
+  padding: 0 0.12em;
+  white-space: nowrap;
+}
+
+.highlight::before {
+  content: "";
+  position: absolute;
+  inset: 0.06em -0.02em -0.06em;
+  z-index: -1;
+  border-radius: 0.16em;
+  background: var(--mint);
+  transform: rotate(-1.4deg);
+}
+
+.hero-text {
+  max-width: 30ch;
+  margin-top: 26px;
+  color: var(--muted);
+  font-size: 1.15rem;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+
+.scene {
+  position: relative;
+  margin-right: max(-90px, calc((100vw - 1180px) / -2));
+  animation: rise 1s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.scene img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.scene .scene-night,
+:root[data-theme="dark"] .scene .scene-day {
+  display: none;
+}
+
+:root[data-theme="dark"] .scene .scene-night {
+  display: block;
+}
+
+.scene-picture {
+  position: relative;
+}
+
+/* The picture with moving parts covers the still one, which keeps its place and its description. */
+.scene-live {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.scene-live canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.scene[data-live] .scene-live {
+  opacity: 1;
+}
+
+.scene[data-live] .scene-picture > img {
+  opacity: 0;
+}
+
+.scene-pause {
+  position: absolute;
+  bottom: 5%;
+  /* The picture reaches past the page's column by up to 90px. */
+  right: clamp(20px, calc((100vw - 1180px) / 2), 90px);
+}
+
+.pins {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pin {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 18px 9px 9px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: 0 14px 34px -14px rgb(var(--shade) / 35%);
+  line-height: 1.25;
+  white-space: nowrap;
+  animation: rise 0.7s 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.pin b,
+.pin small {
+  display: block;
+  font-weight: 500;
+}
+
+.pin small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* ---------- Figures ---------- */
+
+.figures {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  margin-top: clamp(28px, 4vw, 48px);
+  border-block: 1px solid var(--line);
+}
+
+.figures > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+  padding: 26px 24px;
+}
+
+.figures > div + div {
+  border-left: 1px solid var(--line);
+}
+
+.figures dt {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.figures dd {
+  font-size: clamp(2rem, 3.4vw, 2.9rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.count {
+  position: relative;
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  /* Until the script sets them to zero, the figures wait unseen. */
+  animation: rise 0.6s 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.count-room {
+  visibility: hidden;
+}
+
+.count-shown {
+  position: absolute;
+  inset: 0;
+  text-align: left;
+}
+
+.figures small {
+  margin-left: 0.25em;
+  color: var(--muted);
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+
+.example-note {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+
+/* ---------- A team of cards ---------- */
+
+.team {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* What opens follows its card and take a whole row; the next cards fill the gap. */
+  grid-auto-flow: row dense;
+  gap: 20px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.team-picture {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  aspect-ratio: 1;
+  background: var(--mint);
+  color: var(--green);
+  font-size: 4rem;
+}
+
+.team-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.team-card:hover img {
+  transform: scale(1.04);
+}
+
+/* The photographs have a bright background: at night they are softened a little. */
+:root[data-theme="dark"] .team-picture img {
+  filter: brightness(0.86);
+}
+
+.team-words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 20px 22px 24px;
+}
+
+.team-words p {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.team-words .team-specialty {
+  color: var(--green);
+  font-weight: 500;
+}
+
+.team-words h3 {
+  margin: 2px 0 8px;
+}
+
+.team-words .team-next {
+  margin-top: 8px;
+  color: var(--ink);
+}
+
+.team-words .btn {
+  margin-top: 16px;
+}
+
+.btn[aria-expanded="true"] .icon {
+  transform: rotate(180deg);
+}
+
+.team-card.is-open {
+  border-color: var(--green);
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+
+/* ---------- What opens under a card ---------- */
+
+.team-open {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.opened {
+  padding: 24px 28px 28px;
+  border: 1px solid var(--green);
+  border-radius: var(--radius-lg);
+  background: var(--consent);
+  animation: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  scroll-margin-bottom: 24px;
+}
+
+.opened-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.opened-form {
+  margin-top: 24px;
+  scroll-margin-block: 96px 24px;
+}
+
+.opened-form:focus,
+.booked:focus {
+  outline: none;
+}
+
+.opened-others {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-top: 18px;
+  color: var(--muted);
+}
+
+.booked {
+  margin-top: 28px;
+}
+
+/* ---------- Choosing ---------- */
+
+/* Everything the visitor can pick looks and reacts the same. */
+.choice {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    transform 0.25s,
+    border-color 0.25s,
+    background 0.25s,
+    box-shadow 0.25s;
+}
+
+.choice b {
+  font-weight: 500;
+}
+
+.choice small {
+  color: var(--muted);
+}
+
+.choice:hover {
+  border-color: var(--green);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px -14px rgb(var(--shade) / 40%);
+}
+
+.choice:focus-visible {
+  border-radius: var(--radius);
+}
+
+.choice[aria-pressed="true"] {
+  border-color: var(--green);
+  background: var(--consent);
+  box-shadow: inset 0 0 0 1px var(--green);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 32px;
+}
+
+.needs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.need {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 0 18px 0 14px;
+  border-radius: var(--pill);
+  font-weight: 500;
+}
+
+.need:focus-visible {
+  border-radius: var(--pill);
+}
+
+.need .icon {
+  color: var(--green);
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 0.92rem;
+  cursor: pointer;
+}
+
+/* The real checkbox covers the drawn switch, so clicks, focus and screen readers use it. */
+.toggle {
+  position: relative;
+}
+
+.toggle input {
+  position: absolute;
+  left: 0;
+  width: 46px;
+  height: 28px;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.switch {
+  flex: none;
+  position: relative;
+  width: 46px;
+  height: 28px;
+  border-radius: var(--pill);
+  background: var(--field);
+  transition: background 0.25s;
+}
+
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.25s;
+}
+
+.toggle input:checked + .switch {
+  background: var(--fill);
+}
+
+.toggle input:checked + .switch::after {
+  transform: translateX(18px);
+}
+
+.toggle input:focus-visible + .switch {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+}
+
+.portrait {
+  display: grid;
+  place-items: center;
+  flex: none;
+  overflow: hidden;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: var(--mint);
+  color: var(--green);
+  font-weight: 500;
+}
+
+.portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.days {
+  display: flex;
+  gap: 7px;
+  margin: 14px -4px 0;
+  padding: 4px 4px 12px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--track) transparent;
+}
+
+.day {
+  display: grid;
+  flex: 1 0 56px;
+  justify-items: center;
+  align-content: center;
+  min-height: 84px;
+  padding: 6px;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.day b {
+  font-size: 1.3rem;
+}
+
+.times {
+  margin-top: 14px;
+  transition: opacity 0.2s;
+}
+
+.times[aria-busy="true"] {
+  opacity: 0.55;
+}
+
+.times h4 {
+  font-size: 1.05rem;
+  font-weight: 500;
+}
+
+.times-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6.1rem, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.time {
+  min-height: 48px;
+  padding: 0 6px;
+  border-radius: 14px;
+  font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.time[aria-pressed="true"] {
+  border-color: var(--fill);
+  background: var(--fill);
+  color: #ffffff;
+}
+
+.empty {
+  margin-top: 16px;
+  color: var(--muted);
+}
+
+/* ---------- Your visit: the form, then the ticket ---------- */
+
+.visit-card {
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.visit-summary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.visit-summary h3 {
+  font-size: 1.1rem;
+}
+
+.visit-summary p {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.visit-card form {
+  display: grid;
+  gap: 16px;
+}
+
+.form-field {
+  align-content: start;
+  display: grid;
+  gap: 6px;
+  font-weight: 500;
+}
+
+.form-field :is(input, textarea, select) {
+  width: 100%;
+  min-height: 50px;
+  padding: 10px 16px;
+  border: 1px solid var(--field);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 400;
+  resize: vertical;
+}
+
+.form-field [aria-invalid="true"] {
+  border-color: var(--error);
+  box-shadow: inset 0 0 0 1px var(--error);
+}
+
+.field-error {
+  color: var(--error);
+  font-size: 0.88rem;
+}
+
+.form-error {
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--error-soft);
+  color: var(--error);
+  font-weight: 500;
+}
+
+.visit-card fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.visit-card legend {
+  padding: 0;
+  font-weight: 500;
+}
+
+.helps {
+  display: grid;
+  margin-top: 4px;
+}
+
+.help {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.help input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--fill);
+}
+
+.visit-card .link-button {
+  min-height: 44px;
+  font-size: 0.92rem;
+}
+
+.ticket {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  animation: rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.ticket-top {
+  padding: 26px 24px 24px;
+  background: var(--deep);
+  color: #ffffff;
+}
+
+.ticket-check {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  margin-bottom: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: var(--deep);
+}
+
+.ticket-label {
+  margin-top: 18px;
+  font-size: 0.88rem;
+}
+
+.ticket-code {
+  font-size: 2.1rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.02em;
+}
+
+/* Two notches and a dashed line, like a ticket to tear. */
+.ticket-details {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  padding: 26px 24px 20px;
+  border-top: 2px dashed var(--track);
+}
+
+.ticket-details::before,
+.ticket-details::after {
+  content: "";
+  position: absolute;
+  top: -13px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--page);
+}
+
+.ticket-details::before {
+  left: -13px;
+}
+
+.ticket-details::after {
+  right: -13px;
+}
+
+.ticket-details dt {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.ticket-details dd {
+  font-weight: 500;
+}
+
+.ticket-arrival {
+  margin: 0 24px 24px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--pale);
+  font-size: 0.92rem;
+}
+
+/* On a wide screen the ticket lies flat, with the code beside the details. */
+@media (min-width: 901px) {
+  .ticket {
+    display: grid;
+    grid-template-columns: 320px minmax(0, 1fr);
+  }
+  .ticket-top {
+    grid-row: span 2;
+  }
+  .ticket-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border-top: 0;
+    border-left: 2px dashed var(--track);
+  }
+  .ticket-details::before,
+  .ticket-details::after {
+    display: none;
+  }
+}
+
+/* ---------- Reviews ---------- */
+
+.reviews {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 44px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.reviews li {
+  display: flex;
+  flex-direction: column;
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.stars {
+  color: var(--star);
+  letter-spacing: 0.12em;
+}
+
+.reviews blockquote {
+  flex: 1;
+  margin: 14px 0 24px;
+  font-size: 1.08rem;
+}
+
+.review-by {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.review-by .portrait {
+  width: 52px;
+  height: 52px;
+}
+
+.review-by b,
+.review-by small {
+  display: block;
+  font-weight: 500;
+}
+
+.review-by small {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+/* ---------- Before you come ---------- */
+
+#visit {
+  padding-top: 0;
+}
+
+.visit {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 44px;
+}
+
+.visit > div {
+  padding: 24px;
+  border-radius: var(--radius-lg);
+  background: var(--pale);
+}
+
+.visit-wide {
+  grid-column: span 2;
+}
+
+.visit dt {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.visit dd {
+  color: var(--muted);
+}
+
+/* ---------- Footer ---------- */
+
+.footer {
+  padding: 36px 0 48px;
+  border-top: 1px solid var(--line);
+}
+
+.footer .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 40px;
+}
+
+.footer p {
+  max-width: 56ch;
+  color: var(--muted);
+  font-size: 0.83rem;
+}
+
+/* ---------- Smaller screens ---------- */
+
+/* With room, the form takes two columns and stays short. */
+@media (min-width: 761px) {
+  .visit-card form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 24px;
+  }
+  .visit-card .form-error {
+    grid-column: 1 / -1;
+  }
+  .helps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px 20px;
+    line-height: 1.3;
+  }
+}
+
+@media (max-width: 900px) {
+  .hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .scene {
+    margin-inline: -20px;
+  }
+  .figures {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .figures > div {
+    padding: 20px 16px;
+  }
+  .figures > div:nth-child(3) {
+    border-left: 0;
+  }
+  .figures > div:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+  .team {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .reviews,
+  .visit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .visit-wide {
+    grid-column: auto;
+  }
+}
+
+@media (max-width: 860px) {
+  .nav .brand-rest {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) {
+  /* The picture goes beside the words, so the cards stay a short scroll. */
+  .team {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .team-card {
+    flex-direction: row;
+  }
+  .opened {
+    padding: 18px 16px;
+  }
+  .opened .visit-card {
+    padding: 18px 16px;
+  }
+  .team-picture {
+    flex: 0 0 38%;
+    aspect-ratio: auto;
+  }
+  .team-picture img {
+    height: 0;
+    min-height: 100%;
+  }
+  .team-words {
+    min-width: 0;
+    padding: 16px;
+  }
+  .team-words .btn {
+    margin-top: 12px;
+  }
+  /* Under the picture the pins become a plain list. */
+  .pins {
+    display: grid;
+    gap: 8px;
+    padding: 0 20px;
+  }
+  .scene-pause {
+    top: 0;
+    bottom: auto;
+  }
+  .pin {
+    position: static;
+    box-shadow: none;
+  }
+}

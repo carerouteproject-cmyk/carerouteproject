@@ -32,9 +32,17 @@ export interface RideBooking extends RideRequest {
   note: string;
 }
 
-/** What the page's quote panel shows. */
-export interface QuotePanel {
-  request: RideRequest | null;
+/** The trip planned on the page. The zones are null until the visitor chooses them. */
+export interface Trip extends Omit<RideRequest, "rideTypeId" | "fromZone" | "toZone"> {
+  fromZone: string | null;
+  toZone: string | null;
+}
+
+/** A trip with one ride type: its price and times, or why it cannot be booked. */
+export interface RideOption {
+  rideTypeId: string;
+  /** The trip it was priced for. */
+  trip: Trip;
   quote: RideQuote | null;
   refusal: string | null;
 }
@@ -43,7 +51,9 @@ export interface QuotePanel {
 export interface RidesSnapshot {
   version: number;
   info: RidesInfo;
-  panel: QuotePanel;
+  trip: Trip;
+  options: RideOption[];
+  chosenId: string | null;
   lastRide: RideReceipt | null;
 }
 
@@ -51,6 +61,8 @@ export interface RidesSnapshot {
 export interface RidesPage {
   subscribe(listener: () => void): () => void;
   getSnapshot(): RidesSnapshot;
+  planTrip(changes: Partial<Trip>, chosenId?: string | null): Promise<void>;
+  chooseRide(rideTypeId: string | null): void;
   showQuote(request: RideRequest): Promise<({ ok: true; quote: RideQuote } | Refusal) & { version: number }>;
   book(booking: RideBooking): Promise<{ ok: true; receipt: RideReceipt } | Refusal>;
 }

@@ -16,6 +16,9 @@ const GREETING =
 /** First chat message while the visitor still has to connect an AI model. */
 const WELCOME = "Hi! Ask me about our doctors or accessibility, or tell me when you can come and I'll find a time.";
 
+/** Example questions to tap. They also keep the panel small (kit/assistant-layout.js). */
+const EXAMPLES = ["Which doctors speak Spanish?", "A heart doctor on Tuesday morning", "Is the entrance step-free?"];
+
 /** Dialog words for each irreversible action, with buttons named after what they do. */
 const DIALOGS = {
   book_appointment: {
@@ -65,5 +68,5 @@ const mount = await mountAssistant({
 
 if (mount.engine) {
   const needsKey = AssistantMount.needsKey(mount.engine);
-  new AssistantLayout(document.querySelector("#agent-app"), needsKey, mount.engine.byokKey, WELCOME).arrange();
+  new AssistantLayout(document.querySelector("#agent-app"), needsKey, mount.engine.byokKey, WELCOME, EXAMPLES).arrange();
 }

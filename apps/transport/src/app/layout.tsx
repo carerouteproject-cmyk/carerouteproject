@@ -1,11 +1,14 @@
 /**
  * Root layout of the rides site.
  *
- * /kit/assistant.css (the runtime's chat layout) is served from public/ like the rest of
- * the agent files, then overridden by the rides palette in globals.css.
+ * The visitor's display settings (larger text, dark mode) are applied before the first
+ * paint by a tiny inline script. The design system comes from packages/agent-kit/src/styles,
+ * shared with CareRoute; globals.css gives it the rides' orange.
  */
 import type { Metadata } from "next";
+import { Figtree } from "next/font/google";
 import type { ReactNode } from "react";
+import { DISPLAY_BOOT } from "@careroute/agent-kit/display-boot";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,11 +16,15 @@ export const metadata: Metadata = {
   description: "Book accessible rides across Riverbend, with an AI assistant that runs in your browser.",
 };
 
+/** The typeface every CareRoute site shares, served from this site. */
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
+
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={figtree.variable} suppressHydrationWarning>
       <head>
-        {/* The runtime's chat layout; the rides palette in globals.css overrides it. */}
+        <script dangerouslySetInnerHTML={{ __html: DISPLAY_BOOT }} />
+        {/* The runtime's chat layout; the shared assistant panel restyles it. */}
         <link rel="stylesheet" href="/kit/assistant.css" />
         {/* Voice controls, loaded early so the navigation's Voice mode button is styled at once. */}
         <link rel="stylesheet" href="/a11y/careroute-a11y.css" data-careroute-a11y="" />

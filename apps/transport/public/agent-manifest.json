@@ -39,7 +39,7 @@
     "reason": "The agents run in the visitor's browser; no public MCP facade is offered."
   },
   "theme": {
-    "primary": "#8a3b0b"
+    "primary": "#a8430c"
   },
   "linking": {
     "protocol": "nsdeploy-link/v1",

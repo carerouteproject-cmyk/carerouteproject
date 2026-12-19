@@ -1,5 +1,5 @@
 /**
- * The clinic's line icons. Always decorative: the text beside an icon says what it means.
+ * The partner sites' line icons. Always decorative: the text beside an icon says what it means.
  */
 import type { ReactNode } from "react";
 
@@ -50,6 +50,20 @@ const SHAPES = {
       <circle cx="17" cy="17" r="2" />
     </>
   ),
+  wheelchair: (
+    <>
+      <circle cx="10" cy="4" r="1.800" />
+      <path d="M10 8v6h5.500l2.500 5 2-1M10 10.500h5M7.500 11.800a5.200 5.200 0 1 0 7.300 6.200" />
+    </>
+  ),
+  swap: <path d="M7 20V5M3.500 8.500 7 5l3.500 3.500M17 4v15M13.500 15.500 17 19l3.500-3.500" />,
+  price: (
+    <>
+      <path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z" />
+      <circle cx="8" cy="8" r="1.500" />
+    </>
+  ),
+  map: <path d="m3 6 6-2.500L15 6l6-2.500V18l-6 2.500L9 18l-6 2.500zM9 3.500V18M15 6v14.500" />,
   bag: <path d="M5 8h14l1 13H4zM8.500 8V6.500a3.500 3.500 0 0 1 7 0V8M12 12v5M9.500 14.500h5" />,
   people: (
     <>
@@ -69,7 +83,7 @@ export type IconName = keyof typeof SHAPES;
  * Draw an icon.
  *
  * @param props.name - The icon.
- * @param props.boxed - Put it on a soft blue square.
+ * @param props.boxed - Put it on a soft square in the brand color.
  */
 export function Icon({ name, boxed = false }: { name: IconName; boxed?: boolean }) {
   const drawing = (

@@ -38,7 +38,7 @@ class SiteActions {
     return {
       name: "get_rides_info",
       description:
-        "Read the ride service's hours, phone, ride types (wheelchair access, passengers, fare rule), zones, the help drivers give, today's date, the quote shown on the page and the visitor's own last ride. Changes nothing. Call it first in each turn that needs any of these.",
+        "Read the ride service's hours, phone, ride types (wheelchair access, passengers, fare rule), zones, the help drivers give, today's date, the trip planned on the page and the visitor's own last ride. Changes nothing. Call it first in each turn that needs any of these.",
       effect: "read",
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       execute: () => App.page.getState(),
@@ -57,12 +57,12 @@ class SiteActions {
     };
   }
 
-  /** Show a quote in the page's quote panel. */
+  /** Show a ride on the page's map, with its price. */
   static showQuoteAction() {
     return {
       name: "show_ride_quote",
       description:
-        "Call it only when the visitor asks to see the ride on the page. Prices the ride like website_quote_ride and shows it in the page's quote panel, replacing what was there. Returns the quote and the new version.",
+        "Call it only when the visitor asks to see the ride on the page. Prices the ride like website_quote_ride and shows it on the page: the route on the map, the price of every ride type and this one open, replacing what was there. Returns the quote and the new version.",
       effect: "write",
       inputSchema: SiteActions.requestSchema(),
       execute: (args) => App.page.showQuote(args),

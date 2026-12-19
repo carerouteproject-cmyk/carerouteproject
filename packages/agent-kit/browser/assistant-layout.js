@@ -5,6 +5,8 @@
 // calmer layout and shortens the words around them. assistant-panel.css does the rest.
 //
 // - Without an AI key, a small "Connect an AI model" card sits inside the chat.
+// - On a partner site (`examples` given) the panel is small: example questions to tap, and
+//   the card stays folded behind one "Connect an AI model" button until it is wanted.
 // - With a key, the settings fold into one line under the chat, with a Disconnect button.
 
 import { deleteByokProfile, loadByokStore, saveTabByokSetup, selectByokProfile } from "../runtime/byok.js";
@@ -17,6 +19,9 @@ const SETTINGS_LABEL = "AI model settings: change or disconnect";
 
 /** The start of the runtime's long setup message, which the card replaces. */
 const SETUP_MESSAGE = "To start, ";
+
+/** Where a question asked before connecting waits, in this tab only, until there is a key. */
+const WAITING_QUESTION = "careroute.waiting-question";
 
 /**
  * Create an element with a class and text.
@@ -40,8 +45,10 @@ export class AssistantLayout {
    * @param {boolean} needsKey - True while the visitor has no AI key.
    * @param {string} [key] - The visitor's AI key in use, if any.
    * @param {string} [welcome] - The first chat message while there is no key.
+   * @param {string[]} [examples] - Questions to tap. Giving them makes the panel small.
    */
-  constructor(root, needsKey, key = "", welcome = "") {
+  constructor(root, needsKey, key = "", welcome = "", examples = []) {
+    this.examples = examples;
     this.root = root;
     this.needsKey = needsKey;
     this.key = key;
@@ -58,7 +65,69 @@ export class AssistantLayout {
     } else if (this.key) {
       this.showDisconnect();
     }
+    if (this.examples.length) {
+      this.showExamples();
+    }
     this.arrangeFooter();
+  }
+
+  /**
+   * Put the example questions beside the chat, under what the assistant is for.
+   * Without a key, a question opens the connect card and waits in the message box.
+   */
+  showExamples() {
+    const input = this.root.querySelector("#ns-input");
+    const send = this.root.querySelector("#ns-send");
+    const settings = this.root.querySelector(".ns-settings");
+    if (!input || !send) {
+      return;
+    }
+    const list = make("div", "examples");
+    list.setAttribute("role", "group");
+    list.setAttribute("aria-label", "Example questions");
+    const ask = () => {
+      const question = input.value.trim();
+      if (this.needsKey && question && settings) {
+        sessionStorage.setItem(WAITING_QUESTION, question);
+        settings.open = true;
+        settings.querySelector("summary").focus();
+      }
+    };
+    for (const example of this.examples) {
+      const button = make("button", "example", example);
+      button.type = "button";
+      button.addEventListener("click", () => {
+        input.value = example;
+        if (this.needsKey) {
+          ask();
+        } else {
+          send.click();
+        }
+      });
+      list.append(button);
+    }
+    document.querySelector("#assistant-status")?.before(list);
+
+    // The runtime would answer a question without a key with a long setup message.
+    const stop = (event) => {
+      if (event.type === "keydown" && event.key !== "Enter") {
+        return;
+      }
+      if (this.needsKey) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+      ask();
+    };
+    const bar = send.parentElement;
+    bar.addEventListener("click", (event) => send.contains(event.target) && stop(event), true);
+    bar.addEventListener("keydown", (event) => event.target === input && stop(event), true);
+
+    const waiting = sessionStorage.getItem(WAITING_QUESTION);
+    if (waiting && !this.needsKey) {
+      sessionStorage.removeItem(WAITING_QUESTION);
+      input.value = waiting;
+    }
   }
 
   /** Keep Send beside the message box; the voice and "New chat" go on the line below. */
@@ -158,7 +227,11 @@ export class AssistantLayout {
     const head = make("div", "connect-head");
     head.append(make("h3", "", "Connect an AI model"), make("p", "", "Sign in with Otari to start. Your key stays in this browser."));
     body.prepend(head);
-    settings.open = true;
+    const small = this.examples.length > 0;
+    settings.open = !small;
+    if (small) {
+      settings.querySelector("summary").textContent = "Connect an AI model to start";
+    }
     messages.after(settings);
     const status = document.querySelector("#assistant-status");
     if (status) {

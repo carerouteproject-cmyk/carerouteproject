@@ -24,8 +24,14 @@ export class RidesPage {
   constructor(info) {
     this.info = info;
     this.version = 0;
-    /** The quote panel: the last ride priced on the page. */
-    this.panel = { request: null, quote: null, refusal: null };
+    /** The trip being planned on the page: zones and times, never addresses. */
+    this.trip = { fromZone: null, toZone: null, ...RidesPage.firstTime(), timeMeans: "pickup", passengers: 1 };
+    /** That trip with each ride type: {rideTypeId, quote, refusal}. Empty until both zones are chosen. */
+    this.options = [];
+    /** The ride type chosen for the trip, whose booking form is open. */
+    this.chosenId = null;
+    /** Number of the latest pricing, so a slow earlier answer never replaces it. */
+    this.latestPricing = 0;
     /** The visitor's last booking on this page (their own receipt only). */
     this.lastRide = null;
     this.listeners = new Set();
@@ -56,7 +62,14 @@ export class RidesPage {
 
   /** Build a fresh, frozen view of the page state. */
   buildSnapshot() {
-    return Object.freeze({ version: this.version, info: this.info, panel: this.panel, lastRide: this.lastRide });
+    return Object.freeze({
+      version: this.version,
+      info: this.info,
+      trip: this.trip,
+      options: this.options,
+      chosenId: this.chosenId,
+      lastRide: this.lastRide,
+    });
   }
 
   // ---------------------------------------------------------------- state for agents
@@ -76,7 +89,14 @@ export class RidesPage {
       })),
       zones: this.info.zones.map((zone) => ({ ...zone })),
       driverHelp: this.info.assistance.map((option) => ({ ...option })),
-      quoteOnPage: structuredClone(this.panel),
+      tripOnPage: {
+        ...this.trip,
+        chosenRideTypeId: this.chosenId,
+        options: this.options.map(({ rideTypeId, quote, refusal }) => ({
+          rideTypeId,
+          ...(quote ? { pickupAt: quote.pickupAt.label, arrivalAt: quote.arrivalAt.label, fare: quote.fare.label } : { refusal }),
+        })),
+      },
       yourLastRide: this.lastRide ? structuredClone(this.lastRide) : null,
       version: this.version,
     };
@@ -99,18 +119,65 @@ export class RidesPage {
   }
 
   /**
-   * Price a ride and show it in the page's quote panel.
+   * Change the trip planned on the page. Once it has both zones, every ride type is
+   * priced for it. The assistant's show_ride_quote ends here too.
+   *
+   * @param {object} changes - Any of fromZone, toZone, date, time, timeMeans, passengers.
+   * @param {string | null} [chosenId] - The ride type to open; by default the open one stays.
+   */
+  async planTrip(changes, chosenId = this.chosenId) {
+    this.trip = { ...this.trip, ...changes };
+    this.chosenId = chosenId;
+    this.latestPricing += 1;
+    const number = this.latestPricing;
+    const { trip } = this;
+    if (!trip.fromZone || !trip.toZone) {
+      this.options = [];
+      this.chosenId = null;
+      this.changed();
+      return;
+    }
+    // The earlier prices stay, and the page shows them as being updated, until the new ones arrive.
+    this.changed();
+    const options = await Promise.all(
+      this.info.rideTypes.map(async ({ id }) => {
+        const result = await RidesApi.quote(RidesPage.normalizeRequest({ ...trip, rideTypeId: id })).catch(() => ({
+          ok: false,
+          reason: "The price could not be read. Please try again.",
+        }));
+        return { rideTypeId: id, trip, quote: result.ok ? result.quote : null, refusal: result.ok ? null : result.reason };
+      }),
+    );
+    if (number === this.latestPricing) {
+      this.options = options;
+      this.changed();
+    }
+  }
+
+  /**
+   * Open a ride type's booking form for the trip on the page, or close it.
+   *
+   * @param {string | null} rideTypeId - The ride type, or null to close.
+   */
+  chooseRide(rideTypeId) {
+    this.chosenId = rideTypeId;
+    this.changed();
+  }
+
+  /**
+   * Price a ride and show it on the page: the route on the map, every ride type's price
+   * and the asked one open.
    *
    * @param {object} request - As for quote.
    */
   async showQuote(request) {
-    const normalized = RidesPage.normalizeRequest(request);
-    const result = await RidesApi.quote(normalized);
-    this.panel = result.ok
-      ? { request: normalized, quote: result.quote, refusal: null }
-      : { request: normalized, quote: null, refusal: result.reason };
-    this.changed();
-    return { ...result, version: this.version };
+    const { rideTypeId, ...trip } = RidesPage.normalizeRequest(request);
+    await this.planTrip(trip, rideTypeId);
+    const shown = this.options.find((option) => option.rideTypeId === rideTypeId);
+    if (shown?.quote) {
+      return { ok: true, quote: shown.quote, version: this.version };
+    }
+    return { ok: false, reason: shown?.refusal ?? "The page shows a newer trip.", version: this.version };
   }
 
   /**
@@ -139,13 +206,23 @@ export class RidesPage {
     const result = await RidesApi.book(RidesPage.normalizeBooking(booking));
     if (result.ok) {
       this.lastRide = result.receipt;
-      this.panel = { request: null, quote: null, refusal: null };
+      this.latestPricing += 1;
+      this.trip = { ...this.trip, fromZone: null, toZone: null };
+      this.options = [];
+      this.chosenId = null;
       this.changed();
     }
     return result;
   }
 
   // ---------------------------------------------------------------- helpers
+
+  /** The date and time the page starts with: tomorrow at 10:00, which is always bookable. */
+  static firstTime() {
+    const day = new Date(`${todayInfo().date}T12:00:00Z`);
+    day.setUTCDate(day.getUTCDate() + 1);
+    return { date: day.toISOString().slice(0, 10), time: "10:00" };
+  }
 
   /** Fill a request's defaults so the server always gets the full shape. */
   static normalizeRequest(request) {

@@ -3,7 +3,7 @@
  * night in dark mode) with what makes it easy to reach.
  */
 import { ClinicScene } from "./ClinicScene";
-import { Icon, type IconName } from "./Icon";
+import { Icon, type IconName } from "@careroute/agent-kit/icon";
 
 /** What the picture shows, each pinned beside its place. */
 const PINS: Array<{ id: string; icon: IconName; title: string; detail: string }> = [

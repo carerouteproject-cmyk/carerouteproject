@@ -5,6 +5,7 @@
  * action and what is open is read back from the page object, so when the assistant shows
  * times the right doctor opens here.
  */
+import { Ticket } from "@careroute/agent-kit/partner-page";
 import { usePageSnapshot } from "@careroute/agent-kit/react";
 import { RevealWords } from "@careroute/agent-kit/scroll-reveal";
 import { Fragment, useEffect, useRef, useState } from "react";
@@ -13,8 +14,7 @@ import type { ClinicPage, ResultsPanel } from "@/lib/clinic-page-types";
 import type { ClinicCatalog, PublicDoctor } from "@/server/clinic-types";
 import { DoctorTimes } from "./DoctorTimes";
 import { initialsOf, picturesOf } from "./doctor-portraits";
-import { Icon, type IconName } from "./Icon";
-import { Ticket } from "./Ticket";
+import { Icon, type IconName } from "@careroute/agent-kit/icon";
 
 /** Each specialty in the visitor's words, with its icon. */
 const NEEDS: Record<string, { need: string; icon: IconName }> = {
@@ -139,7 +139,17 @@ function BookableTeam({ page }: { page: ClinicPage }) {
 
       {lastBooking ? (
         <div className="booked" ref={ticket} tabIndex={-1}>
-          <Ticket booking={lastBooking} />
+          <Ticket
+            heading="Your appointment is booked"
+            code={lastBooking.code}
+            lines={[
+              { label: "When", text: lastBooking.startsAt.label },
+              { label: "Doctor", text: lastBooking.doctorName },
+              { label: "Where", text: lastBooking.address },
+              { label: "Access support", text: lastBooking.accessSupport.join(", ") },
+            ]}
+            advice={lastBooking.arrival}
+          />
         </div>
       ) : null}
       {results && !openId ? (

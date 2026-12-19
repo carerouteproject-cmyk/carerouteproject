@@ -1,63 +1,125 @@
 "use client";
 /**
- * The rides page: facts, the quote form, the quote panel, the booking form and the
- * assistant. Every operation goes through the shared page object, so the visitor's own
- * clicks and the assistant's actions change the same state.
+ * The rides page: the hero, the trip on the map, the vehicles with their prices, the
+ * assistant, reviews and what to know before riding. Every operation goes through the
+ * shared page object, so the visitor's own clicks and the assistant's actions change the
+ * same state.
  */
-import { AssistantSection, importPublicModule, usePageObject } from "@careroute/agent-kit/react";
-import type { RidesPageModule } from "@/lib/rides-page-types";
+import { Facts, PhoneLink } from "@careroute/agent-kit/partner-page";
+import { AssistantSection, importPublicModule, usePageObject, usePageSnapshot } from "@careroute/agent-kit/react";
+import { ScrollReveal } from "@careroute/agent-kit/scroll-reveal";
+import { SiteNav } from "@careroute/agent-kit/site-nav";
+import type { RidesPage, RidesPageModule, Trip } from "@/lib/rides-page-types";
 import type { RidesInfo } from "@/server/rides-types";
-import { RidesView } from "./RidesView";
+import { Hero } from "./Hero";
+import { RidesFigures, RidesReviews } from "./Reviews";
+import { TripPlanner } from "./TripPlanner";
+import { Vehicles } from "./Vehicles";
 
 /** The page module's URL: the same one site.js and site-actions.js import. */
 const PAGE_MODULE_URL = "/js/rides-page.js";
+
+/** The page's sections, in order. The assistant has its own button beside them. */
+const SECTIONS = [
+  { href: "#ride", label: "Plan a ride" },
+  { href: "#vehicles", label: "Vehicles" },
+  { href: "#reviews", label: "Passengers" },
+  { href: "#visit", label: "Before you ride" },
+];
+
+/** What the page shows while its page object loads. */
+const LOADING = {
+  trip: { fromZone: null, toZone: null, date: "", time: "10:00", timeMeans: "pickup", passengers: 1 } as Trip,
+  options: [],
+  chosenId: null,
+  lastRide: null,
+};
+
+/** The vehicle that drives the map until the visitor chooses one. */
+const FIRST_VEHICLE = "accessible-van";
+
+/** The service's mark, a road that bends like the river, and its name. */
+function Brand() {
+  return (
+    <a className="brand" href="#main">
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <rect width="32" height="32" rx="10" fill="#a8430c" />
+        <path d="M10 24.500c0-9 12-8 12-17" fill="none" stroke="#ffffff" strokeWidth="4.500" strokeLinecap="round" />
+        <path d="M10 24.500c0-9 12-8 12-17" fill="none" stroke="#a8430c" strokeWidth="1" strokeDasharray="2.200 2.600" />
+      </svg>
+      <span>
+        Riverbend <span className="brand-rest">Rides</span>
+      </span>
+    </a>
+  );
+}
+
+/** The trip and the vehicles, which need the page object. */
+function Booking({ info, page }: { info: RidesInfo; page: RidesPage | null }) {
+  return page ? <LiveBooking page={page} /> : <BookingView info={info} page={null} {...LOADING} />;
+}
+
+function LiveBooking({ page }: { page: RidesPage }) {
+  return <BookingView page={page} {...usePageSnapshot(page)} />;
+}
+
+function BookingView({ info, page, trip, options, chosenId, lastRide }: Parameters<typeof Vehicles>[0]) {
+  return (
+    <>
+      <TripPlanner info={info} page={page} trip={trip} options={options} rideTypeId={chosenId ?? FIRST_VEHICLE} />
+      <Vehicles info={info} page={page} trip={trip} options={options} chosenId={chosenId} lastRide={lastRide} />
+    </>
+  );
+}
 
 export function RidesApp({ info }: { info: RidesInfo }) {
   const { page, error } = usePageObject(async () => {
     const module = await importPublicModule<RidesPageModule>(PAGE_MODULE_URL);
     return module.App.ready(info);
   });
+  const { facts } = info;
 
   return (
     <>
-      <header className="site-header">
-        {/* First stop for the keyboard and screen readers: the accessibility layer
-            (careroute-a11y.js) turns voice mode on and off from any [data-voice-toggle]. */}
-        <button
-          type="button"
-          className="voice-mode-toggle"
-          data-voice-toggle=""
-          aria-pressed="false"
-          title="The assistant reads everything aloud and listens after each answer. Shortcut: Alt+V."
-        >
-          <span aria-hidden="true">🎧</span> Voice mode
-        </button>
-        <p className="brand">{info.facts.name}</p>
-        <p className="tagline">Rides across Riverbend, with wheelchair-accessible vans and drivers who help.</p>
-      </header>
-      <main id="main" className="layout">
+      <SiteNav brand={<Brand />} sections={SECTIONS} ask="Ask Rides" />
+      <ScrollReveal />
+      <main id="main">
+        <Hero />
+        <RidesFigures />
         {error ? (
-          <p role="alert" className="notice error">
-            The booking tools could not load. Please call {info.facts.phone}.
+          <p role="alert" className="wrap form-error">
+            The booking tools could not load. Please call {facts.phone}.
           </p>
-        ) : page ? (
-          <RidesView page={page} />
-        ) : (
-          <p role="status" className="notice">
-            Loading ride tools…
-          </p>
-        )}
-        <AssistantSection
-          heading="Ask Riverbend Rides"
-          intro="Ask which vehicle suits you, get a fixed price and book a ride, by typing or by voice."
-          ready={page !== null}
+        ) : null}
+        <Booking info={info} page={page} />
+
+        <section className="wrap board board-small" aria-label="Rides assistant">
+          <AssistantSection
+            heading="Ask Rides"
+            intro="Ask about our rides, or let it find you one. Type or speak."
+            note="Your messages go to the AI provider you choose. Nothing is booked without your yes."
+            ready={page !== null}
+          />
+        </section>
+
+        <RidesReviews />
+        <Facts
+          label="Before you ride"
+          heading="No surprises on the day."
+          facts={[
+            { icon: "clock", title: "Hours", text: facts.serviceHours },
+            { icon: "car", title: "On the day", text: facts.pickupAdvice },
+            { icon: "phone", title: "Phone", text: <PhoneLink phone={facts.phone} /> },
+            { icon: "wheelchair", title: "Accessibility", text: facts.accessibility, wide: true },
+            { icon: "map", title: "Where we drive", text: facts.serviceArea },
+          ]}
         />
       </main>
-      <footer className="site-footer">
-        <p>
-          {info.facts.name} · {info.facts.phone}
-        </p>
-        <p>Riverbend is a fictional city. This is a demo for the Open Agentic Web Challenge; no real rides are booked.</p>
+      <footer className="footer">
+        <div className="wrap">
+          <Brand />
+          <p>Riverbend is a fictional city. This is a demo for the Open Agentic Web Challenge; no real rides are made.</p>
+        </div>
       </footer>
     </>
   );

@@ -695,3 +695,114 @@ dialog.assistant-review button {
 dialog.assistant-review::backdrop {
   background: rgb(14 21 19 / 45%);
 }
+
+/* ---------- The small panel of the partner sites ---------- */
+
+/* What it is for stands beside the chat, and connecting a model stays folded until wanted. */
+.board-small .assistant {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+  grid-template-rows: auto auto auto auto 1fr;
+  column-gap: 44px;
+}
+
+.board-small .assistant > #agent-app {
+  grid-row: 1 / span 5;
+  grid-column: 2;
+  margin-top: 0;
+}
+
+.board-small #agent-app.ns-composed-app:not([data-needs-key="true"]) [data-ns-slot="chat"] {
+  height: 480px;
+}
+
+.board-small #assistant-status {
+  align-self: start;
+}
+
+/* The button that opens the card already says it. */
+.board-small .assistant:has(#agent-app[data-needs-key="true"]) #assistant-status {
+  display: none;
+}
+
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  align-self: start;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.board .example {
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 1px solid var(--field);
+  border-radius: var(--pill);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9rem;
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+}
+
+.board .example:hover {
+  border-color: var(--green);
+  background: var(--consent);
+}
+
+.board-small #agent-app .ns-chat > .ns-settings {
+  padding: 0;
+  box-shadow: none;
+}
+
+.board-small #agent-app .ns-chat > .ns-settings > summary {
+  display: block;
+  padding: 13px 22px;
+  border-radius: 20px;
+  background: var(--fill);
+  color: #ffffff;
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-align: center;
+  list-style: none;
+  cursor: pointer;
+}
+
+.board-small #agent-app .ns-chat > .ns-settings > summary::-webkit-details-marker {
+  display: none;
+}
+
+.board-small #agent-app .ns-chat > .ns-settings[open] > summary {
+  border-radius: 20px 20px 0 0;
+}
+
+.board-small #agent-app .ns-chat > .ns-settings .ns-settings-body {
+  padding: 18px 22px 20px;
+}
+
+.board-small .connect-head h3 {
+  display: none;
+}
+
+/* Without a model there is nothing to hear yet, unless the visitor turned the voice on. */
+.board-small #agent-app[data-needs-key="true"] .ns-inputbar:not(:has(.voice-button[aria-pressed="true"])) :is(.voice-button:not([data-icon="🎤"]), .voice-picker, #ns-newchat) {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .board-small .assistant {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+  .board-small .assistant > #agent-app {
+    grid-row: auto;
+    grid-column: 1;
+    margin-top: 16px;
+  }
+}
+
+/* No taller than its words until there is a conversation. */
+.board.board-small #agent-app[data-needs-key="true"].ns-composed-app :is([data-ns-slot="chat"], .ns-chat) {
+  min-height: 0;
+}

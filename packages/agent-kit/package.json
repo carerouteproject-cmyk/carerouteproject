@@ -11,6 +11,11 @@
     "./display-boot": "./src/display-boot.ts",
     "./page-settings": "./src/page-settings.ts",
     "./scroll-reveal": "./src/scroll-reveal.tsx",
+    "./count-up": "./src/count-up.tsx",
+    "./icon": "./src/icon.tsx",
+    "./live-scene": "./src/scene/live-scene.tsx",
+    "./partner-page": "./src/partner-page.tsx",
+    "./photo-stage": "./src/scene/photo-stage.ts",
     "./site-nav": "./src/site-nav.tsx",
     "./styles/*": "./src/styles/*"
   },

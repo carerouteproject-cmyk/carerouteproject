@@ -2,7 +2,8 @@
 // exists. It reuses the shared mount from kit/.
 
 import { App } from "./js/rides-page.js";
-import { mountAssistant } from "./kit/assistant-mount.js";
+import { AssistantLayout } from "./kit/assistant-layout.js";
+import { AssistantMount, mountAssistant } from "./kit/assistant-mount.js";
 import { attachVoice } from "./a11y/careroute-a11y.js";
 
 // Voice input and output for the chat; written chat always works too.
@@ -11,6 +12,12 @@ attachVoice({ entry: true, siteName: "Riverbend Rides" });
 /** First chat message once the visitor has a key. */
 const GREETING =
   "Hi! I can price a ride across Riverbend, including wheelchair-accessible vans, and book it for you. You confirm before anything is booked.";
+
+/** First chat message while the visitor still has to connect an AI model. */
+const WELCOME = "Hi! Tell me where you are going and when, and I'll find you a ride. I can also tell you about our vans and drivers.";
+
+/** Example questions to tap. They also keep the panel small (kit/assistant-layout.js). */
+const EXAMPLES = ["Which vehicles take a wheelchair?", "How much is a van from Lakeshore to Downtown?", "Can the driver help me to the door?"];
 
 /** Dialog words for each irreversible action. */
 const DIALOGS = {
@@ -51,9 +58,14 @@ async function reviewDetails(action, args) {
 }
 
 await App.ready();
-await mountAssistant({
+const mount = await mountAssistant({
   siteBase: new URL("./", import.meta.url).href,
   greeting: GREETING,
   dialogs: DIALOGS,
   reviewDetails,
 });
+
+if (mount.engine) {
+  const needsKey = AssistantMount.needsKey(mount.engine);
+  new AssistantLayout(document.querySelector("#agent-app"), needsKey, mount.engine.byokKey, WELCOME, EXAMPLES).arrange();
+}

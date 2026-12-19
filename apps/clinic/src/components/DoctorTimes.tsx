@@ -9,7 +9,7 @@ import { datePart, dayOf, openDays, timeOf, whenOf } from "@/lib/clinic-calendar
 import type { ClinicPage, ResultsPanel } from "@/lib/clinic-page-types";
 import type { PublicDoctor } from "@/server/clinic-types";
 import { BookingForm } from "./BookingForm";
-import { Icon } from "./Icon";
+import { Icon } from "@careroute/agent-kit/icon";
 
 /** A full date, such as "Monday, December 21". */
 const longDate = (day: string) => datePart(day, { weekday: "long", month: "long", day: "numeric" });
