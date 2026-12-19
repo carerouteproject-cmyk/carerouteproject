@@ -216,9 +216,15 @@ connections live in `localStorage`. No names, phones or addresses, ever.
 green accent (`--green`) with soft mint, thin lines, pill buttons (`.btn-*`), large rounded
 surfaces, Figtree. Inspired by nexfyapp.com. The chat's main color also comes from `theme`
 in `public/agent-manifest.json`. Accessibility: 18px base text, AA contrast, visible focus,
-`data-text="large"` and `data-contrast="high"` on `<html>` (shared by every switch through
+`data-text="large"` and `data-theme="dark"` on `<html>` (shared by every switch through
 `lib/page-settings.ts`). The partner sites will be restyled with the same system, each
 keeping its own brand color.
+
+**Dark mode.** Every color that changes is a variable at the top of `globals.css`: `--green` is for text and lines,
+`--fill` for green under white text, `--solid`/`--on-solid` for the strongest buttons. Never write a plain
+`#ffffff` background. The parts the runtime paints white are repainted in one block there. The hero has its own
+night city (`city*-night*.webp`, made by the same script). The page opens light until the visitor chooses dark;
+the choice is remembered. `prefers-contrast: more` raises contrast in both themes.
 
 **The assistant panel.** The runtime draws it; `public/js/assistant-layout.js` then moves its parts
 (the AI key card inside the chat, the settings and developer line under it) and shortens the words.
@@ -311,7 +317,7 @@ Done and tested locally:
   page object, assistant actions, confirmation dialogs, bridge reads and partner windows.
 - Shared kit: Next headers, route helpers, React hooks, JSON client, partner window.
 - CareRoute coordinator: one page at `/` (assistant with voice, errand plan, connected
-  services, "about me" profile, larger text / high contrast), link slots bound to any
+  services, "about me" profile, larger text / dark mode), link slots bound to any
   agentic site (tested with the Riverbend sites and with a real external site from
   Cognizant's public list). `check_site.mjs` on `/`: **PASS**.
 

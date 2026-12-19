@@ -5,7 +5,8 @@
  * lines and large rounded surfaces. One picture leads: the animated city in the hero.
  * Accessibility first: body text is 18px, text colors pass WCAG AA, focus rings are thick
  * and visible, motion can be paused, and two visitor settings (data-text="large" and
- * data-contrast="high" on <html>) scale the text and raise contrast everywhere.
+ * data-theme="dark" on <html>) scale the text and turn the page dark. Every color that
+ * changes in dark mode is a variable below; text keeps at least 7:1 there.
  */
 
 :root {
@@ -21,6 +22,17 @@
   --green: #0f4c3f;
   --mint: #bfe8d4;
   --error: #a3271f;
+  --error-soft: #fbe9e7;
+  --page: #ffffff; /* behind everything; --surface is for cards */
+  --fill: #0f4c3f; /* green under white text */
+  --deep: #0f4c3f; /* the large privacy block */
+  --solid: #0e1513; /* the strongest buttons, with --on-solid text */
+  --on-solid: #ffffff;
+  --code: #0e1513;
+  --glass: rgb(255 255 255 / 92%);
+  --consent: #f1faf5;
+  --track: #cfdad3;
+  --spark: #bfe8d4; /* lights that run along a green line */
   --radius-lg: 28px;
   --radius: 18px;
   --pill: 999px;
@@ -33,13 +45,51 @@
   --base-size: 22px;
 }
 
-:root[data-contrast="high"] {
-  --ink: #000000;
-  --muted: #000000;
-  --faint: #3a3a3a;
-  --line: #000000;
-  --field: #000000;
-  --green: #003c2f;
+/* Dark mode: the same page at night. city-stage.ts lights the city's windows. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #eef4f0;
+  --muted: #aebdb5;
+  --faint: #87978f;
+  --page: #0b1210;
+  --surface: #121c18;
+  --pale: #19251f;
+  --line: #293a32;
+  --field: #72867c;
+  --green: #86d8b5;
+  --fill: #1b735d;
+  --deep: #12392f;
+  --mint: #1e4a3c;
+  --solid: #eef4f0;
+  --on-solid: #0b1210;
+  --code: #070c0a;
+  --glass: rgb(11 18 16 / 90%);
+  --consent: #15291f;
+  --track: #33483f;
+  --spark: #e6fff4;
+  --error: #ffa69b;
+  --error-soft: #3b1f1c;
+  --shadow: 0 40px 90px -30px rgb(0 0 0 / 70%);
+}
+
+/* Visitors who ask their system for more contrast get it. */
+@media (prefers-contrast: more) {
+  :root:not([data-theme="dark"]) {
+    --ink: #000000;
+    --muted: #000000;
+    --faint: #3a3a3a;
+    --line: #000000;
+    --field: #000000;
+    --green: #003c2f;
+    --fill: #003c2f;
+  }
+  :root[data-theme="dark"] {
+    --ink: #ffffff;
+    --muted: #ffffff;
+    --faint: #d5ded9;
+    --line: #b9c9c1;
+    --field: #ffffff;
+  }
 }
 
 *,
@@ -60,7 +110,7 @@ body {
   font-size: 1rem;
   line-height: 1.5;
   color: var(--ink);
-  background: var(--surface);
+  background: var(--page);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -113,8 +163,8 @@ a {
   z-index: 100;
   padding: 12px 20px;
   border-radius: var(--pill);
-  background: var(--ink);
-  color: #ffffff;
+  background: var(--solid);
+  color: var(--on-solid);
 }
 
 .skip-link:focus {
@@ -216,13 +266,14 @@ a {
 }
 
 .btn-dark {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: #ffffff;
+  background: var(--solid);
+  border-color: var(--solid);
+  color: var(--on-solid);
 }
 
 .btn-dark:hover {
-  background: var(--green);
+  background: var(--fill);
+  color: #ffffff;
 }
 
 .btn-ghost {
@@ -255,7 +306,7 @@ a {
   position: sticky;
   top: 0;
   z-index: 40;
-  background: rgb(255 255 255 / 92%);
+  background: var(--glass);
   backdrop-filter: blur(14px);
 }
 
@@ -366,17 +417,9 @@ a {
 }
 
 .round-toggle[aria-pressed="true"] {
-  background: var(--green);
-  border-color: var(--green);
+  background: var(--fill);
+  border-color: var(--fill);
   color: #ffffff;
-}
-
-.half-mark {
-  width: 18px;
-  height: 18px;
-  border: 2px solid currentColor;
-  border-radius: 50%;
-  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
 }
 
 @media (max-width: 1100px) {
@@ -466,8 +509,14 @@ a {
   inset: 0;
   width: 100%;
   height: 100%;
+  transition: opacity 0.3s;
   -webkit-mask-image: linear-gradient(#000 80%, transparent 99%);
   mask-image: linear-gradient(#000 80%, transparent 99%);
+}
+
+/* Day turns into night, or back. */
+.city-scene[data-changing] canvas {
+  opacity: 0;
 }
 
 /* A label over a building. city-stage.ts places it and shows it. */
@@ -515,7 +564,7 @@ a {
   gap: 14px;
   padding-left: 18px;
   border-radius: var(--pill);
-  background: rgb(255 255 255 / 92%);
+  background: var(--glass);
   color: var(--muted);
   font-size: 0.83rem;
 }
@@ -562,7 +611,7 @@ a {
 }
 
 .road-casing {
-  stroke: #ffffff;
+  stroke: var(--page);
   stroke-width: 11;
   stroke-dashoffset: var(--casing);
 }
@@ -574,7 +623,7 @@ a {
 
 /* Once the roads are drawn, lights keep travelling from the city to the assistant. */
 .roads-lines .road-light {
-  stroke: var(--mint);
+  stroke: var(--spark);
   stroke-width: 4;
   stroke-dasharray: 0.05 1;
   stroke-dashoffset: 0.05;
@@ -598,8 +647,8 @@ a {
   width: 46px;
   height: 46px;
   border-radius: 15px;
-  background: var(--green);
-  box-shadow: 0 0 0 6px var(--surface);
+  background: var(--fill);
+  box-shadow: 0 0 0 6px var(--page);
   transform: scale(0);
   transition: transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
@@ -717,7 +766,7 @@ a {
   height: 22px;
   padding: 0 6px;
   border-radius: var(--pill);
-  background: var(--green);
+  background: var(--fill);
   color: #ffffff;
   font-size: 0.75rem;
   font-weight: 600;
@@ -764,12 +813,12 @@ a {
    "theme" in public/agent-manifest.json: keep both in sync. */
 .board #agent-app {
   --ns-font: var(--font);
-  --ns-bg: #ffffff;
+  --ns-bg: var(--surface);
   --ns-fg: var(--ink);
-  --ns-primary: var(--green);
-  --ns-accent: var(--green);
+  --ns-primary: var(--fill);
+  --ns-accent: var(--fill);
   --ns-border: var(--line);
-  --ns-panelbg: #ffffff;
+  --ns-panelbg: var(--surface);
   --ns-msgbg: var(--pale);
   --ns-muted: var(--muted);
   --ns-radius: 20px;
@@ -830,7 +879,7 @@ a {
 
 .board #agent-app .ns-consent {
   border-color: var(--green);
-  background: #f1faf5;
+  background: var(--consent);
 }
 
 .board #agent-app .ns-consent-title {
@@ -854,6 +903,55 @@ a {
 .board #agent-app .ns-consent-actions button.ghost {
   border-color: var(--field);
   color: var(--ink);
+}
+
+/* The runtime paints these parts white itself, so dark mode repaints them. */
+:root[data-theme="dark"] :is(.ns-widget, .ns-modal-card, .ns-tbox, .ns-linker, .ns-row pre) {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] #agent-app :is(.ns-w-choice, .ns-w-choice:hover, .ns-w-choice:disabled:hover),
+:root[data-theme="dark"] :is(.ns-row, .ns-mact, .ns-pill, .ns-node.origin, .ns-modal-card pre) {
+  background: var(--pale);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .ns-tbox.root,
+:root[data-theme="dark"] .ns-tbox.active {
+  border-color: var(--green);
+}
+
+:root[data-theme="dark"] .ns-tbox.active {
+  background: var(--mint);
+}
+
+:root[data-theme="dark"] :is(.ns-consent-done, .ns-w-cmeta, .ns-rich a) {
+  color: var(--green);
+}
+
+:root[data-theme="dark"] :is(.ns-hint.warn, .ns-row .ns-meta[style]) {
+  color: #ffc98a !important;
+}
+
+:root[data-theme="dark"] #agent-app :is(input, select, textarea) {
+  background-color: var(--page);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .ns-devtoggle.on {
+  background: var(--fill);
+}
+
+:root[data-theme="dark"] .voice-toast {
+  border: 1px solid var(--line);
+  background: var(--pale);
+}
+
+.nav .voice-mode-toggle[aria-pressed="true"] {
+  border-color: var(--fill);
+  background: var(--fill);
 }
 
 /* The panel's layout: public/js/assistant-layout.js moves the runtime's parts into place. */
@@ -900,7 +998,7 @@ a {
 }
 
 .board #agent-app .ns-inputbar .voice-button[aria-pressed="true"] {
-  background: var(--green);
+  background: var(--fill);
 }
 
 /* The voice controls and "New chat" wrap together, as one row of buttons. */
@@ -1015,7 +1113,7 @@ a {
   width: calc(100% - 54px);
   height: 2px;
   border-radius: 2px;
-  background: linear-gradient(90deg, transparent, var(--green), transparent) no-repeat -100% 0 / 60% 100%, #cfdad3;
+  background: linear-gradient(90deg, transparent, var(--green), transparent) no-repeat -100% 0 / 60% 100%, var(--track);
   animation: agent-light 4.8s linear infinite;
 }
 
@@ -1053,8 +1151,8 @@ a {
 
 .agent-lead .agent-dot,
 .agent[data-state="active"] .agent-dot {
-  border-color: var(--green);
-  background: var(--green);
+  border-color: var(--fill);
+  background: var(--fill);
   color: #ffffff;
 }
 
@@ -1099,7 +1197,7 @@ a {
   height: 19px;
   border: 2px solid var(--pale);
   border-radius: 50%;
-  background: var(--green);
+  background: var(--fill);
   color: #ffffff;
   font-size: 10px;
   font-weight: 700;
@@ -1216,7 +1314,7 @@ a {
 .board #agent-app .connect-choices button {
   align-self: stretch;
   padding: 14px 18px;
-  border: 1px solid var(--green);
+  border: 1px solid var(--fill);
   border-radius: 16px;
   font: inherit;
   font-size: 0.95rem;
@@ -1302,8 +1400,8 @@ a {
   min-height: 46px;
   padding: 0 20px;
   border-radius: var(--pill);
-  background: var(--ink);
-  color: #ffffff;
+  background: var(--solid);
+  color: var(--on-solid);
   font: inherit;
   font-weight: 500;
   white-space: nowrap;
@@ -1432,10 +1530,24 @@ a {
 dialog.assistant-review {
   max-width: 34rem;
   padding: 28px;
-  border: 0;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow);
   font: 1rem/1.5 var(--font);
+}
+
+dialog.assistant-review button {
+  min-height: 48px;
+  padding: 0 22px;
+  border: 1px solid var(--fill);
+  border-radius: var(--pill);
+  background: var(--fill);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
 }
 
 dialog.assistant-review::backdrop {
@@ -1633,7 +1745,7 @@ dialog.assistant-review::backdrop {
 }
 
 .status-cancelled {
-  background: #fbe9e7;
+  background: var(--error-soft);
   color: var(--error);
 }
 
@@ -1744,8 +1856,8 @@ dialog.assistant-review::backdrop {
 }
 
 .need:has(input:checked) {
-  border-color: var(--green);
-  background: var(--green);
+  border-color: var(--fill);
+  background: var(--fill);
   color: #ffffff;
 }
 
@@ -1897,8 +2009,8 @@ dialog.assistant-review::backdrop {
 .sample-message {
   padding: 0.75em 1.1em;
   border-radius: 20px;
-  background: var(--ink);
-  color: #ffffff;
+  background: var(--solid);
+  color: var(--on-solid);
 }
 
 .wave {
@@ -2050,7 +2162,7 @@ dialog.assistant-review::backdrop {
 }
 
 [aria-pressed="true"] .switch {
-  background: var(--green);
+  background: var(--fill);
 }
 
 [aria-pressed="true"] .switch::before {
@@ -2079,7 +2191,7 @@ dialog.assistant-review::backdrop {
   align-items: center;
   padding: clamp(32px, 6vw, 76px);
   border-radius: 32px;
-  background: var(--green);
+  background: var(--deep);
   color: #ffffff;
 }
 
@@ -2317,7 +2429,7 @@ dialog.assistant-review::backdrop {
   margin: 0;
   padding: 20px;
   border-radius: var(--radius);
-  background: var(--ink);
+  background: var(--code);
   color: #e0f1e8;
   font-size: 0.85rem;
   line-height: 1.6;

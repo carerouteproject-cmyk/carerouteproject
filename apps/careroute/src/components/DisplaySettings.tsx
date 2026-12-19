@@ -1,11 +1,12 @@
 "use client";
 /**
- * The switches for larger text and high contrast: small ones in the navigation, and the
+ * The switches for larger text and dark mode: small ones in the navigation, and the
  * large tiles of the accessibility section, which also read a sample aloud. All of them
  * share the settings in lib/page-settings.ts.
  */
 import { useState } from "react";
 import { updateSettings, usePageSettings } from "@/lib/page-settings";
+import { Icon } from "./Icon";
 import { Wave } from "./Wave";
 
 /** What "Listen" reads. */
@@ -13,31 +14,31 @@ const SAMPLE = "CareRoute. Your doctor, your ride and your medicine, arranged in
 
 /** Change one setting to its other value. */
 const toggleText = (on: boolean) => updateSettings({ text: on ? "" : "large" });
-const toggleContrast = (on: boolean) => updateSettings({ contrast: on ? "" : "high" });
+const toggleTheme = (on: boolean) => updateSettings({ theme: on ? "" : "dark" });
 
 /** The compact switches for the navigation. */
 export function DisplaySettings() {
-  const { text, contrast } = usePageSettings();
+  const { text, theme } = usePageSettings();
   const large = text === "large";
-  const high = contrast === "high";
+  const dark = theme === "dark";
   return (
     <div className="display-settings" role="group" aria-label="Display settings">
       <button type="button" className="round-toggle" aria-pressed={large} aria-label="Larger text" title="Larger text" onClick={() => toggleText(large)}>
         <span aria-hidden="true">A+</span>
       </button>
-      <button type="button" className="round-toggle" aria-pressed={high} aria-label="High contrast" title="High contrast" onClick={() => toggleContrast(high)}>
-        <span className="half-mark" aria-hidden="true" />
+      <button type="button" className="round-toggle" aria-pressed={dark} aria-label="Dark mode" title="Dark mode" onClick={() => toggleTheme(dark)}>
+        <Icon name="moon" />
       </button>
     </div>
   );
 }
 
-/** The accessibility section's tiles: listen, larger text and high contrast. */
+/** The accessibility section's tiles: listen, larger text and dark mode. */
 export function AccessTiles() {
-  const { text, contrast } = usePageSettings();
+  const { text, theme } = usePageSettings();
   const [listen, setListen] = useState("Listen to CareRoute");
   const large = text === "large";
-  const high = contrast === "high";
+  const dark = theme === "dark";
 
   /** Read the sample aloud with the browser's own voice. */
   function readSample() {
@@ -71,12 +72,12 @@ export function AccessTiles() {
           Larger text <span className="switch" aria-hidden="true" />
         </span>
       </button>
-      <button type="button" className="tile" data-reveal="grow" aria-pressed={high} onClick={() => toggleContrast(high)}>
+      <button type="button" className="tile" data-reveal="grow" aria-pressed={dark} onClick={() => toggleTheme(dark)}>
         <span className="tile-art">
           <span className="half-circle" aria-hidden="true" />
         </span>
         <span className="tile-name">
-          High contrast <span className="switch" aria-hidden="true" />
+          Dark mode <span className="switch" aria-hidden="true" />
         </span>
       </button>
     </div>

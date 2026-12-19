@@ -1,7 +1,7 @@
 /**
  * Root layout of CareRoute's single page.
  *
- * The visitor's display settings (larger text, high contrast) are applied before the
+ * The visitor's display settings (larger text, dark mode) are applied before the
  * first paint by a tiny inline script, so the page never flashes at the wrong size.
  */
 import type { Metadata } from "next";
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree" });
 
 /** Applies saved display settings before paint. Keep in sync with lib/page-settings.ts. */
-const DISPLAY_BOOT = `try{var s=JSON.parse(localStorage.getItem("careroute.display.v1")||"{}");if(s.text)document.documentElement.dataset.text=s.text;if(s.contrast)document.documentElement.dataset.contrast=s.contrast}catch(e){}`;
+const DISPLAY_BOOT = `try{var s=JSON.parse(localStorage.getItem("careroute.display.v1")||"{}");if(s.text)document.documentElement.dataset.text=s.text;if(s.theme)document.documentElement.dataset.theme=s.theme}catch(e){}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

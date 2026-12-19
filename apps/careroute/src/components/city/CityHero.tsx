@@ -15,8 +15,11 @@ const LABELS: Array<{ icon: IconName; title: string; detail: string }> = [
   { icon: "pill", title: "Your medicine", detail: "3:00 PM, delivery set" },
 ];
 
+/** The theme on <html>, which is already right before React reads the saved settings. */
+const isDark = () => document.documentElement.dataset.theme === "dark";
+
 export function CityHero() {
-  const { paused } = usePageSettings();
+  const { paused, theme } = usePageSettings();
   const frame = useRef<HTMLDivElement>(null);
   const ground = useRef<HTMLCanvasElement>(null);
   const route = useRef<HTMLCanvasElement>(null);
@@ -36,6 +39,7 @@ export function CityHero() {
         labels: labels.current.filter((label) => label !== null),
       },
       still,
+      isDark(),
     );
     stage.current = created;
     return () => {
@@ -45,6 +49,8 @@ export function CityHero() {
   }, []);
 
   useEffect(() => stage.current?.setPaused(paused), [paused]);
+
+  useEffect(() => stage.current?.setNight(isDark()), [theme]);
 
   return (
     <div className="city" ref={frame}>

@@ -15,6 +15,42 @@ const SHOW_AT = [0.3, 4.6, 9.4] as const;
 const REPLACED_AT = [4.2, 9, LOOP] as const;
 const FADE_AT = 12.7;
 
+/** The colors of the ground and the route, by day and by night. */
+const DAY = {
+  halo: ["#bfe8d4", "#d9f1e5aa", "#ffffff00"],
+  street: "#e4e9e6",
+  horizon: "#c9d6ce",
+  pavement: "#f8faf8",
+  block: "#eef3ef",
+  park: "#cfe8da",
+  bank: "#d7eadf",
+  water: "#b4dcd8",
+  ripple: "#ffffffb0",
+  bridge: "#c3cec8",
+  lane: "#ffffff",
+  casing: "#ffffff",
+  ahead: "#7fa797",
+  route: "#0f4c3f",
+  lamp: "",
+};
+const NIGHT: typeof DAY = {
+  halo: ["#3a9c7d", "#1f5c4999", "#0b121000"],
+  street: "#1c2825",
+  horizon: "#3a5a4e",
+  pavement: "#2b3a35",
+  block: "#212e2a",
+  park: "#1b3b2f",
+  bank: "#23443b",
+  water: "#143c44",
+  ripple: "#a9e2dc45",
+  bridge: "#40524b",
+  lane: "#ffffff38",
+  casing: "#0b1210",
+  ahead: "#6f9f8d",
+  route: "#7fe3ba",
+  lamp: "#ffc977",
+};
+
 /** The elements the stage draws into. */
 export interface StageElements {
   frame: HTMLElement;
@@ -42,6 +78,9 @@ export class CityStage {
   private disposed = false;
   /** The buildings and the vehicles, once their images are here. */
   private picture: CityPicture | null = null;
+  /** The page's theme: what is drawn now, and what was asked for last. */
+  private colors = DAY;
+  private night = false;
   private readonly resizing: ResizeObserver;
   private readonly watching: IntersectionObserver;
 
@@ -49,11 +88,15 @@ export class CityStage {
    * @param elements - The canvases and labels, already in the page.
    * @param paused - Start still, for visitors who prefer reduced motion. The still frame
    *   shows the finished trip.
+   * @param night - Start with the night city, for dark mode.
    */
   constructor(
     private readonly elements: StageElements,
     private paused: boolean,
+    night: boolean,
   ) {
+    this.night = night;
+    this.colors = night ? NIGHT : DAY;
     this.clock = paused ? 11 : 0;
     this.resizing = new ResizeObserver(() => this.resize());
     this.resizing.observe(elements.frame);
@@ -70,6 +113,18 @@ export class CityStage {
     this.paused = paused;
   }
 
+  /** Change between the day and the night city: fade out, swap the pictures, fade in. */
+  setNight(night: boolean): void {
+    if (night === this.night) return;
+    this.night = night;
+    const scene = this.elements.ground.parentElement;
+    scene?.setAttribute("data-changing", "");
+    const faded = new Promise((done) => setTimeout(done, 300));
+    void this.loadPicture(faded).finally(() => {
+      if (this.night === night) scene?.removeAttribute("data-changing");
+    });
+  }
+
   /** Release everything. */
   dispose(): void {
     this.disposed = true;
@@ -78,18 +133,22 @@ export class CityStage {
     this.watching.disconnect();
   }
 
-  /** Load the city's images. */
-  private async loadPicture(): Promise<void> {
+  /** Load the city's images, and show them once `ready`. */
+  private async loadPicture(ready?: Promise<unknown>): Promise<void> {
     const { frame, solid } = this.elements;
+    const { night } = this;
     const radius = new Projection(frame.clientWidth, frame.clientHeight).radius * pixelRatio();
     try {
-      const picture = await CityPicture.create(solid, radius);
-      if (this.disposed) return;
+      const [picture] = await Promise.all([CityPicture.create(solid, radius, night), ready]);
+      // The visitor may have changed the theme again meanwhile.
+      if (this.disposed || night !== this.night) return;
       this.picture = picture;
-      this.resize();
     } catch {
       // The images did not load: the ground and the route still show.
+      if (this.disposed || night !== this.night) return;
     }
+    this.colors = night ? NIGHT : DAY;
+    this.resize();
   }
 
   private readonly tick = (now: number) => {
@@ -140,19 +199,18 @@ export class CityStage {
     const c = this.elements.ground.getContext("2d");
     if (!c) return;
     const { width, height, radius, top } = this.projection;
+    const { colors } = this;
     c.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
     c.clearRect(0, 0, width, height);
     const halo = c.createRadialGradient(width / 2, top + radius, radius * 0.97, width / 2, top + radius, radius + 85);
-    halo.addColorStop(0, "#bfe8d4");
-    halo.addColorStop(0.4, "#d9f1e5aa");
-    halo.addColorStop(1, "#ffffff00");
+    [0, 0.4, 1].forEach((at, index) => halo.addColorStop(at, colors.halo[index]!));
     c.fillStyle = halo;
     c.fillRect(0, 0, width, height);
     c.beginPath();
     c.arc(width / 2, top + radius, radius, 0, Math.PI * 2);
-    c.fillStyle = "#e4e9e6";
+    c.fillStyle = colors.street;
     c.fill();
-    c.strokeStyle = "#c9d6ce";
+    c.strokeStyle = colors.horizon;
     c.stroke();
 
     for (let j = -6; j < 9; j++) {
@@ -160,12 +218,30 @@ export class CityStage {
         const s = i * BLOCK_S;
         const t = j * BLOCK_T;
         if (this.projection.point(s + BLOCK_S / 2, t + BLOCK_T / 2)[2] <= 0) continue;
-        this.patch(c, s + 0.0165, s + BLOCK_S - 0.0165, t + 0.0155, t + BLOCK_T - 0.0155, "#f8faf8");
-        this.patch(c, s + 0.021, s + BLOCK_S - 0.021, t + 0.02, t + BLOCK_T - 0.02, isPark(i, j) ? "#cfe8da" : "#eef3ef");
+        this.patch(c, s + 0.0165, s + BLOCK_S - 0.0165, t + 0.0155, t + BLOCK_T - 0.0155, colors.pavement);
+        this.patch(c, s + 0.021, s + BLOCK_S - 0.021, t + 0.02, t + BLOCK_T - 0.02, isPark(i, j) ? colors.park : colors.block);
       }
     }
     this.drawRiver(c);
     this.drawLanes(c);
+    if (colors.lamp) this.drawLamps(c);
+  }
+
+  /** Street lamps: a soft light on every crossing. */
+  private drawLamps(c: CanvasRenderingContext2D): void {
+    const { radius } = this.projection;
+    for (let j = -5; j < 9; j++) {
+      for (let i = -9; i < 10; i++) {
+        const [x, y, facing] = this.projection.point(i * BLOCK_S, j * BLOCK_T);
+        if (facing <= 0.05) continue;
+        const reach = radius * 0.026;
+        const light = c.createRadialGradient(x, y, 0, x, y, reach);
+        light.addColorStop(0, `${this.colors.lamp}4d`);
+        light.addColorStop(1, `${this.colors.lamp}00`);
+        c.fillStyle = light;
+        c.fillRect(x - reach, y - reach, reach * 2, reach * 2);
+      }
+    }
   }
 
   /** Fill a patch between two street coordinates, following the sphere's curve. */
@@ -188,7 +264,7 @@ export class CityStage {
   }
 
   private drawRiver(c: CanvasRenderingContext2D): void {
-    for (const [half, color] of [[0.034, "#d7eadf"], [0.028, "#b4dcd8"]] as const) {
+    for (const [half, color] of [[0.034, this.colors.bank], [0.028, this.colors.water]] as const) {
       c.beginPath();
       for (let t = -TILT + 0.02; t < 1; t += 0.02) c.lineTo(...this.xy(river(t) - half, t));
       for (let t = 1; t > -TILT + 0.02; t -= 0.02) c.lineTo(...this.xy(river(t) + half, t));
@@ -196,7 +272,7 @@ export class CityStage {
       c.fillStyle = color;
       c.fill();
     }
-    c.strokeStyle = "#ffffffb0";
+    c.strokeStyle = this.colors.ripple;
     c.lineWidth = 1.2;
     for (let n = 0; n < 70; n++) {
       const t = -TILT + 0.05 + n * 0.02;
@@ -210,13 +286,13 @@ export class CityStage {
       const t = j * BLOCK_T;
       const s = river(t);
       if (this.projection.point(s, t)[2] <= 0) continue;
-      this.patch(c, s - 0.05, s + 0.05, t - 0.0165, t + 0.0165, "#c3cec8");
-      this.patch(c, s - 0.05, s + 0.05, t - 0.0135, t + 0.0135, "#e4e9e6");
+      this.patch(c, s - 0.05, s + 0.05, t - 0.0165, t + 0.0165, this.colors.bridge);
+      this.patch(c, s - 0.05, s + 0.05, t - 0.0135, t + 0.0135, this.colors.street);
     }
   }
 
   private drawLanes(c: CanvasRenderingContext2D): void {
-    c.strokeStyle = "#ffffff";
+    c.strokeStyle = this.colors.lane;
     c.lineWidth = 1.4;
     c.setLineDash([6, 7]);
     const street = (count: number, at: (k: number) => [number, number]) => {
@@ -248,19 +324,19 @@ export class CityStage {
     const small = width < 600;
     const now = this.clock;
     const leg = (from: number, to: number) => ease(clamp((now - from) / (to - from)));
-    const { path } = this;
+    const { path, colors } = this;
     const travelled = leg(1.2, 4.6) * path.clinicAt + leg(6, 9.4) * (path.total - path.clinicAt);
     const fade = 1 - clamp((now - FADE_AT) / 0.8);
 
     c.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
     c.clearRect(0, 0, width, height);
     c.globalAlpha = 1;
-    this.drawRoute(c, path.total, "#ffffff", small ? 8 : 11);
+    this.drawRoute(c, path.total, colors.casing, small ? 8 : 11);
     c.setLineDash([2, 7]);
-    this.drawRoute(c, path.total, "#7fa797", 2);
+    this.drawRoute(c, path.total, colors.ahead, 2);
     c.setLineDash([]);
     c.globalAlpha = fade;
-    if (travelled > 0) this.drawRoute(c, travelled, "#0f4c3f", small ? 4 : 5);
+    if (travelled > 0) this.drawRoute(c, travelled, colors.route, small ? 4 : 5);
 
     STOPS.forEach((stop, index) => {
       const reached = now > SHOW_AT[index]!;
@@ -269,15 +345,17 @@ export class CityStage {
         const ring = (now * 0.7) % 1;
         c.beginPath();
         c.ellipse(x, y, 9 + ring * 24, (9 + ring * 24) * 0.6, 0, 0, Math.PI * 2);
-        c.strokeStyle = `rgba(15, 76, 63, ${0.5 * (1 - ring)})`;
+        c.strokeStyle = colors.route;
+        c.globalAlpha = fade * 0.5 * (1 - ring);
         c.lineWidth = 2;
         c.stroke();
+        c.globalAlpha = fade;
       }
       c.beginPath();
       c.arc(x, y, 6.5, 0, Math.PI * 2);
-      c.fillStyle = reached ? "#0f4c3f" : "#ffffff";
+      c.fillStyle = reached ? colors.route : colors.casing;
       c.fill();
-      c.strokeStyle = "#0f4c3f";
+      c.strokeStyle = colors.route;
       c.lineWidth = 2.5;
       c.stroke();
       // A phone has room for one label at a time.

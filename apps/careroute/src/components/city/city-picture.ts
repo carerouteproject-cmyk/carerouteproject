@@ -11,10 +11,20 @@ import cityLargeImage from "./city-large.webp";
 import carsImage from "./city-cars.webp";
 import carsLargeImage from "./city-cars-large.webp";
 import frontImage from "./city-front.webp";
+import carsNightImage from "./city-cars-night.webp";
+import carsNightLargeImage from "./city-cars-night-large.webp";
+import cityNightImage from "./city-night.webp";
+import cityNightLargeImage from "./city-night-large.webp";
+import vanNightImage from "./city-van-night.webp";
+import vanNightLargeImage from "./city-van-night-large.webp";
 import vanImage from "./city-van.webp";
 import vanLargeImage from "./city-van-large.webp";
 import { carAt, LANES, TRAFFIC, TRAVEL, type Projection } from "./city-map";
 import { LARGE, PICTURE } from "./picture-format";
+
+/** The images by theme, each in the standard and the large size. */
+const DAY = { city: [cityImage, cityLargeImage], van: [vanImage, vanLargeImage], cars: [carsImage, carsLargeImage] } as const;
+const NIGHT = { city: [cityNightImage, cityNightLargeImage], van: [vanNightImage, vanNightLargeImage], cars: [carsNightImage, carsNightLargeImage] } as const;
 
 /** Download and decode an image. */
 async function load(source: string): Promise<HTMLImageElement> {
@@ -59,13 +69,16 @@ export class CityPicture {
    *
    * @param canvas - The canvas to draw in.
    * @param radius - The sphere's radius on this screen, in device pixels.
+   * @param night - Load the night city.
    */
-  static async create(canvas: HTMLCanvasElement, radius: number): Promise<CityPicture> {
+  static async create(canvas: HTMLCanvasElement, radius: number, night: boolean): Promise<CityPicture> {
     const large = radius > PICTURE.radius * 1.15;
+    const size = large ? 1 : 0;
+    const images = night ? NIGHT : DAY;
     const [city, van, cars, front] = await Promise.all([
-      load((large ? cityLargeImage : cityImage).src),
-      load((large ? vanLargeImage : vanImage).src),
-      load((large ? carsLargeImage : carsImage).src),
+      load(images.city[size].src),
+      load(images.van[size].src),
+      load(images.cars[size].src),
       load(frontImage.src),
     ]);
     return new CityPicture(canvas, { city, van, cars, front }, large ? LARGE : 1);

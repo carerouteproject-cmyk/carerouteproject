@@ -19,7 +19,7 @@ import sharp from "sharp";
 
 const folder = fileURLToPath(new URL("../apps/careroute/src/components/city/", import.meta.url));
 
-/** Runs in the page: take every photograph in both sizes. */
+/** Runs in the page: take every photograph in both sizes, by day and by night. */
 const PAGE = `
 import { City3D } from "./city-3d";
 import { LANES, Projection, Route, TRAFFIC, TRAVEL } from "./city-map";
@@ -32,16 +32,16 @@ const send = async (name, canvas) =>
   fetch("/" + name, { method: "POST", body: await new Promise((done) => canvas.toBlob(done)) });
 
 /** A scene at a scale of the standard picture, and the projection it uses. */
-function open(scale, from) {
+function open(scale, from, night) {
   const canvas = document.createElement("canvas");
-  const city = new City3D(canvas, from);
+  const city = new City3D(canvas, from, night);
   const projection = Object.assign(new Projection(P.width * scale, P.height * scale), { radius: P.radius * scale, top: P.top * scale });
   city.resize(projection);
   return { canvas, city, projection };
 }
 
-async function photograph(scale, suffix) {
-  const { canvas, city, projection } = open(scale);
+async function photograph(scale, suffix, night) {
+  const { canvas, city, projection } = open(scale, undefined, night);
   /** Copy the cell around a street point to a place on a sheet. */
   const copy = (c, s, t, cell, column, row) => {
     const [x, y] = projection.point(s, t);
@@ -93,8 +93,11 @@ async function photographFronts() {
 
 Promise.resolve()
   .then(photographFronts)
-  .then(() => photograph(1, ""))
-  .then(() => photograph(LARGE, "-large"))
+  .then(() => photograph(1, "", false))
+  .then(() => photograph(LARGE, "-large", false))
+  // The night city, for dark mode.
+  .then(() => photograph(1, "-night", true))
+  .then(() => photograph(LARGE, "-night-large", true))
   .then(() => fetch("/done", { method: "POST" }))
   .catch((error) => fetch("/failed", { method: "POST", body: String(error.stack) }));
 `;

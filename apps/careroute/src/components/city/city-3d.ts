@@ -64,9 +64,10 @@ export class City3D {
   /**
    * @param canvas - The canvas to draw on.
    * @param from - Leave out the blocks behind this street (a `t` coordinate).
+   * @param night - Moonlight, lit windows and headlights, for the page's dark mode.
    */
-  constructor(canvas: HTMLCanvasElement, from = -Infinity) {
-    const { resize, show, render } = buildCity(canvas, from);
+  constructor(canvas: HTMLCanvasElement, from = -Infinity, night = false) {
+    const { resize, show, render } = buildCity(canvas, from, night);
     this.resize = resize;
     this.show = show;
     this.render = render;
@@ -74,7 +75,7 @@ export class City3D {
 }
 
 /** Build the whole scene and return its controls. */
-function buildCity(canvas: HTMLCanvasElement, from: number): Pick<City3D, "resize" | "show" | "render"> {
+function buildCity(canvas: HTMLCanvasElement, from: number, night: boolean): Pick<City3D, "resize" | "show" | "render"> {
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: true,
@@ -91,20 +92,23 @@ function buildCity(canvas: HTMLCanvasElement, from: number): Pick<City3D, "resiz
   camera.position.set(0, Math.sin(TILT) * 4, Math.cos(TILT) * 4);
   camera.up.set(0, Math.cos(TILT), -Math.sin(TILT));
   camera.lookAt(0, 0, 0);
-  scene.add(new T.HemisphereLight(0xffffff, 0xd3dfd8, 2.15));
-  const sun = new T.DirectionalLight(0xfff6e8, 2.1);
+  scene.add(night ? new T.HemisphereLight(0xa9c8d8, 0x2c443c, 0.85) : new T.HemisphereLight(0xffffff, 0xd3dfd8, 2.15));
+  const sun = night ? new T.DirectionalLight(0xbcd3ff, 0.75) : new T.DirectionalLight(0xfff6e8, 2.1);
   sun.position.set(-1.7, 2.6, 1.5);
   sun.castShadow = true;
   sun.shadow.mapSize.set(4096, 4096);
   Object.assign(sun.shadow.camera, { left: -1.15, right: 1.15, top: 1.15, bottom: -0.9, near: 0.5, far: 6 });
   sun.shadow.normalBias = 0.0012;
   scene.add(sun);
-  const ground = new T.Mesh(new T.SphereGeometry(0.9998, 180, 120), new T.ShadowMaterial({ color: 0x12362c, opacity: 0.2 }));
+  const ground = new T.Mesh(new T.SphereGeometry(0.9998, 180, 120), new T.ShadowMaterial(night ? { color: 0x000000, opacity: 0.35 } : { color: 0x12362c, opacity: 0.2 }));
   ground.receiveShadow = true;
   scene.add(ground);
 
   // ---- Materials ----
   const flat = (color: number) => new T.MeshLambertMaterial({ color });
+  /** A surface that shines at night. */
+  const shining = (color: number, light: number, strength = 1) =>
+    new T.MeshLambertMaterial(night ? { color, emissive: light, emissiveIntensity: strength } : { color });
   const BAY = 0.0105;
   const FLOOR = 0.0115;
   /** A wall of 4 by 4 windows that repeats, with a few lit ones. */
@@ -114,6 +118,11 @@ function buildCity(canvas: HTMLCanvasElement, from: number): Pick<City3D, "resiz
     const g = c.getContext("2d")!;
     g.fillStyle = wall;
     g.fillRect(0, 0, 512, 512);
+    // What shines at night: only the lit windows.
+    const glow = document.createElement("canvas");
+    glow.width = glow.height = 512;
+    const shine = glow.getContext("2d")!;
+    shine.fillRect(0, 0, 512, 512);
     for (let y = 0; y < 4; y++)
       for (let x = 0; x < 4; x++) {
         const X = x * 128;
@@ -123,11 +132,15 @@ function buildCity(canvas: HTMLCanvasElement, from: number): Pick<City3D, "resiz
         g.fillStyle = "#ffffff";
         g.fillRect(X + l - 6, Y + top - 6, w + 12, h + 12);
         const glass = g.createLinearGradient(X, Y + top, X + w, Y + top + h);
-        const lit = random(x * 3 + wall.length, y * 5 + 2) > 0.8;
+        const lit = random(x * 3 + wall.length, y * 5 + 2) > (night ? 0.58 : 0.8);
         glass.addColorStop(0, lit ? "#ffe9bd" : "#a8c6c4");
         glass.addColorStop(1, lit ? "#f3cf8d" : "#4f7477");
         g.fillStyle = glass;
         g.fillRect(X + l, Y + top, w, h);
+        if (lit) {
+          shine.fillStyle = glass;
+          shine.fillRect(X + l, Y + top, w, h);
+        }
         g.fillStyle = "#ffffff";
         g.fillRect(X + l + w / 2 - 3, Y + top, 6, h);
         g.fillStyle = "rgba(20,45,38,.28)";
@@ -139,11 +152,15 @@ function buildCity(canvas: HTMLCanvasElement, from: number): Pick<City3D, "resiz
           g.fillRect(X + 10, Y + 108, 108, 8);
         }
       }
-    const map = new T.CanvasTexture(c);
-    map.wrapS = map.wrapT = T.RepeatWrapping;
-    map.colorSpace = T.SRGBColorSpace;
-    map.anisotropy = 8;
-    return new T.MeshLambertMaterial({ map });
+    const texture = (image: HTMLCanvasElement) => {
+      const map = new T.CanvasTexture(image);
+      map.wrapS = map.wrapT = T.RepeatWrapping;
+      map.colorSpace = T.SRGBColorSpace;
+      map.anisotropy = 8;
+      return map;
+    };
+    const map = texture(c);
+    return new T.MeshLambertMaterial(night ? { map, emissive: 0xffffff, emissiveMap: texture(glow), emissiveIntensity: 0.95 } : { map });
   }
   const PLAIN = facade("#f6f5f1", "plain");
   const RIBBON = facade("#f2f4f2", "ribbon");
@@ -152,7 +169,9 @@ function buildCity(canvas: HTMLCanvasElement, from: number): Pick<City3D, "resiz
     white: flat(0xffffff), cream: flat(0xf1eadf), sand: flat(0xe6d6c4), sage: flat(0xd5e2da), stone: flat(0xcfd6d1),
     roof: flat(0xb9c3bd), slate: flat(0x64736e), clay: flat(0xb9816a), glass: flat(0x5d8587), dark: flat(0x22312d),
     green: flat(0x0f4c3f), leafGreen: flat(0x2c8a6c), mint: flat(0xbfe8d4), wood: flat(0x8a6a50),
-    hedge: flat(0x478a6b), leaf: [flat(0x5fa07f), flat(0x7db795), flat(0x478a6b)], amber: flat(0xffc56b), red: flat(0xd4493f),
+    hedge: flat(0x478a6b), leaf: [flat(0x5fa07f), flat(0x7db795), flat(0x478a6b)], amber: shining(0xffc56b, 0xffc56b), red: shining(0xd4493f, 0xd4493f),
+    // The van, which must stand out, windows of homes and shops, lit signs, and the office floors where someone still works.
+    van: shining(0xffffff, 0xeafff6, 0.42), pane: shining(0x5d8587, 0xe8b66a, 0.9), sign: shining(0xffffff, 0xdffff0, 0.9), late: shining(0x5d8587, 0xd9b070, 0.75),
   };
 
   // ---- Merging: every static piece ends up in one mesh per material ----
@@ -241,6 +260,9 @@ function buildCity(canvas: HTMLCanvasElement, from: number): Pick<City3D, "resiz
   function office(x: number, z: number, w: number, d: number, floors: number, seed: number) {
     const h = floors * 0.0105;
     box(M.glass, x, 0, z, w, h, d);
+    if (night)
+      for (let i = 0; i < floors; i++)
+        if (random(seed * 31 + i, i * 3 + 1) > 0.5) box(M.late, x, i * 0.0105, z, w + 0.0004, 0.0105, d + 0.0004);
     for (let i = 0; i <= floors; i++) box(M.white, x, i * 0.0105, z, w + 0.0028, 0.0017, d + 0.0028);
     for (let i = 0; i <= 5; i++) {
       box(M.white, x - w / 2 + (i * w) / 5, 0, z + d / 2, 0.0008, h, 0.0012);
@@ -264,7 +286,7 @@ function buildCity(canvas: HTMLCanvasElement, from: number): Pick<City3D, "resiz
     box(M.stone, x, 0, front + 0.0016, 0.007, 0.0011, 0.0034);
     for (const side of [-1, 1]) {
       box(M.white, x + side * w * 0.31, 0.0034, front, 0.0062, 0.0062, 0.0009);
-      box(M.glass, x + side * w * 0.31, 0.0041, front + 0.0003, 0.0048, 0.0048, 0.0009);
+      box(M.pane, x + side * w * 0.31, 0.0041, front + 0.0003, 0.0048, 0.0048, 0.0009);
     }
   }
   /** A medical cross, facing the viewer. */
@@ -283,12 +305,12 @@ function buildCity(canvas: HTMLCanvasElement, from: number): Pick<City3D, "resiz
     const front = -0.008 + d / 2;
     box(M.stone, 0, 0, -0.002, 0.084, 0.0016, 0.066);
     box(M.green, -0.008, 0.0016, front + 0.001, 0.021, 0.0125, 0.003);
-    box(M.glass, -0.008, 0.0022, front + 0.0022, 0.016, 0.0095, 0.002);
+    box(M.pane, -0.008, 0.0022, front + 0.0022, 0.016, 0.0095, 0.002);
     box(M.white, -0.008, 0.0022, front + 0.003, 0.0007, 0.0095, 0.0012);
     box(M.green, -0.008, 0.0135, front + 0.008, 0.03, 0.0018, 0.017);
     for (const side of [-1, 1]) box(M.white, -0.008 + side * 0.0132, 0.0016, front + 0.0145, 0.0011, 0.012, 0.0011);
     box(M.green, -0.008, 0.032, front + 0.0012, 0.0205, 0.0205, 0.003);
-    cross(M.white, -0.008, 0.0422, front + 0.003, 0.0132, 0.0016);
+    cross(M.sign, -0.008, 0.0422, front + 0.003, 0.0132, 0.0016);
     // Rooftop helipad, and trees by the door.
     put(M.green, new T.CylinderGeometry(0.0095, 0.0095, 0.001, 28), 0.004, h + 0.0034, 0);
     put(M.white, new T.TorusGeometry(0.0072, 0.0005, 6, 28), 0.004, h + 0.0041, 0, Math.PI / 2);
@@ -321,7 +343,7 @@ function buildCity(canvas: HTMLCanvasElement, from: number): Pick<City3D, "resiz
     // Shop windows, door, striped awning and the cross signs.
     for (const x of [-0.0165, 0.0165]) {
       box(M.green, x, 0.001, front, 0.0175, 0.0105, 0.0012);
-      box(M.glass, x, 0.0022, front + 0.0005, 0.0158, 0.0083, 0.0012);
+      box(M.pane, x, 0.0022, front + 0.0005, 0.0158, 0.0083, 0.0012);
       for (let i = 0; i < 4; i++) box(i % 2 ? M.mint : M.amber, x - 0.0054 + i * 0.0036, 0.0024, front + 0.0009, 0.0022, 0.0034 + (i % 3) * 0.0009, 0.001);
     }
     box(M.green, 0, 0, front, 0.0085, 0.0115, 0.0012);
@@ -329,7 +351,7 @@ function buildCity(canvas: HTMLCanvasElement, from: number): Pick<City3D, "resiz
     for (let i = 0; i < 11; i++)
       put(i % 2 ? M.white : M.leafGreen, new T.BoxGeometry(w / 11, 0.0009, 0.0125), -w / 2 + ((i + 0.5) * w) / 11, 0.0132, front + 0.0052, 0.38);
     box(M.green, 0, 0.0172, front + 0.001, 0.0165, 0.0165, 0.0028);
-    cross(M.white, 0, 0.0254, front + 0.0026, 0.0108, 0.0014);
+    cross(M.sign, 0, 0.0254, front + 0.0026, 0.0108, 0.0014);
     tree(-0.036, 0.02, 0.0056, 0.4);
     tree(0.036, 0.02, 0.0056, 0.7);
     box(M.wood, 0.026, 0.0028, front + 0.0165, 0.011, 0.0009, 0.0032);
@@ -427,7 +449,7 @@ function buildCity(canvas: HTMLCanvasElement, from: number): Pick<City3D, "resiz
     return { group, wheels: spinning };
   }
   const van = vehicle({
-    body: M.white, trim: M.green, width: 0.42, wheels: [-0.29, 0.3], nose: 0.505, tail: -0.515,
+    body: M.van, trim: M.green, width: 0.42, wheels: [-0.29, 0.3], nose: 0.505, tail: -0.515,
     profile: [[-0.49, 0.1], [0.49, 0.1], [0.495, 0.23], [0.455, 0.285], [0.35, 0.315], [0.215, 0.5], [0.15, 0.525], [-0.44, 0.525], [-0.49, 0.48]],
     windows: [[[0.1, 0.325], [0.3, 0.325], [0.2, 0.465], [0.1, 0.465]], [[-0.17, 0.325], [0.07, 0.325], [0.07, 0.465], [-0.17, 0.465]], [[-0.44, 0.325], [-0.2, 0.325], [-0.2, 0.465], [-0.44, 0.465]]],
     screen: [[0.35, 0.315], [0.215, 0.5]],
