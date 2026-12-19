@@ -7,11 +7,8 @@
 // - Without an AI key, a small "Connect an AI model" card sits inside the chat.
 // - With a key, the settings fold into one quiet line under the chat.
 
-/** What each one-click sign-in offers, shown under its button's name. */
-const CONNECT_NOTES = {
-  "#ns-connect-otari": "You choose the spending limit",
-  "#ns-connect-openrouter": "Free model, with a daily limit",
-};
+/** What the one-click sign-in offers, shown under its button's name. */
+const OTARI_NOTE = "You choose the spending limit";
 
 /** The start of the runtime's long setup message, which the card replaces. */
 const SETUP_MESSAGE = "To start, ";
@@ -72,14 +69,13 @@ export class AssistantLayout {
       return;
     }
 
-    // The one-click sign-ins come first, as two large choices.
+    // Otari's one-click sign-in comes first. CareRoute does not offer the runtime's other
+    // one, OpenRouter: its button goes away with the row it sits in.
     const choices = make("div", "connect-choices");
-    for (const [selector, note] of Object.entries(CONNECT_NOTES)) {
-      const button = body.querySelector(selector);
-      if (button) {
-        button.append(make("small", "", note));
-        choices.append(button);
-      }
+    const otari = body.querySelector("#ns-connect-otari");
+    if (otari) {
+      otari.append(make("small", "", OTARI_NOTE));
+      choices.append(otari);
     }
     const keyLabel = key.closest("label");
     const keyRow = make("div", "key-row");
@@ -111,7 +107,7 @@ export class AssistantLayout {
       advanced.querySelector(".ns-settings-advanced-body").prepend(saved);
     }
 
-    // These sentences describe the sign-ins, which now carry their own note.
+    // These sentences describe the sign-ins; Otari's button now carries its own note.
     for (const hint of body.querySelectorAll(":scope > .ns-hint:not([id])")) {
       hint.remove();
     }
@@ -149,7 +145,7 @@ export class AssistantLayout {
       return;
     }
     const head = make("div", "connect-head");
-    head.append(make("h3", "", "Connect an AI model"), make("p", "", "One sign-in and you can start. Your key stays in this browser."));
+    head.append(make("h3", "", "Connect an AI model"), make("p", "", "Sign in with Otari to start. Your key stays in this browser."));
     body.prepend(head);
     settings.open = true;
     messages.after(settings);
