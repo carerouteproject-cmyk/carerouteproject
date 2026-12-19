@@ -57,6 +57,13 @@ a page without a toggle gets a skip-link style button. A blocked microphone turn
 hands-free only; voice mode is on while reading aloud is. Browsers forbid
 speech before a key press, so this is how a blind visitor starts. Each layout loads
 `/a11y/careroute-a11y.css` in `<head>` so the nav button is styled at once.
+Stop (silence now; drops what was being dictated and holds hands-free until the next
+reply) and Repeat (re-reads the pending options or card, else the last thing said)
+buttons; saying "options" does the same. In voice mode a choice list or consent card
+takes the keyboard: focus goes to its first button, arrow keys move within it and each
+button is read on focus ("2 of 3: …"); Tab still leaves. Consent cards are read without
+the token estimate and with the site as a name (`spokenSite`). Dictation keeps the live
+wording when Chrome's final pass drops numbers or words (`keepWhatWasSaid`).
 By voice the visitor picks a choice by number or words, answers a consent card with
 "allow" (once only, never "always allow") or "decline", and says "repeat" / "stop
 listening". **Choose by voice, confirm with a key:** a confirmation dialog (book, order,
