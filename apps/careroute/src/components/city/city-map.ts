@@ -2,8 +2,9 @@
  * The geometry of the Riverbend city in the hero: streets, river, route and projection.
  *
  * The city sits on a sphere of radius 1. A street coordinate is a pair of angles:
- * `s` runs across the screen and `t` towards the viewer. The 2D ground (city-stage.ts)
- * and the 3D buildings (city-3d.ts) share this module, so they always line up.
+ * `s` runs across the screen and `t` towards the viewer. The ground (city-stage.ts), the
+ * city's picture (city-picture.ts) and the 3D scene it is taken from (city-3d.ts) share
+ * this module, so they always line up.
  */
 
 /** A point in street coordinates. */
@@ -29,6 +30,34 @@ export const STOPS: readonly [Stop, Stop, Stop] = [
   { s: -0.06, t: -0.11, height: 0.075 },
   { s: 0.42, t: 0.11, height: 0.046 },
 ];
+
+/** A car of the other traffic: its street, its direction and its head start. */
+export interface Car {
+  lane: number;
+  way: 1 | -1;
+  start: number;
+}
+
+/** The traffic keeps to streets that the van's route does not use. */
+export const TRAFFIC: readonly Car[] = [
+  { lane: 0.22, way: 1, start: 0 },
+  { lane: 0.22, way: -1, start: 0.9 },
+  { lane: -0.22, way: 1, start: 1.3 },
+  { lane: -0.22, way: -1, start: 0.4 },
+  { lane: 0.33, way: 1, start: 1.6 },
+  { lane: -0.33, way: -1, start: 1.1 },
+  { lane: 0.44, way: -1, start: 0.3 },
+];
+/** The streets with traffic. */
+export const LANES: readonly number[] = [...new Set(TRAFFIC.map(({ lane }) => lane))];
+/** How far a car drives, from one side of the city to the other. */
+export const TRAVEL = 2.2;
+
+/** Where a car is after a running time in seconds. */
+export function carAt({ lane, way, start }: Car, time: number): { s: number; t: number; travel: number } {
+  const travel = (start + time * 0.045) % TRAVEL;
+  return { s: way * (travel - TRAVEL / 2), t: lane + way * 0.0075, travel };
+}
 
 /** A repeatable pseudo-random number from 0 to 1 for a pair of numbers. */
 export function random(a: number, b: number): number {

@@ -1,12 +1,10 @@
 /**
- * Runs the hero's city animation: draws the ground and the route in 2D, loads the 3D
- * layer, moves the van and places the labels.
+ * Runs the hero's city animation: draws the ground and the route, loads the city's
+ * picture, moves the vehicles and places the labels.
  *
- * The scene is decoration, so it never competes with the assistant: a picture of the city
- * comes first, and the 3D layer loads only after the chat has started. Without a GPU, or
- * if the module is missing, the picture stays, with its own moving van.
+ * Everything is plain 2D, so it looks and runs the same on every computer, with or
+ * without a graphics card, and never competes with the assistant.
  */
-import type { City3D } from "./city-3d";
 import { BLOCK_S, BLOCK_T, isPark, Projection, random, river, Route, STOPS, TILT } from "./city-map";
 import { CityPicture } from "./city-picture";
 
@@ -16,21 +14,6 @@ const LOOP = 13.5;
 const SHOW_AT = [0.3, 4.6, 9.4] as const;
 const REPLACED_AT = [4.2, 9, LOOP] as const;
 const FADE_AT = 12.7;
-/** The longest wait for the assistant before loading the 3D layer, in milliseconds. */
-const ASSISTANT_WAIT = 12_000;
-
-/** Resolve once the assistant has started (see kit/assistant-mount.js), or after a while. */
-function assistantStarted(): Promise<void> {
-  return new Promise((resolve) => {
-    const done = () => {
-      clearTimeout(timer);
-      window.removeEventListener("careroute:assistant-ready", done);
-      resolve();
-    };
-    const timer = setTimeout(done, ASSISTANT_WAIT);
-    window.addEventListener("careroute:assistant-ready", done);
-  });
-}
 
 /** The elements the stage draws into. */
 export interface StageElements {
@@ -43,20 +26,21 @@ export interface StageElements {
 
 /** Ease in and out, from 0 to 1. */
 const ease = (x: number) => (x < 0.5 ? 2 * x * x : 1 - (2 - 2 * x) ** 2 / 2);
+/** Canvas pixels per page pixel; more than two cannot be seen. */
+const pixelRatio = () => Math.min(2, window.devicePixelRatio || 1);
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 
 export class CityStage {
   private projection = new Projection(1, 1);
   private ratio = 1;
   private readonly path = new Route();
-  private city: City3D | null = null;
   private clock: number;
   private running = 0;
   private last = 0;
   private request = 0;
   private visible = true;
   private disposed = false;
-  /** Stands in for the 3D layer until it is ready, or for good. */
+  /** The buildings and the vehicles, once their images are here. */
   private picture: CityPicture | null = null;
   private readonly resizing: ResizeObserver;
   private readonly watching: IntersectionObserver;
@@ -78,7 +62,6 @@ export class CityStage {
     });
     this.watching.observe(elements.frame);
     void this.loadPicture();
-    void this.loadBuildings();
     this.request = requestAnimationFrame(this.tick);
   }
 
@@ -93,38 +76,19 @@ export class CityStage {
     cancelAnimationFrame(this.request);
     this.resizing.disconnect();
     this.watching.disconnect();
-    this.city?.dispose();
-    this.picture?.dispose();
   }
 
-  /** Show the picture of the city, unless the 3D layer came first. */
+  /** Load the city's images. */
   private async loadPicture(): Promise<void> {
+    const { frame, solid } = this.elements;
+    const radius = new Projection(frame.clientWidth, frame.clientHeight).radius * pixelRatio();
     try {
-      const picture = await CityPicture.create(this.elements.solid);
-      if (this.disposed || this.city) {
-        picture.dispose();
-        return;
-      }
+      const picture = await CityPicture.create(solid, radius);
+      if (this.disposed) return;
       this.picture = picture;
       this.resize();
     } catch {
       // The images did not load: the ground and the route still show.
-    }
-  }
-
-  /** Load three.js and the buildings once the assistant has started. */
-  private async loadBuildings(): Promise<void> {
-    await assistantStarted();
-    if (this.disposed) return;
-    try {
-      const { City3D } = await import("./city-3d");
-      if (this.disposed) return;
-      this.city = new City3D(this.elements.solid);
-      this.resize();
-      this.picture?.dispose();
-      this.picture = null;
-    } catch {
-      // No GPU or no module: the picture stays.
     }
   }
 
@@ -145,14 +109,13 @@ export class CityStage {
     const width = frame.clientWidth;
     const height = frame.clientHeight;
     if (!width || !height) return;
-    this.ratio = Math.min(2, window.devicePixelRatio || 1);
+    this.ratio = pixelRatio();
     this.projection = new Projection(width, height);
     for (const canvas of [ground, route]) {
       canvas.width = width * this.ratio;
       canvas.height = height * this.ratio;
     }
     this.drawGround();
-    this.city?.resize(this.projection, this.ratio);
     this.picture?.resize(this.projection, this.ratio);
     this.placeLabels();
     this.draw();
@@ -324,8 +287,7 @@ export class CityStage {
 
     const pose = path.pose(travelled);
     const size = (small ? 0.105 : 0.088) * Math.min(1, now / 0.5) * fade;
-    this.city?.render({ ...pose, travelled, size }, this.running);
-    this.picture?.render([pose.s, pose.t], travelled / path.total, size);
+    this.picture?.render({ s: pose.s, t: pose.t, share: travelled / path.total, size }, this.running);
     c.globalAlpha = 1;
   }
 

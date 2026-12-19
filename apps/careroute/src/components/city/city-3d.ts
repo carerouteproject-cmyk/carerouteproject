@@ -1,13 +1,15 @@
 /**
- * The 3D layer of the hero's city: buildings, trees, traffic and the accessible van.
+ * The 3D model of the hero's city: buildings, trees, traffic and the accessible van.
+ *
+ * The site never loads this file. scripts/render-city.mjs photographs the scene, and
+ * city-picture.ts shows the photographs, so every computer sees the same city.
  *
  * Everything is built from simple shapes in code; there are no models or image files.
- * The canvas is transparent and lies over the ground and route that city-stage.ts draws.
+ * The picture is transparent and lies over the ground and route that city-stage.ts draws.
  * The orthographic camera matches Projection in city-map.ts exactly, so both line up.
- * Loaded on demand, because it brings three.js with it.
  */
 import * as T from "three";
-import { BLOCK_S, BLOCK_T, isPark, isQuiet, random, river, STOPS, TILT, type Projection } from "./city-map";
+import { BLOCK_S, BLOCK_T, isPark, isQuiet, random, river, STOPS, TILT, TRAFFIC, type Projection } from "./city-map";
 
 /** Where the van is, which way it points, how far it has driven and how large it is. */
 export interface VanState {
@@ -47,34 +49,38 @@ function pick<Item>(items: readonly Item[], share: number): Item {
   return items[Math.min(items.length - 1, Math.floor(share * items.length))]!;
 }
 
-/** The city on one canvas. Throws when the browser has no hardware WebGL. */
-export class City3D {
-  /** Match the page's projection and pixel ratio. */
-  readonly resize: (projection: Projection, ratio: number) => void;
-  /** Draw a frame: the van, and the other traffic at a running time in seconds. */
-  readonly render: (van: VanState, time: number) => void;
-  /** Show only the van; the city still hides what is behind it. Used by scripts/render-city.mjs. */
-  readonly isolateVan: () => void;
-  /** Free the geometry and the renderer. */
-  readonly dispose: () => void;
+/** What a photograph shows: the city alone, the van alone, one car, or only solid shapes. */
+export type Subject = "city" | "van" | "shapes" | { car: number };
 
-  constructor(canvas: HTMLCanvasElement) {
-    const { resize, render, isolateVan, dispose } = buildCity(canvas);
+/** The city on one canvas. */
+export class City3D {
+  /** Match a projection. */
+  readonly resize: (projection: Projection) => void;
+  /** Choose what the next photographs show. "van" is final: it turns the city invisible. */
+  readonly show: (subject: Subject) => void;
+  /** Draw a frame: the van, and every car at one distance across the city. */
+  readonly render: (van: VanState, travel: number) => void;
+
+  /**
+   * @param canvas - The canvas to draw on.
+   * @param from - Leave out the blocks behind this street (a `t` coordinate).
+   */
+  constructor(canvas: HTMLCanvasElement, from = -Infinity) {
+    const { resize, show, render } = buildCity(canvas, from);
     this.resize = resize;
+    this.show = show;
     this.render = render;
-    this.isolateVan = isolateVan;
-    this.dispose = dispose;
   }
 }
 
 /** Build the whole scene and return its controls. */
-function buildCity(canvas: HTMLCanvasElement): Pick<City3D, "resize" | "render" | "isolateVan" | "dispose"> {
+function buildCity(canvas: HTMLCanvasElement, from: number): Pick<City3D, "resize" | "show" | "render"> {
   const renderer = new T.WebGLRenderer({
     canvas,
     alpha: true,
     antialias: true,
-    // Without a GPU the browser would draw on the processor and slow the assistant down.
-    failIfMajorPerformanceCaveat: true,
+    // The photographs are read after drawing.
+    preserveDrawingBuffer: true,
   });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = T.PCFSoftShadowMap;
@@ -336,7 +342,7 @@ function buildCity(canvas: HTMLCanvasElement): Pick<City3D, "resize" | "render" 
       const s = (i + 0.5) * BLOCK_S;
       const t = (j + 0.5) * BLOCK_T;
       const facing = Math.cos(s) * Math.cos(t) * Math.sin(TILT) + Math.sin(t) * Math.cos(TILT);
-      if (facing < 0.04) continue;
+      if (facing < 0.04 || t < from) continue;
       frameAt(s, t, frame);
       const r = (n: number) => random(i * 1.7 + n, j * 2.3 + n * 0.7);
       const special = STOPS.findIndex((p) => Math.abs(p.s - s) < 0.01 && Math.abs(p.t - BLOCK_T / 2 - t) < 0.01);
@@ -470,11 +476,11 @@ function buildCity(canvas: HTMLCanvasElement): Pick<City3D, "resize" | "render" 
     profile: [[-0.49, 0.1], [0.49, 0.1], [0.49, 0.22], [0.22, 0.27], [0.08, 0.39], [-0.24, 0.39], [-0.38, 0.28], [-0.49, 0.26]],
     windows: [[[-0.31, 0.28], [0.17, 0.28], [0.07, 0.365], [-0.22, 0.365]]],
   };
-  // Other traffic keeps to streets that the van's route does not use.
-  const cars = ([[0.22, 1, 0, M.mint], [0.22, -1, 0.9, M.slate], [-0.22, 1, 1.3, M.clay], [-0.22, -1, 0.4, M.white], [0.33, 1, 1.6, M.sand], [-0.33, -1, 1.1, M.green], [0.44, -1, 0.3, M.leafGreen]] as const).map(([t, way, start, body]) => {
-    const car = vehicle({ ...carShape, body });
+  const paints = [M.mint, M.slate, M.clay, M.white, M.sand, M.green, M.leafGreen];
+  const cars = TRAFFIC.map(({ lane, way }, index) => {
+    const car = vehicle({ ...carShape, body: paints[index % paints.length]! });
     scene.add(car.group);
-    return { car, t, way, start };
+    return { car, t: lane, way };
   });
 
   /** Put a vehicle on the street at (s, t), heading along (ds, dt). */
@@ -486,29 +492,12 @@ function buildCity(canvas: HTMLCanvasElement): Pick<City3D, "resize" | "render" 
     for (const wheel of wheels) wheel.rotation.z = -travelled / (0.088 * Math.max(size, 0.001));
   }
 
-  // Slow machines get fewer pixels and fewer shadow updates.
-  let frames = 0;
-  let since = 0;
-  let light = false;
-  let size2d: [number, number] = [1, 1];
-  function watchSpeed() {
-    const now = performance.now();
-    frames += 1;
-    if (frames === 10) since = now;
-    if (frames === 50 && now - since > 40 * 34) {
-      light = true;
-      renderer.setPixelRatio(1);
-      renderer.setSize(size2d[0], size2d[1], false);
-      renderer.shadowMap.autoUpdate = false;
-    }
-    if (light && frames % 4 === 0) renderer.shadowMap.needsUpdate = true;
-  }
+  const buildings = scene.children.filter((object): object is T.Mesh => object instanceof T.Mesh && object !== ground);
+  let vanShown = true;
 
   return {
     /** Match the page's projection: R pixels per sphere radius, horizon at `top`. */
-    resize({ width, height, radius: R, top }, ratio) {
-      size2d = [width, height];
-      renderer.setPixelRatio(light ? 1 : ratio);
+    resize({ width, height, radius: R, top }) {
       renderer.setSize(width, height, false);
       camera.left = -width / 2 / R;
       camera.right = width / 2 / R;
@@ -516,33 +505,29 @@ function buildCity(canvas: HTMLCanvasElement): Pick<City3D, "resize" | "render" 
       camera.bottom = (top + R - height) / R;
       camera.updateProjectionMatrix();
     },
-    /** Draw a frame: the van's place, heading, distance and size, and the running time. */
-    render({ s, t, headingS, headingT, travelled, size }, time) {
-      van.group.visible = size > 0.004;
+    /** Draw a frame: the van's place, heading, distance and size, and the cars' distance. */
+    render({ s, t, headingS, headingT, travelled, size }, travel) {
+      van.group.visible = vanShown && size > 0.004;
       place(van, s, t, headingS, headingT, size, travelled);
-      for (const { car, t: street, way, start } of cars) {
-        const travel = (start + time * 0.045) % 2.2;
+      for (const { car, t: street, way } of cars) {
         place(car, way * (travel - 1.1), street + way * 0.0075, way, 0, 0.034, travel);
       }
-      watchSpeed();
       renderer.render(scene, camera);
     },
-    /** Turn the city into invisible obstacles, so a picture holds the van and its shadow alone. */
-    isolateVan() {
+    show(subject) {
+      const car = typeof subject === "object" ? subject.car : -1;
+      vanShown = subject === "van";
+      cars.forEach((each, index) => (each.car.group.visible = index === car));
+      // Shadows are part of the pictures, but not of the shapes.
+      ground.visible = subject !== "shapes";
+      for (const building of buildings) building.visible = car < 0;
+      if (subject !== "van") return;
+      // The city turns into obstacles: invisible, yet hiding what is behind them.
       const obstacle = new T.MeshBasicMaterial({ colorWrite: false });
-      for (const { car } of cars) car.group.visible = false;
-      for (const object of scene.children) {
-        if (!(object instanceof T.Mesh) || object === ground) continue;
-        object.material = obstacle;
-        object.castShadow = false;
+      for (const building of buildings) {
+        building.material = obstacle;
+        building.castShadow = false;
       }
-    },
-    /** Free the geometry, materials and renderer. */
-    dispose() {
-      scene.traverse((object) => {
-        if (object instanceof T.Mesh) (object.geometry as T.BufferGeometry).dispose();
-      });
-      renderer.dispose();
     },
   };
 }
