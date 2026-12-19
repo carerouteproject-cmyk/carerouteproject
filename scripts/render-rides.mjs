@@ -1,6 +1,6 @@
 /**
  * Photograph Riverbend Rides' 3D city: writes the hero's picture by day and by night with
- * everything that moves in it, the map, and the three vehicles, next to the scene's code.
+ * everything that moves in it, the map, and the vehicles that drive on it, next to the scene's code.
  * The site shows only these images. Run it after changing anything in that folder's
  * city-3d.ts, city-ground.ts, city-moves.ts or workshop.ts:
  *
@@ -15,7 +15,6 @@ const draft = process.argv[2] === "draft";
 /** Sizes in pixels: about twice what the page shows on a wide screen. */
 const HERO = { width: 1800, height: 1060 };
 const MAP_SIZE = { width: 1800, height: 1160 };
-const CARD = { width: 960, height: 620 };
 /** How many sides of each vehicle the map has, and the side of each picture. */
 const TURNS = { count: 32, columns: 16, size: 200 };
 
@@ -51,10 +50,6 @@ async function theme(night) {
 async function vehicles() {
   const canvas = document.createElement("canvas");
   const studio = openStudio(canvas);
-  for (const id of VEHICLES) {
-    studio.card(id, ${CARD.width}, ${CARD.height});
-    await send("ride-" + id, canvas);
-  }
   const { size, count, columns } = ${JSON.stringify(TURNS)};
   const rows = count / columns;
   const all = sheet(size * columns, size * rows * VEHICLES.length);

@@ -176,6 +176,7 @@ export function Vehicles({ info, page, trip, options, chosenId, lastRide }: Prop
           );
         })}
       </ul>
+      <p className="example-note">These photos were made with AI. The people in them are not real.</p>
     </section>
   );
 }

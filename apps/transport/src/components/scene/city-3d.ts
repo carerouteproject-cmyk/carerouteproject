@@ -354,8 +354,8 @@ export const VEHICLES = ["standard", "accessible-van", "assisted-care"] as const
 type Vehicle = (typeof VEHICLES)[number];
 
 /**
- * Open the studio for the vehicles: each with its passengers for its card, and each alone
- * from every side for the map.
+ * Open the studio for the vehicles of the map: each alone, from every side, in the colors
+ * of the photos on the cards.
  *
  * @param canvas - The canvas to draw on.
  */
@@ -371,46 +371,11 @@ export function openStudio(canvas: HTMLCanvasElement) {
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
     shop.scene.add(floor);
-    const van = id === "accessible-van" ? shop.van() : null;
-    const group = van ? van.group : id === "standard" ? shop.car(shop.M.brand) : shop.careCar(shop.M.teal);
-    return { shop, van, group };
+    const group = id === "accessible-van" ? shop.van().group : id === "standard" ? shop.car(shop.M.metal) : shop.careCar(shop.M.slate);
+    return { shop, group };
   }
 
   return {
-    /** A vehicle ready to pick someone up, for its card. */
-    card(id: Vehicle, width: number, height: number): void {
-      const { shop, van } = open(id, 9);
-      const { M, box, post } = shop;
-      const camera = new T.PerspectiveCamera(20, width / height, 1, 100);
-      const [x, y, z, far] = { standard: [0, 0.85, 0.6, 0.66], "accessible-van": [0, 1.25, 1.1, 0.86], "assisted-care": [0, 1, 0.8, 0.72] }[id] as [number, number, number, number];
-      camera.position.set(9.5 * far + x, 6.4 * far + y, 19 * far + z);
-      camera.lookAt(x, y, z);
-      if (id === "standard") {
-        const guest = shop.person(0.2, 1.9, M.yellow, M.skin[0]!, M.dark, 2.6);
-        guest.arms[1]!.rotation.set(-2.3, 0, 0);
-        box(M.roofs[2]!, 0.95, 0, 2, 0.42, 0.62, 0.26);
-        box(M.metal, 0.95, 0.62, 2, 0.2, 0.2, 0.05);
-      }
-      if (van) {
-        van.open(1);
-        const guest = shop.wheelchair(M.yellow, M.skin[1]!, M.dark);
-        guest.rotation.order = "YXZ";
-        guest.position.set(-0.2, 0.16, 3);
-        guest.rotation.set(-0.2, Math.PI - 0.1, 0);
-        const driver = shop.person(1.8, 2.5, M.brand, M.skin[2]!, M.wood, -1.3);
-        driver.arms[0]!.rotation.x = -0.9;
-      }
-      if (id === "assisted-care") {
-        const guest = shop.person(-0.55, 1.95, M.blue, M.skin[2]!, M.white, 0.25);
-        guest.arms[0]!.rotation.x = -0.6;
-        guest.arms[1]!.rotation.x = -0.5;
-        post(M.wood, -0.95, 0.02, 2.4, 0.035, 0.98);
-        const helper = shop.person(0.2, 1.9, M.brand, M.skin[0]!, M.dark, 0.1);
-        helper.arms[0]!.rotation.x = -0.7;
-      }
-      renderer.setSize(width, height, false);
-      renderer.render(shop.scene, camera);
-    },
     /**
      * A vehicle alone, seen like on the map, turned to each side in order.
      *

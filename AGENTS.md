@@ -255,7 +255,7 @@ the figures or reviews to the assistant.
 
 **The rides' page.** The visitor taps two zones on the map (or uses the lists), and the page object's `planTrip` prices the trip with
 every ride type at once; "Choose" opens the booking form under that vehicle (`chooseRide`). The assistant's `show_ride_quote` uses the
-same two, so it moves the map too. The hero, the map and the vehicles are one 3D city photographed by `node scripts/render-rides.mjs`
+same two, so it moves the map too. The cards' photos (`src/components/vehicle-photos`) were made with AI, and the page says so. The hero and the map are one 3D city photographed by `node scripts/render-rides.mjs`
 (`src/components/scene`; add `draft` for the still pictures only). `city-ground.ts` holds the roads and stops: the 3D model is built on
 them and `CityMap.tsx` draws the route with them, so change them there and run the script again. The map's distances are a drawing;
 the minutes come from `packages/domain/src/city.ts`.

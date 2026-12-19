@@ -420,16 +420,10 @@
 
 .team-picture {
   aspect-ratio: 960 / 620;
-  background: linear-gradient(160deg, var(--consent), var(--mint));
 }
 
 .team-picture img {
-  object-fit: contain;
   object-position: center;
-}
-
-:root[data-theme="dark"] .team-picture img {
-  filter: none;
 }
 
 .team-card[data-off] .team-picture {
@@ -490,7 +484,6 @@
   width: 118px;
   height: auto;
   border-radius: 14px;
-  background: var(--mint);
 }
 
 /* ---------- Smaller screens ---------- */
@@ -509,8 +502,11 @@
     flex-direction: row;
   }
   .team-picture {
-    flex: 0 0 44%;
-    aspect-ratio: auto;
+    flex: 0 0 46%;
+    /* Whole, so nobody at its edges is cut off. */
+    align-self: center;
+    margin-left: 16px;
+    border-radius: 18px;
   }
 }
 

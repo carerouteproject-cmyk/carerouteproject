@@ -28,3 +28,6 @@ supabase/.temp/
 
 # Local throwaway Postgres (PGlite)
 .pglite/
+
+# The full-size vehicle photos; the page uses the cropped .webp files beside them.
+apps/transport/src/components/vehicle-photos/*.jpeg
