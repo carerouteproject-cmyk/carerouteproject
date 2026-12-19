@@ -41,7 +41,10 @@ export function SiteNav() {
           aria-pressed="false"
           title="The assistant reads everything aloud and listens after each answer. Shortcut: Alt+V."
         >
-          <span aria-hidden="true">🎧</span> Voice mode
+          <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z" />
+          </svg>
+          <span className="voice-mode-label">Voice mode</span>
         </button>
         <a className="skip-link" href="#main">
           Skip to content
