@@ -220,6 +220,9 @@ keeping its own brand color.
 services as stops that light up from the engine's trace events. The Errand, Services and About me
 buttons beside the heading open a drawer (`CarePanel.tsx`); a new plan step opens it by itself.
 
+**From the city to the assistant.** `components/CityToAssistant.tsx` continues the van's route out of
+the city: two roads meet at CareRoute's mark and draw the panel's outline as the page scrolls.
+
 **The hero's city** (`apps/careroute/src/components/city`) must look and run the same on every
 computer, with or without a graphics card, and never slow the assistant. So the page draws
 it in plain 2D from images (`city*.webp`), which `scripts/render-city.mjs` photographs from

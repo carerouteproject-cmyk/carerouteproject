@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from "rea
 import { AssistantSection, importPublicModule, usePageObject, usePageSnapshot } from "@careroute/agent-kit/react";
 import type { CarePageModule, CarePageObject } from "@/lib/careroute-page-types";
 import { AgentRoute } from "./AgentRoute";
+import { CityToAssistant } from "./CityToAssistant";
 import { Icon } from "./Icon";
 import { PlanCard } from "./PlanCard";
 import { ProfileCard } from "./ProfileCard";
@@ -78,29 +79,10 @@ export function CarePanel() {
     setOpen(null);
   }
 
-  // The panel grows into place the first time it scrolls into view.
-  const board = useRef<HTMLElement>(null);
-  const [waiting, setWaiting] = useState(false);
-  useEffect(() => {
-    const element = board.current;
-    if (!element || element.getBoundingClientRect().top < window.innerHeight) return;
-    setWaiting(true);
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry?.isIntersecting) return;
-        setWaiting(false);
-        observer.disconnect();
-      },
-      { rootMargin: "0px 0px -12% 0px" },
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, []);
-
   return (
     <>
-      <div className="road" aria-hidden="true" />
-      <section className="wrap board" ref={board} aria-label="CareRoute assistant" data-open={open !== null} data-waiting={waiting}>
+      <CityToAssistant />
+      <section className="wrap board" aria-label="CareRoute assistant" data-open={open !== null}>
         <AssistantSection
           heading="Your assistant"
           intro="Try “a heart doctor next week, a wheelchair van there and my pills delivered”."

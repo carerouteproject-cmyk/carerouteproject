@@ -535,57 +535,105 @@ a {
 
 /* ---------- The assistant and its tabs ---------- */
 
-/* The route leaves the city and leads down to the assistant. */
-.road {
+/* Two roads leave the city, meet at CareRoute's mark and draw the panel's outline.
+   CityToAssistant.tsx lays them and sets how much shows. */
+.roads {
+  --road: 1;
+  --casing: 1;
   position: relative;
-  width: 14px;
-  height: clamp(96px, 10vw, 150px);
-  margin: 28px auto 18px;
+  z-index: 1;
+  height: clamp(130px, 12vw, 180px);
+  pointer-events: none;
 }
 
-.road::before {
-  content: "";
+.roads-lines {
   position: absolute;
-  inset: 0 6px 14px;
-  border-radius: 2px;
-  background: linear-gradient(transparent, var(--green), transparent) no-repeat 0 -100% / 100% 50%, linear-gradient(transparent, #cfdad3 40%);
-  animation: road-light 2.6s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.road::after {
+.roads-lines path {
+  stroke-dasharray: 1 2;
+}
+
+.road-casing {
+  stroke: #ffffff;
+  stroke-width: 11;
+  stroke-dashoffset: var(--casing);
+}
+
+.road-line {
+  stroke-width: 4;
+  stroke-dashoffset: var(--road);
+}
+
+/* Once the roads are drawn, lights keep travelling from the city to the assistant. */
+.roads-lines .road-light {
+  stroke: var(--mint);
+  stroke-width: 4;
+  stroke-dasharray: 0.05 1;
+  stroke-dashoffset: 0.05;
+  opacity: 0;
+  transition: opacity 0.5s;
+  animation: road-light 3.4s linear infinite;
+}
+
+.roads-lines .from-pharmacy {
+  animation-delay: -1.7s;
+}
+
+.roads[data-arrived="true"] .road-light {
+  opacity: 1;
+}
+
+.roads-mark {
+  position: absolute;
+  top: calc(var(--mark-y, 100%) - 34px);
+  left: calc(var(--mark-x, 50%) - 23px);
+  width: 46px;
+  height: 46px;
+  border-radius: 15px;
+  background: var(--green);
+  box-shadow: 0 0 0 6px var(--surface);
+  transform: scale(0);
+  transition: transform 0.6s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.roads[data-arrived="true"] .roads-mark {
+  transform: none;
+}
+
+.roads[data-arrived="true"] .roads-mark::after {
   content: "";
   position: absolute;
-  bottom: 0;
-  left: 0;
-  width: 14px;
-  height: 14px;
-  border: 3px solid var(--green);
-  border-radius: 50%;
-  background: var(--surface);
+  inset: 0;
+  border: 2px solid var(--green);
+  border-radius: inherit;
+  animation: agent-ring 1.7s ease-out infinite;
 }
 
 @keyframes road-light {
-  from {
-    background-position: 0 -100%, 0 0;
-  }
   to {
-    background-position: 0 200%, 0 0;
+    stroke-dashoffset: -1;
   }
 }
 
+.city .pin,
+.city-controls {
+  z-index: 2;
+}
+
 .board {
-  transform-origin: top;
-  transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
   border: 1px solid var(--line);
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow);
   overflow: hidden;
-}
-
-/* Never hidden: a full-page screenshot or a reader must find the assistant. */
-.board[data-waiting="true"] {
-  transform: scale(0.9);
 }
 
 /* The chat fills the panel. A button in its heading opens the drawer in the second column. */
@@ -2158,7 +2206,8 @@ dialog.assistant-review::backdrop {
 }
 
 /* The hero's Pause button stops every endless animation. */
-.still .road::before,
+.still .road-light,
+.still .roads-mark::after,
 .still .agent::before,
 .still .wave i,
 .still .tape-track,
