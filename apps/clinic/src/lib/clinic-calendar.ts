@@ -12,7 +12,7 @@ function isoDay(moment: Date): string {
 }
 
 /** Today's date at the clinic, as YYYY-MM-DD. */
-export function clinicToday(): string {
+function clinicToday(): string {
   return isoDay(new Date());
 }
 
@@ -21,6 +21,17 @@ export function addDays(isoDate: string, days: number): string {
   const moment = new Date(`${isoDate}T12:00:00Z`);
   moment.setUTCDate(moment.getUTCDate() + days);
   return moment.toISOString().slice(0, 10);
+}
+
+/** The days a search for the soonest times covers, from today. */
+export function soonestDays(): { fromDate: string; toDate: string } {
+  const today = clinicToday();
+  return { fromDate: today, toDate: addDays(today, SEARCH_DAYS - 1) };
+}
+
+/** Where a doctor's room, or a visit, is and whether it has steps, such as "Floor 2, step-free room". */
+export function roomOf(room: { floor: number; stepFreeRoom: boolean }): string {
+  return `${room.floor === 0 ? "Ground floor" : `Floor ${room.floor}`}, ${room.stepFreeRoom ? "step-free room" : "room has steps"}`;
 }
 
 /** One part of a date, such as its weekday. The date is read at noon, so no zone moves it. */
@@ -46,14 +57,7 @@ export function whenOf(slot: PublicSlot): string {
   return `${day} at ${timeOf(slot).replace(/\s/, "\u00a0")}`;
 }
 
-/** Free times by day and then by doctor, in the order the clinic returned them. */
-export function groupSlots(slots: PublicSlot[]): Array<{ day: string; doctors: PublicSlot[][] }> {
-  const days = new Map<string, Map<string, PublicSlot[]>>();
-  for (const slot of slots) {
-    const day = isoDay(new Date(slot.startsAt.iso));
-    const doctors = days.get(day) ?? new Map<string, PublicSlot[]>();
-    doctors.set(slot.doctorId, [...(doctors.get(slot.doctorId) ?? []), slot]);
-    days.set(day, doctors);
-  }
-  return [...days].map(([day, doctors]) => ({ day, doctors: [...doctors.values()] }));
+/** The clinic's date of a slot, as YYYY-MM-DD. */
+export function dayOf(slot: PublicSlot): string {
+  return isoDay(new Date(slot.startsAt.iso));
 }

@@ -4,6 +4,7 @@
  * book_appointment action calls, so both follow the clinic's rules on the server.
  */
 import { useRef, useState, type FormEvent } from "react";
+import { roomOf } from "@/lib/clinic-calendar";
 import type { ClinicPage } from "@/lib/clinic-page-types";
 import type { PublicSlot } from "@/server/clinic-types";
 import { Portrait } from "./Portrait";
@@ -23,10 +24,12 @@ interface Props {
   time: string;
   /** The day and time, such as "Mon, Dec 21 at 10:30 AM". */
   when: string;
-  onDone: () => void;
+  /** The visitor wants another time. */
+  onCancel: () => void;
+  onBooked: () => void;
 }
 
-export function BookingForm({ page, slot, time, when, onDone }: Props) {
+export function BookingForm({ page, slot, time, when, onCancel, onBooked }: Props) {
   const [error, setError] = useState<{ field?: string; reason: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -45,7 +48,7 @@ export function BookingForm({ page, slot, time, when, onDone }: Props) {
         note: String(form.get("note") ?? ""),
       });
       if (result.ok) {
-        onDone();
+        onBooked();
         return;
       }
       setError({ field: result.field, reason: result.reason });
@@ -75,9 +78,7 @@ export function BookingForm({ page, slot, time, when, onDone }: Props) {
           <p>
             {slot.doctorName}, {slot.durationMinutes} minutes
           </p>
-          <p>
-            {slot.floor === 0 ? "Ground floor" : `Floor ${slot.floor}`}, {slot.stepFreeRoom ? "step-free room" : "room has steps"}
-          </p>
+          <p>{roomOf(slot)}</p>
         </div>
       </div>
       <form ref={formRef} onSubmit={onSubmit} noValidate>
@@ -114,7 +115,7 @@ export function BookingForm({ page, slot, time, when, onDone }: Props) {
         <button type="submit" className="btn btn-dark" disabled={busy}>
           {busy ? "Booking…" : `Book ${time}`}
         </button>
-        <button type="button" className="link-button" onClick={onDone}>
+        <button type="button" className="link-button" onClick={onCancel}>
           Choose another time
         </button>
       </form>

@@ -51,6 +51,7 @@ export interface ClinicSnapshot {
 export interface ClinicPage {
   subscribe(listener: () => void): () => void;
   getSnapshot(): ClinicSnapshot;
+  findTimes(search: SlotSearchInput): Promise<{ ok: true; slots: PublicSlot[]; truncated: boolean } | Refusal>;
   showTimes(search: SlotSearchInput): Promise<({ ok: true; slots: PublicSlot[]; truncated: boolean } | Refusal) & { version: number }>;
   book(booking: BookingInput): Promise<{ ok: true; receipt: BookingReceipt } | Refusal>;
 }

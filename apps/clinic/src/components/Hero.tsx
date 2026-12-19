@@ -23,7 +23,7 @@ export function Hero() {
           </h1>
           <p className="hero-text">Choose a doctor, pick a time and tell us what helps you. Booking takes about a minute.</p>
           <div className="hero-actions">
-            <a className="btn btn-dark" href="#book">
+            <a className="btn btn-dark" href="#doctors">
               Find a time <Icon name="down" />
             </a>
             <a className="btn btn-light" href="#assistant">

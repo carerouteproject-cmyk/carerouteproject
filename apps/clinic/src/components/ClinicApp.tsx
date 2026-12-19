@@ -1,26 +1,25 @@
 "use client";
 /**
- * The clinic page: the hero, booking, the assistant, reviews and what to know before
+ * The clinic page: the hero, the doctors and their free times, the assistant, reviews and what to know before
  * coming. Every operation goes through the shared page object, so the visitor's own
  * clicks and the assistant's actions change the same state.
  */
 import { AssistantSection, importPublicModule, usePageObject } from "@careroute/agent-kit/react";
-import { RevealWords, ScrollReveal } from "@careroute/agent-kit/scroll-reveal";
+import { ScrollReveal } from "@careroute/agent-kit/scroll-reveal";
 import { SiteNav } from "@careroute/agent-kit/site-nav";
 import type { ClinicPageModule } from "@/lib/clinic-page-types";
 import type { ClinicCatalog } from "@/server/clinic-types";
 import { BeforeYouCome } from "./BeforeYouCome";
+import { Doctors } from "./Doctors";
 import { Hero } from "./Hero";
 import { Figures, Reviews } from "./Reviews";
-import { VisitPlanner } from "./VisitPlanner";
 
 /** The page module's URL: the same one site.js and site-actions.js import. */
 const PAGE_MODULE_URL = "/js/clinic-page.js";
 
-/** The page's sections, in order. */
+/** The page's sections, in order. The assistant has its own button beside them. */
 const SECTIONS = [
-  { href: "#book", label: "Book" },
-  { href: "#assistant", label: "Assistant" },
+  { href: "#doctors", label: "Doctors" },
   { href: "#reviews", label: "Patients" },
   { href: "#visit", label: "Before you come" },
 ];
@@ -53,24 +52,8 @@ export function ClinicApp({ catalog }: { catalog: ClinicCatalog }) {
       <main id="main">
         <Hero />
         <Figures />
+        <Doctors catalog={catalog} page={page} failed={Boolean(error)} />
 
-        <section id="book" className="section wrap" aria-labelledby="book-heading">
-          <p className="label">Book an appointment</p>
-          <h2 id="book-heading">
-            <RevealWords>Three choices and you are done.</RevealWords>
-          </h2>
-          {error ? (
-            <p role="alert" className="form-error">
-              The booking tools could not load. Please call {catalog.facts.phone}.
-            </p>
-          ) : page ? (
-            <VisitPlanner page={page} />
-          ) : (
-            <p role="status" className="empty">
-              Loading appointment tools…
-            </p>
-          )}
-        </section>
 
         <section className="wrap board" aria-label="Clinic assistant">
           <AssistantSection

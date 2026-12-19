@@ -58,6 +58,7 @@ const SHAPES = {
     </>
   ),
   check: <path d="m5 12.500 4.500 4.500L19 7.500" />,
+  close: <path d="M6 6l12 12M18 6 6 18" />,
   down: <path d="M12 5v14M6 13l6 6 6-6" />,
 } satisfies Record<string, ReactNode>;
 

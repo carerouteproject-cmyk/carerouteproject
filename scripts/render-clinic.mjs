@@ -1,7 +1,6 @@
 /**
- * Photograph the clinic's 3D scenes: writes the building by day and by night, and each
- * doctor's portrait, next to the scenes' code. The site shows only these images. Run it
- * after changing clinic-3d.ts or doctors-3d.ts:
+ * Photograph the clinic's 3D scene: writes the building by day and by night next to the
+ * scene's code. The site shows only these images. Run it after changing clinic-3d.ts:
  *
  *   node scripts/render-clinic.mjs
  *
@@ -23,13 +22,9 @@ const folder = fileURLToPath(new URL("../apps/clinic/src/components/scene/", imp
 const WIDTH = 1800;
 const HEIGHT = 1240;
 
-/** Width and height of a portrait, in pixels. */
-const PORTRAIT = 400;
-
-/** Runs in the page: draw the building by day and by night, then the doctors. */
+/** Runs in the page: draw the building by day and by night. */
 const PAGE = `
 import { drawClinic } from "./clinic-3d";
-import { DOCTOR_LOOKS, drawDoctor } from "./doctors-3d";
 async function photograph(name, draw) {
   const canvas = document.createElement("canvas");
   draw(canvas);
@@ -37,7 +32,6 @@ async function photograph(name, draw) {
 }
 async function all() {
   for (const night of [false, true]) await photograph(night ? "clinic-night" : "clinic-day", (canvas) => drawClinic(canvas, ${WIDTH}, ${HEIGHT}, night));
-  for (const [id, look] of Object.entries(DOCTOR_LOOKS)) await photograph(id, (canvas) => drawDoctor(canvas, ${PORTRAIT}, look));
 }
 all()
   .then(() => fetch("/done", { method: "POST" }))
@@ -75,7 +69,7 @@ const server = createServer(async (request, response) => {
   for await (const chunk of request) chunks.push(chunk);
   const name = request.url.slice(1);
   if (name === "failed") finish(Buffer.concat(chunks).toString(), 1);
-  if (/^(clinic|dr)-[a-z-]+$/.test(name)) {
+  if (/^clinic-[a-z]+$/.test(name)) {
     const { size } = await sharp(Buffer.concat(chunks)).webp({ quality: 80, alphaQuality: 85, effort: 5 }).toFile(`${folder}${name}.webp`);
     console.log(`${name}.webp: ${Math.round(size / 1024)} KB`);
   }
