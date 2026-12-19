@@ -1,55 +1,56 @@
 /*
  * The rides page. The design system, the assistant panel and everything the partner sites'
- * pages share come from packages/agent-kit/src/styles; this file sets the rides' orange and
+ * pages share come from packages/agent-kit/src/styles; this file sets the rides' wine red and
  * dresses what only this page has: the map, the trip and the vehicles.
  */
 @import "@careroute/agent-kit/styles/base.css";
 @import "@careroute/agent-kit/styles/assistant-panel.css";
 @import "@careroute/agent-kit/styles/partner-page.css";
 
-/* ---------- The rides' orange ---------- */
+/* ---------- The rides' wine red ---------- */
 
 /* The names come from the shared system: "--green" is the brand color for text and lines. */
 :root {
-  --green: #a8430c;
-  --fill: #a8430c;
-  --deep: #7f330b;
-  --mint: #fbe0cd;
-  --consent: #fff6ef;
-  --track: #e3d3c7;
-  --spark: #ffe0c7;
-  --star: #a86500;
-  --shade: 84 40 12; /* shadows under cards and pins */
-  --shadow: 0 40px 90px -30px rgb(168 67 12 / 26%);
+  --green: #7a2d45;
+  --fill: #7a2d45;
+  --deep: #571d30;
+  --mint: #efe5df; /* stone rather than pink, to stay sober */
+  --consent: #faf7f4;
+  --track: #ddd3cc;
+  --spark: #fbe9e2;
+  --star: #946a00;
+  --route: #a03356; /* the route on the map, brighter than the brand to stand out */
+  --shade: 64 40 36; /* shadows under cards and pins */
+  --shadow: 0 40px 90px -30px rgb(72 40 41 / 22%);
 }
 
 :root[data-theme="dark"] {
-  --green: #ffb688;
-  --fill: #b04a12;
-  --deep: #5a2a10;
-  --mint: #4b2b18;
-  --page: #12100d;
-  --surface: #1e1915;
-  --pale: #28211b;
-  --consent: #2e2118;
-  --track: #54443a;
-  --spark: #ffeadb;
-  --code: #0b0907;
-  --glass: rgb(18 16 13 / 90%);
-  --on-solid: #12100d;
-  --star: #ffc46b;
+  --green: #f2b3c4;
+  --fill: #96405b;
+  --deep: #45192a;
+  --mint: #43282f;
+  --page: #120e10;
+  --surface: #1e181a;
+  --pale: #292023;
+  --consent: #2a2022;
+  --track: #54424a;
+  --spark: #ffe6ec;
+  --code: #0b0809;
+  --glass: rgb(18 14 16 / 90%);
+  --on-solid: #120e10;
+  --star: #ffcf70;
   --shadow: 0 40px 90px -30px rgb(0 0 0 / 70%);
 }
 
 /* Visitors who ask for more contrast keep the shared system's stronger grays. */
 @media not (prefers-contrast: more) {
   :root {
-    --pale: #faf5f0;
-    --line: #ece2da;
+    --pale: #f8f5f2;
+    --line: #e9e2dc;
   }
   :root[data-theme="dark"] {
-    --pale: #28211b;
-    --line: #42362d;
+    --pale: #292023;
+    --line: #41343a;
   }
 }
 
@@ -57,7 +58,8 @@
 
 .pin-door {
   top: 0;
-  right: max(20px, (100vw - 1180px) / 2);
+  /* In line with the page's column, which the picture reaches past. */
+  right: clamp(20px, calc((100vw - 1180px) / 2), 90px);
 }
 
 .pin-ramp {
@@ -70,6 +72,23 @@
   top: 1%;
   left: 0;
   animation-delay: 1.1s;
+}
+
+/* The two pins at the top need room to stand side by side, with larger text too. */
+@media (min-width: 601px) and (max-width: 1240px) {
+  .pin-fare small {
+    display: none;
+  }
+}
+
+/* With less room still, the words beside the picture already say it. */
+@media (min-width: 601px) and (max-width: 1060px) {
+  .pin-fare {
+    display: none;
+  }
+  .pin-ramp {
+    left: 0; /* clear of the Pause button */
+  }
 }
 
 /* ---------- The trip: the map and what to fill in ---------- */
@@ -133,7 +152,7 @@
 }
 
 .map-line {
-  stroke: #c9500f;
+  stroke: var(--route);
   stroke-width: 17;
 }
 
@@ -142,11 +161,11 @@
 }
 
 .map-stop ellipse:last-child {
-  fill: #c9500f;
+  fill: var(--route);
 }
 
 .map-stop-to ellipse:first-child {
-  fill: #c9500f;
+  fill: var(--route);
 }
 
 .map-stop-to ellipse:last-child {

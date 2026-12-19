@@ -43,9 +43,9 @@ function Brand() {
   return (
     <a className="brand" href="#main">
       <svg viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="10" fill="#a8430c" />
+        <rect width="32" height="32" rx="10" fill="#7a2d45" />
         <path d="M10 24.500c0-9 12-8 12-17" fill="none" stroke="#ffffff" strokeWidth="4.500" strokeLinecap="round" />
-        <path d="M10 24.500c0-9 12-8 12-17" fill="none" stroke="#a8430c" strokeWidth="1" strokeDasharray="2.200 2.600" />
+        <path d="M10 24.500c0-9 12-8 12-17" fill="none" stroke="#7a2d45" strokeWidth="1" strokeDasharray="2.200 2.600" />
       </svg>
       <span>
         Riverbend <span className="brand-rest">Rides</span>

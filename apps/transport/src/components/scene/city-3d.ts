@@ -101,7 +101,7 @@ function buildCity(shop: Workshop): T.Group[] {
   house({ x: 27.4, z: -10, w: 4.6, d: 4.4, h: 4.6, wall: M.rose, roof: M.roofs[1], seed: 0.45 });
   house({ x: 17.8, z: -12, w: 4.2, d: 3.4, h: 3.6, wall: M.butter, roof: M.roofs[3], seed: 0.15 });
   house({ x: 22.8, z: -12.2, w: 3.8, d: 3.4, h: 5.2, wall: M.cream, roof: M.roofs[0], seed: 0.9 });
-  [M.orange, M.teal, M.yellow].forEach((paint, index) => {
+  [M.brand, M.teal, M.yellow].forEach((paint, index) => {
     const x = 25.4 + index * 2.1;
     box(M.white, x, 0, -5, 1.6, 0.9, 1);
     for (const dx of [-0.7, 0.7]) box(M.wood, x + dx, 0, -4.6, 0.08, 1.9, 0.08);
@@ -200,11 +200,11 @@ export function openCity(canvas: HTMLCanvasElement, night: boolean) {
 
   // ---- What moves ----
   const van = shop.van();
-  const walker = shop.person(0, 0, M.orange, M.skin[0]!, M.wood);
+  const walker = shop.person(0, 0, M.brand, M.skin[0]!, M.wood);
   const boat = new T.Group();
   scene.add(boat);
   const hull = outline([[-1.2, 0.5], [1.5, 0.5], [0.9, 0], [-0.9, 0]]);
-  add(new T.ExtrudeGeometry(hull, { depth: 0.7, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.1, bevelSegments: 3 }), M.orange, 0, 0.02, -0.35, boat);
+  add(new T.ExtrudeGeometry(hull, { depth: 0.7, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.1, bevelSegments: 3 }), M.brand, 0, 0.02, -0.35, boat);
   box(M.wood, 0.1, 0.5, 0, 0.09, 3.1, 0.09, boat);
   add(new T.ExtrudeGeometry(outline([[0, 0], [1.35, 0], [0, 2.5]]), { depth: 0.04, bevelEnabled: false }), M.white, 0.2, 0.9, 0, boat);
   add(new T.ExtrudeGeometry(outline([[0, 0], [-0.95, 0], [0, 2.1]]), { depth: 0.04, bevelEnabled: false }), M.cream, 0, 0.9, 0, boat);
@@ -372,7 +372,7 @@ export function openStudio(canvas: HTMLCanvasElement) {
     floor.receiveShadow = true;
     shop.scene.add(floor);
     const van = id === "accessible-van" ? shop.van() : null;
-    const group = van ? van.group : id === "standard" ? shop.car(shop.M.orange) : shop.careCar(shop.M.teal);
+    const group = van ? van.group : id === "standard" ? shop.car(shop.M.brand) : shop.careCar(shop.M.teal);
     return { shop, van, group };
   }
 
@@ -397,7 +397,7 @@ export function openStudio(canvas: HTMLCanvasElement) {
         guest.rotation.order = "YXZ";
         guest.position.set(-0.2, 0.16, 3);
         guest.rotation.set(-0.2, Math.PI - 0.1, 0);
-        const driver = shop.person(1.8, 2.5, M.orange, M.skin[2]!, M.wood, -1.3);
+        const driver = shop.person(1.8, 2.5, M.brand, M.skin[2]!, M.wood, -1.3);
         driver.arms[0]!.rotation.x = -0.9;
       }
       if (id === "assisted-care") {
@@ -405,7 +405,7 @@ export function openStudio(canvas: HTMLCanvasElement) {
         guest.arms[0]!.rotation.x = -0.6;
         guest.arms[1]!.rotation.x = -0.5;
         post(M.wood, -0.95, 0.02, 2.4, 0.035, 0.98);
-        const helper = shop.person(0.2, 1.9, M.orange, M.skin[0]!, M.dark, 0.1);
+        const helper = shop.person(0.2, 1.9, M.brand, M.skin[0]!, M.dark, 0.1);
         helper.arms[0]!.rotation.x = -0.7;
       }
       renderer.setSize(width, height, false);

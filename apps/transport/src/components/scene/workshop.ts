@@ -41,7 +41,7 @@ export function openWorkshop(night: boolean) {
     roofs: [flat(0xc9592b), flat(0xb3482a), flat(0x8c5a45), flat(0x5f7683)],
     leaf: [flat(0x62a877), flat(0x82bd86), flat(0x4c9468)], autumn: flat(0xe9a04c),
     water: shining(0x8fcfe4, 0x2a6c8c, 0.25), foam: flat(0xe5f5fa),
-    orange: flat(0xd9601a), blue: flat(0x3f7fb5), yellow: flat(0xf0b63c), teal: flat(0x2f8577), red: flat(0xc9453a), navy: flat(0x2d4760),
+    brand: flat(0x973a57), blue: flat(0x3f7fb5), yellow: flat(0xf0b63c), teal: flat(0x2f8577), red: flat(0xc9453a), navy: flat(0x2d4760),
     skin: [flat(0xc98f6b), flat(0x8a5a3c), flat(0xe7b998)],
     amber: shining(0xffd48a, 0xffc56b), tail: shining(0xd8483c, 0xff4a3a, 0.8), rubber: flat(0x31373e), metal: flat(0xc3c9ce),
     pane: shining(0x8db3c4, 0xffd79a, 0.1), lit: shining(0xa9cbd9, 0xffcf85, 0.95), tower: shining(0x9fc6d8, 0x7fa9c9, 0.18), inside: shining(0x574c45, 0xffdca6, 0.55),
@@ -199,7 +199,7 @@ export function openWorkshop(night: boolean) {
     const sign = document.createElement("canvas");
     sign.width = sign.height = 256;
     const g = sign.getContext("2d")!;
-    g.fillStyle = "#a8430c";
+    g.fillStyle = "#7a2d45";
     g.beginPath();
     g.roundRect(0, 0, 256, 256, 44);
     g.fill();
@@ -232,7 +232,7 @@ export function openWorkshop(night: boolean) {
     for (const points of [[[0.95, 1.9], [1.85, 1.9], [1.2, 2.75], [0.95, 2.75]], [[-2.7, 1.9], [-1.35, 1.9], [-1.35, 2.75], [-2.7, 2.75]]] as const)
       add(new T.ExtrudeGeometry(outline(points), { depth: 2.5, bevelEnabled: false }), M.dark, 0, 0, -1.25, group);
     box(M.dark, 1.83, 1.72, 0, 0.06, 1.3, 1.9, group).rotation.z = 0.64;
-    box(M.orange, 0, 1.22, 0, 6.14, 0.34, 2.44, group);
+    box(M.brand, 0, 1.22, 0, 6.14, 0.34, 2.44, group);
     box(M.slate, 0, 0.42, 0, 5.9, 0.14, 2.3, group);
     details(group, 3.08, -3.08, 1.1, 0.98, []);
     wheels(group, [-1.95, 1.95], 1.12, 0.52);
@@ -243,7 +243,7 @@ export function openWorkshop(night: boolean) {
     const door = new T.Group();
     group.add(door);
     box(M.white, -0.2, 0.6, 1.2, 2, 2.3, 0.1, door);
-    box(M.orange, -0.2, 1.22, 1.21, 2, 0.34, 0.1, door);
+    box(M.brand, -0.2, 1.22, 1.21, 2, 0.34, 0.1, door);
     box(M.dark, -0.2, 1.9, 1.215, 1.5, 0.85, 0.1, door);
     box(M.metal, 0.56, 1.62, 1.27, 0.3, 0.08, 0.05, door);
     const hinge = new T.Group();
@@ -295,8 +295,8 @@ export function openWorkshop(night: boolean) {
       for (let i = 0; i < 3; i += 1) add(new T.BoxGeometry(0.02, 0.84, 0.03), M.metal, x, 0.5, 0, chair).rotation.x = (i * Math.PI) / 3;
       add(new T.CylinderGeometry(0.1, 0.1, 0.08, 14), M.rubber, x * 0.8, 0.14, 0.62, chair).rotation.z = Math.PI / 2;
     }
-    box(M.orange, 0, 0.62, 0.05, 0.66, 0.1, 0.66, chair);
-    box(M.orange, 0, 0.7, -0.3, 0.66, 0.72, 0.08, chair);
+    box(M.brand, 0, 0.62, 0.05, 0.66, 0.1, 0.66, chair);
+    box(M.brand, 0, 0.7, -0.3, 0.66, 0.72, 0.08, chair);
     box(M.slate, 0, 0.12, 0.74, 0.5, 0.06, 0.26, chair);
     add(new T.CapsuleGeometry(0.25, 0.42, 8, 20), top, 0, 1.12, -0.05, chair);
     for (const x of [-0.32, 0.32]) add(new T.CapsuleGeometry(0.08, 0.42, 6, 12), top, x, 1.08, 0.12, chair).rotation.x = -0.75;

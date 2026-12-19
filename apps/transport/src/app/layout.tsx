@@ -3,7 +3,7 @@
  *
  * The visitor's display settings (larger text, dark mode) are applied before the first
  * paint by a tiny inline script. The design system comes from packages/agent-kit/src/styles,
- * shared with CareRoute; globals.css gives it the rides' orange.
+ * shared with CareRoute; globals.css gives it the rides' wine red.
  */
 import type { Metadata } from "next";
 import { Figtree } from "next/font/google";
