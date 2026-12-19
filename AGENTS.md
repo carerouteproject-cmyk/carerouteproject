@@ -48,7 +48,10 @@ English only for now (`en-US`). Voice mode (read aloud + hands-free) is toggled 
 `[data-voice-toggle]`: every site's navigation starts with a "🎧 Voice mode" button,
 the first Tab stop, before the skip link (`SiteNav.tsx`, `*App.tsx` headers). With
 `attachVoice({ entry: true, siteName })` Alt+V toggles it too (window capture,
-`event.code`), and a page without a toggle gets a skip-link style button. Browsers forbid
+`event.code`), the first Tab of a visit always lands on the toggle (browsers otherwise
+start from the last click or the #fragment), each change shows a `.voice-toast`, and
+a page without a toggle gets a skip-link style button. A blocked microphone turns off
+hands-free only; voice mode is on while reading aloud is. Browsers forbid
 speech before a key press, so this is how a blind visitor starts. Each layout loads
 `/a11y/careroute-a11y.css` in `<head>` so the nav button is styled at once.
 By voice the visitor picks a choice by number or words, answers a consent card with

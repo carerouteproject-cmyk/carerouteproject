@@ -247,9 +247,13 @@ export class VoiceLayer {
     return Boolean(this.Recognition);
   }
 
-  /** True while voice mode (reading aloud and hands-free) is on. */
+  /**
+   * True while voice mode is on. Reading aloud is what makes it voice mode; hands-free
+   * listening joins it where the microphone works, and a blocked microphone does not
+   * turn voice mode off.
+   */
   get voiceMode() {
-    return this.settings.readAloud && (this.settings.handsFree || !this.canListen);
+    return this.settings.readAloud;
   }
 
   /** True while the assistant is working on a turn. */
@@ -276,6 +280,26 @@ export class VoiceLayer {
     if (!this.options.entry) {
       return;
     }
+    // The first Tab of a visit always lands on the voice-mode button. Browsers otherwise
+    // start from the last place clicked or the address's #fragment, which can be halfway
+    // down the page, past the button a blind visitor needs first.
+    let firstTab = true;
+    window.addEventListener(
+      "keydown",
+      (event) => {
+        if (event.key !== "Tab" || !firstTab) {
+          return;
+        }
+        firstTab = false;
+        const typing = document.activeElement?.matches?.("input, textarea, select, [contenteditable='true'], dialog *");
+        const toggle = document.querySelector("[data-voice-toggle]");
+        if (!event.shiftKey && !typing && toggle && document.activeElement !== toggle) {
+          event.preventDefault();
+          toggle.focus();
+        }
+      },
+      true,
+    );
     // Capture on window, so a chat box or widget that stops the key event cannot hide it.
     // event.code names the physical key, whatever the keyboard layout or Alt's own output.
     window.addEventListener(
@@ -488,12 +512,36 @@ export class VoiceLayer {
       this.setHandsFree(false);
       this.setReadAloud(false);
       this.say("Voice mode is off.", { interrupt: true });
+      VoiceLayer.toast("Voice mode is off. Press Alt+V or the Voice mode button to turn it on.");
       return;
     }
     this.settings.readAloud = true;
     this.settings.handsFree = this.canListen;
     this.save();
+    VoiceLayer.toast("Voice mode is on: the assistant reads aloud and listens after each answer. Alt+V turns it off.");
     this.welcome();
+  }
+
+  /**
+   * Show a short notice on screen, announced to screen readers too, so a sighted helper
+   * also sees that voice mode changed.
+   *
+   * @param {string} message
+   */
+  static toast(message) {
+    let toast = document.querySelector(".voice-toast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.className = "voice-toast";
+      toast.setAttribute("role", "status");
+      document.body.append(toast);
+    }
+    toast.textContent = message;
+    toast.hidden = false;
+    clearTimeout(VoiceLayer.toastTimer);
+    VoiceLayer.toastTimer = setTimeout(() => {
+      toast.hidden = true;
+    }, 5000);
   }
 
   /**

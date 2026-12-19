@@ -68,3 +68,19 @@
 }
 .voice-mode-toggle[aria-pressed="true"] { background: #0f4c3f; border-color: #0f4c3f; color: #ffffff; }
 .voice-mode-toggle:focus-visible { outline: 3px solid #ffbf00; outline-offset: 2px; }
+/* A short notice when voice mode turns on or off, for the visitor and anyone helping. */
+.voice-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 10000;
+  max-width: min(560px, calc(100vw - 32px));
+  padding: 14px 20px;
+  border-radius: 12px;
+  background: #111111;
+  color: #ffffff;
+  font: 600 17px/1.4 system-ui, sans-serif;
+  transform: translateX(-50%);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+}
+.voice-toast[hidden] { display: none; }
