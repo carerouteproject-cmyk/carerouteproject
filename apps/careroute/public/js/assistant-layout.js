@@ -5,10 +5,15 @@
 // calmer layout and shortens the words around them. globals.css does the rest.
 //
 // - Without an AI key, a small "Connect an AI model" card sits inside the chat.
-// - With a key, the settings fold into one quiet line under the chat.
+// - With a key, the settings fold into one line under the chat, with a Disconnect button.
+
+import { deleteByokProfile, loadByokStore, saveTabByokSetup, selectByokProfile } from "../runtime/byok.js";
 
 /** What the one-click sign-in offers, shown under its button's name. */
 const OTARI_NOTE = "You choose the spending limit";
+
+/** The settings' line once a model is connected: it says what can be done there. */
+const SETTINGS_LABEL = "AI model settings: change or disconnect";
 
 /** The start of the runtime's long setup message, which the card replaces. */
 const SETUP_MESSAGE = "To start, ";
@@ -33,10 +38,12 @@ export class AssistantLayout {
   /**
    * @param {HTMLElement} root - #agent-app, already filled by the runtime.
    * @param {boolean} needsKey - True while the visitor has no AI key.
+   * @param {string} [key] - The visitor's AI key in use, if any.
    */
-  constructor(root, needsKey) {
+  constructor(root, needsKey, key = "") {
     this.root = root;
     this.needsKey = needsKey;
+    this.key = key;
   }
 
   /** Arrange every part. A part the runtime no longer draws is left out. */
@@ -46,6 +53,8 @@ export class AssistantLayout {
     this.arrangeSettings();
     if (this.needsKey) {
       this.showConnectCard();
+    } else if (this.key) {
+      this.showDisconnect();
     }
     this.arrangeFooter();
   }
@@ -157,6 +166,42 @@ export class AssistantLayout {
     if (welcome) {
       welcome.textContent = "Hi, I'm CareRoute. Tell me what you need and I'll arrange the doctor, the ride and the medicine.";
     }
+  }
+
+  /** With a model connected, put Disconnect beside the line that names it. */
+  showDisconnect() {
+    const settings = this.root.querySelector(".ns-settings");
+    const inUse = settings?.querySelector(".ns-in-use");
+    if (!inUse) {
+      return;
+    }
+    settings.querySelector("summary").textContent = SETTINGS_LABEL;
+    const button = make("button", "disconnect", "Disconnect");
+    button.type = "button";
+    button.addEventListener("click", () => {
+      AssistantLayout.forgetKey(this.key);
+      // The runtime reads the key only when it starts, and then shows the connect card.
+      location.reload();
+    });
+    const row = make("div", "in-use-row");
+    inUse.before(row);
+    row.append(inUse, button);
+  }
+
+  /**
+   * Remove a key from this browser: its saved setups and this tab's own copy. No other
+   * saved setup takes its place, so the visitor chooses what to connect next.
+   *
+   * @param {string} key - The key to forget.
+   */
+  static forgetKey(key) {
+    for (const profile of loadByokStore().profiles) {
+      if (profile.key === key) {
+        deleteByokProfile(profile.id);
+      }
+    }
+    selectByokProfile("");
+    saveTabByokSetup(null);
   }
 
   /** The model's badge and the developer switch are for experts: one quiet last line. */

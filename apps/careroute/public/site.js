@@ -26,7 +26,7 @@ const mount = await mountAssistant({
 if (mount.engine) {
   const root = document.querySelector("#agent-app");
   const needsKey = AssistantMount.needsKey(mount.engine);
-  new AssistantLayout(root, needsKey).arrange();
+  new AssistantLayout(root, needsKey, mount.engine.byokKey).arrange();
   // Without a key, connecting a model is the first thing to do; the page reloads after it.
   if (!needsKey) {
     new AboutYou(root, page).ask();
