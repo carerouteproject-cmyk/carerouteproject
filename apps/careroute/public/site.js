@@ -6,6 +6,7 @@ import { AssistantMount, mountAssistant } from "./kit/assistant-mount.js";
 import { AboutYou } from "./js/about-you.js";
 import { DemoErrand } from "./js/demo-errand.js";
 import { PeerNames } from "./js/peer-names.js";
+import { BookingCheck } from "./js/booking-check.js";
 import { VisitorTime } from "./kit/visitor-time.js";
 import { AssistantLayout } from "./kit/assistant-layout.js";
 import { attachVoice } from "./a11y/careroute-a11y.js";
@@ -46,6 +47,8 @@ if (mount.engine) {
   page.connections.attach(mount.engine);
   // Partner cards name the connected site ("Riverbend Health Clinic"), not the slot.
   new PeerNames(root, page.connections).watch();
+  // A "booked" with a code no partner site returned gets a visible, spoken warning.
+  new BookingCheck(root, mount.engine.trace).watch();
   // A role without a binding would make the runtime ask for a URL in the chat. CareRoute
   // answers instead: the role is not connected, so the assistant tells the visitor to
   // connect a site in the panel.

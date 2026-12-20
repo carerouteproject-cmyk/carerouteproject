@@ -1415,3 +1415,11 @@
   display: grid;
   gap: 6px;
 }
+
+/* An unconfirmed booking claim: public/js/booking-check.js. */
+.board #agent-app .booking-unconfirmed {
+  background: #fff4d6;
+  color: #5a3d00;
+  border: 1px solid #e0b64a;
+  font-weight: 600;
+}

@@ -403,6 +403,11 @@ booking. `packages/agent-kit/browser/visitor-time.js` (installed first in CareRo
 `site.js`) patches `DeadlineClock.prototype` to pause every running clock while a
 `.ns-action-window` card waits or a window this page opened is still open, then moves the
 deadline on by as long. Remove it if Cognizant's runtime adds the pause itself.
+**A "booked" needs a real code.** In a live test the model said "booked, code RT2714F"
+without contacting the clinic. Besides the instruction rule, `public/js/booking-check.js`
+collects the codes that partner sites' own website_* actions returned (from the engine's
+trace; CareRoute's own tools and model text do not count) and adds a warning note under any
+assistant message that claims a booking or order with an unknown code, or with none.
 Partner cards name the connected site, not the slot: the runtime labels its consent and
 window cards with the link slot ("health_care"), so `public/js/peer-names.js` renames each
 new card to the connected site's brand ("Riverbend Health Clinic") before the voice layer
