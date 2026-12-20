@@ -396,6 +396,13 @@ Supabase is live: the partner sites read `DATABASE_URL` from Vercel (set with `n
 
 Not yet tested: a full errand with a real model (needs an AI key in the panel's settings).
 
+**The visitor's time in a partner window is not agent time.** The runtime gives each
+message 90 s (`DeadlineClock` in runner.js) and pauses it only for its own dialogs
+(`Engine.askVisitor`), not for a partner's booking window, so a slow visitor lost the
+booking. `packages/agent-kit/browser/visitor-time.js` (installed first in CareRoute's
+`site.js`) patches `DeadlineClock.prototype` to pause every running clock while a
+`.ns-action-window` card waits or a window this page opened is still open, then moves the
+deadline on by as long. Remove it if Cognizant's runtime adds the pause itself.
 Partner cards name the connected site, not the slot: the runtime labels its consent and
 window cards with the link slot ("health_care"), so `public/js/peer-names.js` renames each
 new card to the connected site's brand ("Riverbend Health Clinic") before the voice layer

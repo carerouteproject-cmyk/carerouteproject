@@ -6,6 +6,7 @@ import { AssistantMount, mountAssistant } from "./kit/assistant-mount.js";
 import { AboutYou } from "./js/about-you.js";
 import { DemoErrand } from "./js/demo-errand.js";
 import { PeerNames } from "./js/peer-names.js";
+import { VisitorTime } from "./kit/visitor-time.js";
 import { AssistantLayout } from "./kit/assistant-layout.js";
 import { attachVoice } from "./a11y/careroute-a11y.js";
 
@@ -18,6 +19,9 @@ const GREETING =
 
 /** First chat message while the visitor still has to connect an AI model. */
 const WELCOME = "Hi, I'm CareRoute. Tell me what you need and I'll arrange the doctor, the ride and the medicine.";
+
+// Time spent in a partner's booking window is the visitor's, not the agents' 90 seconds.
+await VisitorTime.install(new URL("./", import.meta.url).href);
 
 // Wait for the page object and the demo services, so the first turn sees them.
 const page = await App.ready();
