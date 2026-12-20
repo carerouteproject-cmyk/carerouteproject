@@ -396,6 +396,10 @@ Supabase is live: the partner sites read `DATABASE_URL` from Vercel (set with `n
 
 Not yet tested: a full errand with a real model (needs an AI key in the panel's settings).
 
+Partner cards name the connected site, not the slot: the runtime labels its consent and
+window cards with the link slot ("health_care"), so `public/js/peer-names.js` renames each
+new card to the connected site's brand ("Riverbend Health Clinic") before the voice layer
+reads it.
 For judges: CareRoute shows "▶ Try the demo errand" under the greeting once a model is
 connected (`public/js/demo-errand.js`; it types the manifest's first sample query and
 presses Send). The clinic has a public staff view at `/staff` (`StaffBoard.tsx`, polling

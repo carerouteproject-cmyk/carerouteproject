@@ -5,6 +5,7 @@ import { App } from "./js/careroute-page.js";
 import { AssistantMount, mountAssistant } from "./kit/assistant-mount.js";
 import { AboutYou } from "./js/about-you.js";
 import { DemoErrand } from "./js/demo-errand.js";
+import { PeerNames } from "./js/peer-names.js";
 import { AssistantLayout } from "./kit/assistant-layout.js";
 import { attachVoice } from "./a11y/careroute-a11y.js";
 
@@ -39,6 +40,8 @@ if (mount.engine) {
   }
   // Bind every role in the live session, and keep doing so when the visitor changes one.
   page.connections.attach(mount.engine);
+  // Partner cards name the connected site ("Riverbend Health Clinic"), not the slot.
+  new PeerNames(root, page.connections).watch();
   // A role without a binding would make the runtime ask for a URL in the chat. CareRoute
   // answers instead: the role is not connected, so the assistant tells the visitor to
   // connect a site in the panel.
