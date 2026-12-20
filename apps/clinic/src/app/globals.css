@@ -75,23 +75,65 @@
 /* The staff view (/staff): src/app/staff/page.tsx. */
 .staff-view {
   max-width: 960px;
+  display: grid;
+  gap: 16px;
+}
+.staff-view h1 {
+  font-size: clamp(2rem, 4vw, 3rem);
+  margin: 8px 0 0;
+}
+.staff-view p {
+  margin: 0;
+  max-width: 70ch;
+}
+.staff-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.staff-brand {
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: inherit;
+  text-decoration: none;
 }
 .staff-badge {
   display: inline-block;
-  padding: 4px 12px;
+  padding: 6px 14px;
   border-radius: 999px;
   background: var(--green);
   color: #fff;
   font-weight: 600;
 }
+.staff-card {
+  margin-top: 8px;
+  padding: clamp(16px, 3vw, 28px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.staff-card h2 {
+  margin: 0 0 8px;
+  font-size: 1.25rem;
+}
 .staff-table {
   width: 100%;
   border-collapse: collapse;
-  margin-top: 16px;
+  margin-top: 8px;
 }
 .staff-table th,
 .staff-table td {
   text-align: left;
-  padding: 10px 8px;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.staff-table th {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.75;
 }

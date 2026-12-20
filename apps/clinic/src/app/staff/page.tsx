@@ -15,7 +15,12 @@ export const metadata: Metadata = {
 export default function StaffPage() {
   return (
     <main id="main" className="wrap section staff-view">
-      <p className="staff-badge">Demo persona: clinic front desk</p>
+      <header className="staff-head">
+        <a className="staff-brand" href="/">
+          Riverbend Health Clinic
+        </a>
+        <p className="staff-badge">Demo persona: clinic front desk</p>
+      </header>
       <h1>Today&apos;s new bookings</h1>
       <p>
         What the clinic sees when an assistant books for a patient: the code, the time, the doctor and the access support
@@ -25,7 +30,10 @@ export default function StaffPage() {
       <p>
         <a href="/">Back to the patient&apos;s side: the clinic&apos;s page</a>
       </p>
-      <StaffBoard />
+      <section className="staff-card" aria-labelledby="staff-board-heading">
+        <h2 id="staff-board-heading">Front desk board</h2>
+        <StaffBoard />
+      </section>
     </main>
   );
 }
