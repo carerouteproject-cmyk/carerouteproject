@@ -58,7 +58,7 @@ export function ClinicApp({ catalog }: { catalog: ClinicCatalog }) {
           <AssistantSection
             heading="Ask the clinic"
             intro="Ask about our doctors, or let it find you a time. Type or speak."
-            note="Your messages go to the AI provider you choose. Nothing is booked without your yes."
+            note="Your messages go to the AI provider you choose. Nothing is booked without your yes. Your conversation is kept only in this browser, for a week; New chat deletes it."
             ready={page !== null}
           />
         </section>

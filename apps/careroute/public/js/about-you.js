@@ -34,9 +34,9 @@ export class AboutYou {
     this.card = null;
   }
 
-  /** Show the question, unless the profile has something or the visitor said "later". */
+  /** Show the question, unless the profile has something, the visitor said "later" or they are already talking. */
   ask() {
-    if (!this.messages || !this.isEmpty() || AboutYou.saidLater()) {
+    if (!this.messages || !this.isEmpty() || AboutYou.saidLater() || this.messages.querySelector(".ns-msg.user")) {
       return;
     }
     this.card = AboutYou.buildCard({

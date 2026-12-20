@@ -8,6 +8,7 @@
 // Differences from the template:
 // - configuration is passed in, so four sites share one implementation;
 // - reviewDetails may be async, because our read-only checks ask the site's server;
+// - it brings back the visitor's last conversation (chat-history.js);
 // - it emits "careroute:assistant-ready" so the accessibility layer can attach.
 
 /**
@@ -60,6 +61,7 @@ export class AssistantMount {
       if (!needsKey) {
         this.greet();
       }
+      await AssistantMount.bringBackChat(booted.engine, needsKey);
       // Let the accessibility layer (voice, large text) attach to the live chat.
       window.dispatchEvent(new CustomEvent("careroute:assistant-ready", { detail: { engine: booted.engine } }));
       return booted.engine;
@@ -82,6 +84,22 @@ export class AssistantMount {
    */
   static needsKey(engine) {
     return !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo");
+  }
+
+  /**
+   * Show the visitor's last conversation and keep the new one. The assistant works
+   * without it, so a failure is only reported.
+   *
+   * @param {object} engine - The runtime engine.
+   * @param {boolean} needsKey - True while the visitor has no AI key.
+   */
+  static async bringBackChat(engine, needsKey) {
+    try {
+      const { ChatHistory } = await import("./chat-history.js");
+      new ChatHistory(engine, document.querySelector("#agent-app"), needsKey).start();
+    } catch (error) {
+      console.error("The conversation will not be kept", error);
+    }
   }
 
   /** Replace the runtime's general first chat message with the site's greeting. */

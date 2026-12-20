@@ -963,7 +963,8 @@ export class VoiceLayer {
     new MutationObserver((records) => {
       for (const record of records) {
         for (const node of record.addedNodes) {
-          if (!(node instanceof HTMLElement)) {
+          // A conversation that came back from the last visit is not read again.
+          if (!(node instanceof HTMLElement) || node.closest("[data-restored]")) {
             continue;
           }
           if (VoiceLayer.isReply(node) && !node.querySelector(".ns-widget")) {

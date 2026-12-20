@@ -18,6 +18,12 @@ const MAX_QUANTITY = 5;
 /** Most different products per order (mirrors the domain rule). */
 const MAX_LINES = 10;
 
+/** Where the basket is kept in the visitor's browser: product ids and quantities only. */
+const BASKET_KEY = "careroute.basket.v1";
+
+/** How long a basket is kept, like the conversation that filled it: a week. */
+const KEEP_FOR = 7 * 24 * 60 * 60 * 1000;
+
 /**
  * Holds what the page shows and the operations that change it.
  */
@@ -53,10 +59,51 @@ export class PharmacyPage {
 
   /** Record a visible change: bump the version, rebuild the snapshot, notify React. */
   changed() {
+    this.keepBasket();
     this.version += 1;
     this.snapshot = this.buildSnapshot();
     for (const listener of this.listeners) {
       listener();
+    }
+  }
+
+  /** Remember the basket, so closing the page by accident does not empty it. */
+  keepBasket() {
+    try {
+      if (this.basket.length) {
+        localStorage.setItem(BASKET_KEY, JSON.stringify({ savedAt: Date.now(), items: this.basketItems() }));
+      } else {
+        localStorage.removeItem(BASKET_KEY);
+      }
+    } catch {
+      // The basket lasts for this visit.
+    }
+  }
+
+  /**
+   * Bring back the basket of the last visit. Each product is read again from the pharmacy,
+   * so its price is today's and what has run out stays out.
+   */
+  async restoreBasket() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(BASKET_KEY) ?? "null");
+      if (!saved || !(Date.now() - saved.savedAt < KEEP_FOR)) {
+        return;
+      }
+      const found = await PharmacyApi.searchProducts({ ids: saved.items.map((item) => item.productId) });
+      const lines = [];
+      for (const { productId, quantity } of saved.items) {
+        const product = (found.products ?? []).find((item) => item.id === productId);
+        // What the visitor has added meanwhile wins.
+        const added = this.basket.some((line) => line.productId === productId);
+        if (product?.inStock && !added && Number.isInteger(quantity) && quantity > 0 && quantity <= MAX_QUANTITY) {
+          lines.push(PharmacyPage.lineOf(product, quantity));
+        }
+      }
+      this.basket = [...lines, ...this.basket].slice(0, MAX_LINES);
+      this.changed();
+    } catch (error) {
+      console.error("Could not bring the basket back", error);
     }
   }
 
@@ -150,10 +197,7 @@ export class PharmacyPage {
       if (!product.inStock) {
         return { ok: false, reason: `${product.name} is out of stock.`, field: "productId" };
       }
-      this.basket = [
-        ...this.basket,
-        { productId, name: product.name, price: product.price, requiresPrescription: product.requiresPrescription, quantity },
-      ];
+      this.basket = [...this.basket, PharmacyPage.lineOf(product, quantity)];
     }
     this.changed();
     return { ok: true, basket: structuredClone(this.basket), version: this.version };
@@ -211,6 +255,11 @@ export class PharmacyPage {
     return (found.products ?? []).find((product) => product.id === productId) ?? null;
   }
 
+  /** A basket line: what the page shows for a product, and how many packs. */
+  static lineOf(product, quantity) {
+    return { productId: product.id, name: product.name, price: product.price, requiresPrescription: product.requiresPrescription, quantity };
+  }
+
   /** Keep only the search fields, without empty values. */
   static cleanSearch(search) {
     const clean = {};
@@ -265,6 +314,8 @@ export class App {
     if (!App.loading) {
       App.loading = (info ? Promise.resolve(info) : PharmacyApi.info()).then((loaded) => {
         App.instance = new PharmacyPage(loaded);
+        // The page does not wait for it.
+        void App.instance.restoreBasket();
         return App.instance;
       });
     }
