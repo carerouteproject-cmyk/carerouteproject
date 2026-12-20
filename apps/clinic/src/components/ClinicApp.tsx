@@ -70,6 +70,9 @@ export function ClinicApp({ catalog }: { catalog: ClinicCatalog }) {
         <div className="wrap">
           <Brand />
           <p>Riverbend is a fictional city. This is a demo for the Open Agentic Web Challenge; no real appointments are made.</p>
+          <p>
+            <a href="/staff">Staff view (demo): see bookings arrive at the front desk</a>
+          </p>
         </div>
       </footer>
     </>

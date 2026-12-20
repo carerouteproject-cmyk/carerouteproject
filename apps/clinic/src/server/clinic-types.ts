@@ -45,3 +45,14 @@ export interface BookingReceipt {
   arrival: string;
   address: string;
 }
+
+/** One booking as the clinic staff view shows it: no patient name or phone. */
+export interface StaffAppointment {
+  code: string;
+  doctorName: string;
+  specialtyId: string;
+  startsAt: MomentInfo;
+  accessSupport: string[];
+  /** When it was booked, ISO 8601. */
+  bookedAt: string;
+}

@@ -1386,3 +1386,32 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* "Try the demo errand" under the greeting: public/js/demo-errand.js. */
+.board #agent-app .demo-errand {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.board #agent-app .demo-errand-start {
+  justify-self: start;
+  min-height: 44px;
+}
+.demo-errand-note {
+  margin: 0;
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+
+/* "Safe by design" in the privacy section: src/app/page.tsx. */
+.privacy h3 {
+  margin: 24px 0 8px;
+}
+.safety-list {
+  margin: 0;
+  padding-left: 1.2em;
+  display: grid;
+  gap: 6px;
+}

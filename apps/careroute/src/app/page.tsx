@@ -121,6 +121,13 @@ export default function HomePage() {
                 You type your name, phone and address only in the window of the site you are booking with. CareRoute has no
                 account and keeps nothing on a server.
               </p>
+              <h3 data-reveal="up">Safe by design</h3>
+              <ul className="safety-list" data-reveal="up">
+                <li>Nothing is booked or ordered without your yes, given with a key, in the service&apos;s own window.</li>
+                <li>CareRoute asks before it contacts each site, and shows what it will ask.</li>
+                <li>Replies from other sites are treated as information, not orders, and anything that cannot be undone still needs your yes.</li>
+                <li>Your AI key goes from your browser straight to the provider you chose, never to our server.</li>
+              </ul>
             </div>
             <div className="veil" aria-hidden="true">
               {["Name", "Phone", "Address"].map((field) => (

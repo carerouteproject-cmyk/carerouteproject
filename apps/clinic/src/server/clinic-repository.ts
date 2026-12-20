@@ -5,7 +5,7 @@
  * form, the assistant and partner sites all follow the same rules.
  */
 import "server-only";
-import { and, asc, eq, gte, lte } from "drizzle-orm";
+import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
 import { getDb, type Database } from "@careroute/db";
 import { appointments, doctors, slots, specialties } from "@careroute/db/schema/clinic";
 import { addDays, createReferenceCode, describeMoment, serviceTime, succeed, type Result } from "@careroute/domain";
@@ -24,7 +24,7 @@ import {
   type SlotSearch,
 } from "@careroute/domain/clinic";
 
-import type { BookingReceipt, ClinicCatalog, PublicSlot } from "./clinic-types";
+import type { BookingReceipt, ClinicCatalog, PublicSlot, StaffAppointment } from "./clinic-types";
 
 /** The most slots one search returns, so a tool result stays small. */
 const MAX_SEARCH_RESULTS = 40;
@@ -181,6 +181,39 @@ async function describeBooking(
     arrival: CLINIC_FACTS.arrival,
     address: CLINIC_FACTS.address,
   };
+}
+
+/** The most bookings the staff view lists. */
+const STAFF_VIEW_LIMIT = 12;
+
+/**
+ * The newest bookings, for the clinic staff view (/staff). It shows what the front desk
+ * needs to prepare (time, doctor, access support) and the public code, never the
+ * patient's name or phone: the view is public in this demo.
+ */
+export async function listRecentAppointments(): Promise<StaffAppointment[]> {
+  const rows = await getDb()
+    .select({
+      code: appointments.code,
+      accessNeeds: appointments.accessNeeds,
+      createdAt: appointments.createdAt,
+      startsAt: slots.startsAt,
+      doctorName: doctors.fullName,
+      specialtyId: doctors.specialtyId,
+    })
+    .from(appointments)
+    .innerJoin(slots, eq(slots.id, appointments.slotId))
+    .innerJoin(doctors, eq(doctors.id, slots.doctorId))
+    .orderBy(desc(appointments.createdAt))
+    .limit(STAFF_VIEW_LIMIT);
+  return rows.map((row) => ({
+    code: row.code,
+    doctorName: row.doctorName,
+    specialtyId: row.specialtyId,
+    startsAt: describeMoment(row.startsAt),
+    accessSupport: row.accessNeeds.map((need) => ACCESS_NEED_NAMES[need as keyof typeof ACCESS_NEED_NAMES] ?? need),
+    bookedAt: row.createdAt.toISOString(),
+  }));
 }
 
 /** The ids the catalog offers, for action schemas (enums stop the model inventing ids). */

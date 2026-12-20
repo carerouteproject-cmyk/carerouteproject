@@ -389,6 +389,15 @@ Supabase is live: the partner sites read `DATABASE_URL` from Vercel (set with `n
 
 Not yet tested: a full errand with a real model (needs an AI key in the panel's settings).
 
+For judges: CareRoute shows "▶ Try the demo errand" under the greeting once a model is
+connected (`public/js/demo-errand.js`; it types the manifest's first sample query and
+presses Send). The clinic has a public staff view at `/staff` (`StaffBoard.tsx`, polling
+`GET /api/appointments/recent`) that lists the newest bookings with code, time, doctor and
+access support, never names or phones. CareRoute's privacy section lists "Safe by design".
+The judge tour, security and community sections are in README.md; the Devpost draft is
+`docs/devpost-submission.md`. NANDA Index: an organization entry needs a DNS TXT record on
+a domain we control (we are on vercel.app), so it waits for the team's decision.
+
 To do, in order:
 1. **End-to-end run with a real model**: tune the coordinator's instructions from real
    conversations (appointment → arrive-by ride → pharmacy order).
