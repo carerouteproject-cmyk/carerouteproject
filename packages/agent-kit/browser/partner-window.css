@@ -400,6 +400,15 @@ body.page-window {
   padding: 0.3rem 1.2rem;
 }
 
+.page-bar .time-left {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.page-bar .time-left.low {
+  color: var(--danger, #9b1c1c);
+}
+
 .page-bar .confirmation {
   flex: 1;
   background: var(--page);
