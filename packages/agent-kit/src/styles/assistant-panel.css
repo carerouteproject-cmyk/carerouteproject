@@ -402,6 +402,80 @@
   font-size: inherit;
 }
 
+/* Its open list in the page's style. A browser without base-select shows its own list. */
+@supports (appearance: base-select) {
+  .board #agent-app .voice-picker select,
+  .voice-picker select::picker(select) {
+    appearance: base-select;
+  }
+
+  .board #agent-app .ns-inputbar .voice-picker select {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 14px 0 4px;
+    cursor: pointer;
+  }
+
+  /* A thin arrow that turns while the list is open. */
+  .voice-picker select::picker-icon {
+    content: "";
+    width: 7px;
+    height: 7px;
+    margin-top: -4px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    transition: transform 0.2s;
+  }
+
+  .voice-picker select:open::picker-icon {
+    margin-top: 4px;
+    transform: rotate(225deg);
+  }
+
+  .voice-picker select::picker(select) {
+    min-width: 150px;
+    margin: 8px 0;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--surface);
+    box-shadow: var(--shadow);
+    color: var(--ink);
+  }
+
+  .voice-picker option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 12px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .voice-picker option:is(:hover, :focus-visible) {
+    background: var(--pale);
+  }
+
+  .voice-picker option:checked {
+    background: var(--mint);
+    color: var(--green);
+  }
+
+  .voice-picker option:focus-visible {
+    outline: 2px solid var(--green);
+    outline-offset: -2px;
+  }
+
+  .voice-picker option::checkmark {
+    order: 1;
+    content: "✓";
+  }
+}
+
 /* Line icons in place of the voice kit's emoji. */
 .board #agent-app .voice-button > [aria-hidden] {
   width: 18px;
