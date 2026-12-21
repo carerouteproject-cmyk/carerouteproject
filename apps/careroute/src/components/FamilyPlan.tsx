@@ -22,7 +22,7 @@ export function FamilyPlan() {
   }
   if (!plan || !plan.steps.length) {
     return (
-      <section className="family-card">
+      <section className="card family-card">
         <h1>No errand in this link</h1>
         <p>The link may be cut short. Ask for it again: it is made in CareRoute, under My errand, with Share with family.</p>
       </section>
@@ -32,7 +32,7 @@ export function FamilyPlan() {
     ? new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${plan.sharedOn}T12:00:00Z`))
     : "";
   return (
-    <section className="family-card" aria-labelledby="family-heading">
+    <section className="card family-card" aria-labelledby="family-heading">
       <h1 id="family-heading">
         A shared <span className="highlight">errand</span>
       </h1>

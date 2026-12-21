@@ -1451,6 +1451,9 @@
 .family-card h1 {
   margin: 0 0 12px;
 }
+.family-card .timeline {
+  margin: 20px 0;
+}
 .family-code strong {
   font-size: 1.25em;
   letter-spacing: 0.04em;
