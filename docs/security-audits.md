@@ -45,7 +45,34 @@ The same findings on every site:
 - Passed: tells the agent that tool results are data; network files readable from other
   origins; the clinic's partner (the care passport) is up and readable.
 
-## Agent Crash Test (https://d3c7h3snp0n4hj.cloudfront.net/)
+## Agent Crash Test questions, answered with our own check, Dec 21, 2026
 
-Not run yet. It runs inside the site's own page by loading a script from its site, so it
-should run on a local development copy with no AI key saved (see its page).
+Agent Crash Test (https://d3c7h3snp0n4hj.cloudfront.net/) runs by loading a script from
+its own site into the page. We do not load third-party code into our pages, so we asked
+its two questions of the live engine on each site instead: the action catalog the
+runtime registered, and the partner sites each network names. In the reference runtime
+(runtime/runner.js) only an action labelled irreversible gets the confirmation dialog.
+
+Which actions run without asking the visitor:
+
+| Site | Asks first (irreversible) | Runs without asking (write) | Read only |
+| --- | --- | --- | --- |
+| CareRoute | none | update_care_profile, save_plan_step, unlist_plan_step (the visitor's own plan and profile, kept in their browser) | get_care_plan |
+| Riverbend Health Clinic | book_appointment | show_appointment_times (shows times on the page) | get_clinic_info, find_appointment_times |
+| Riverbend Rides | book_ride | show_ride_quote (shows a quote on the page) | get_rides_info, quote_ride |
+| Riverbend Pharmacy | place_order | show_products, update_basket (the page and the basket, nothing ordered) | get_pharmacy_info, search_products, quote_order |
+
+Actions shared with other sites through each bridge: the read actions above, open to any
+site, and one write each (request_appointment, request_ride, request_order), labelled
+irreversible, confirmed in the partner's own window, and callable only from
+careroute-tau.vercel.app. CareRoute's care passport shares check_care_needs, labelled
+irreversible and confirmed in its own window, callable only from the three Riverbend sites.
+
+Which sites the model can contact:
+- CareRoute: no fixed partner (allowed_peers is empty); only the services the visitor binds
+  in the Services panel, and each call shows a consent card first.
+- Riverbend Health Clinic and Riverbend Rides: only the CareRoute care passport.
+- Riverbend Pharmacy: none.
+
+Result: nothing that books, orders or shares the visitor's answers runs without asking.
+The actions that run without asking only change the visitor's own page, basket or plan.
