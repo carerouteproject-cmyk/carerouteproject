@@ -115,6 +115,7 @@ export class RideWindow {
       }),
       cancelReason: "The visitor cancelled in the Riverbend Rides window. Nothing was booked.",
       stylesheet: new URL("./ride-window.css", import.meta.url).href,
+      logo: new URL("./logo.svg", import.meta.url).href,
     });
     return window.open();
   }

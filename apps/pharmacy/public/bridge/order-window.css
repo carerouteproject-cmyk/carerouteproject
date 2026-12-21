@@ -1,6 +1,19 @@
-/* The pharmacy order window: the shared window styles in the pharmacy's color. */
+/* Riverbend Pharmacy's booking window: the shared window styles in Riverbend Pharmacy's colors (its pages' --green and --mint). */
 @import url("../kit/partner-window.css");
 
 :root {
   --brand: #4d5a27;
+  --mint: #e4e9d4;
+}
+
+:root[data-theme="dark"] {
+  --brand: #ccd89f;
+  --mint: #353d22;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --brand: #ccd89f;
+    --mint: #353d22;
+  }
 }

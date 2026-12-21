@@ -32,6 +32,8 @@ export class PartnerWindow {
    * @param {(result: object) => object} config.resultForAgent - What the calling assistant gets back. No personal data.
    * @param {string} config.cancelReason - The reason the assistant gets when the visitor cancels.
    * @param {string} config.stylesheet - URL of the site's window stylesheet.
+   * @param {string} [config.logo] - URL of the site's logo mark, the same one its pages show.
+   * @param {{src: string}} [config.picture] - A decorative picture for the summary, such as the doctor's face.
    */
   constructor(config) {
     this.config = config;
@@ -91,16 +93,15 @@ export class PartnerWindow {
   open() {
     return new Promise((resolve) => {
       this.resolve = resolve;
-      document.title = this.config.siteName;
+      document.title = `${this.config.title} · ${this.config.siteName}`;
+      PartnerWindow.applyDisplaySettings();
       const sheet = document.createElement("link");
       sheet.rel = "stylesheet";
       sheet.href = this.config.stylesheet;
       document.head.append(sheet);
       this.box = PartnerWindow.element("main", "", "booking-window");
       this.box.append(this.intro(), this.summary(), this.form());
-      const header = document.createElement("header");
-      header.append(PartnerWindow.element("span", this.config.siteName, "brand"));
-      document.body.append(header, this.box);
+      document.body.append(this.header(), this.box);
       this.speakOnFocus();
       const fieldNames = this.config.fields.map((field) => field.label).join(", then ");
       this.speak(
@@ -117,11 +118,58 @@ export class PartnerWindow {
     });
   }
 
+  /**
+   * Use the text size and theme the visitor chose on this site's pages (same origin, so
+   * the same saved settings), so the window looks like the page it belongs to.
+   */
+  static applyDisplaySettings() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("careroute.display.v1") || "{}") || {};
+      if (saved.text) {
+        document.documentElement.dataset.text = saved.text;
+      }
+      if (saved.theme) {
+        document.documentElement.dataset.theme = saved.theme;
+      }
+    } catch {
+      // No saved settings: the window follows the system's light or dark mode.
+    }
+  }
+
+  /** The site's own header, as on its pages: logo, name, and that this window is safe. */
+  header() {
+    const header = document.createElement("header");
+    const brand = PartnerWindow.element("span", "", "brand");
+    if (this.config.logo) {
+      const logo = document.createElement("img");
+      Object.assign(logo, { src: this.config.logo, alt: "", width: 32, height: 32 });
+      brand.append(logo);
+    }
+    // "Riverbend Health Clinic": the first word stays, the rest hides on narrow windows.
+    const [first, ...rest] = this.config.siteName.split(" ");
+    const name = PartnerWindow.element("span", first);
+    if (rest.length) {
+      name.append(" ", PartnerWindow.element("span", rest.join(" "), "brand-rest"));
+    }
+    brand.append(name);
+    header.append(brand, PartnerWindow.element("span", "Secure booking window", "secure"));
+    return header;
+  }
+
+  /** The heading, with its last word highlighted as on the sites' pages. */
+  heading() {
+    const words = this.config.title.split(" ");
+    const last = words.pop();
+    const heading = PartnerWindow.element("h1", words.length ? `${words.join(" ")} ` : "");
+    heading.append(PartnerWindow.element("span", last, "highlight"));
+    return heading;
+  }
+
   /** Say which site asked, and where the visitor's details go. */
   intro() {
     const intro = PartnerWindow.element("section", "", "intro");
     intro.append(
-      PartnerWindow.element("h1", this.config.title),
+      this.heading(),
       PartnerWindow.element(
         "p",
         `The assistant on ${this.caller} asked ${this.config.siteName} to book this for you. Type ${this.config.detailsNote} here, not in the chat. When you confirm, the chat gets only the booking code and times, not your details.`,
@@ -134,6 +182,16 @@ export class PartnerWindow {
   summary() {
     const card = PartnerWindow.element("section", "", "panel");
     card.setAttribute("aria-label", "What you are booking");
+    const lines = PartnerWindow.element("div", "", "lines");
+    if (this.config.picture?.src) {
+      const picture = document.createElement("img");
+      Object.assign(picture, { src: this.config.picture.src, alt: "", width: 72, height: 72, className: "picture" });
+      // A missing picture simply leaves the card without it.
+      picture.addEventListener("error", () => picture.remove());
+      card.append(picture);
+      card.classList.add("with-picture");
+    }
+    card.append(lines);
     for (const line of this.config.summaryLines) {
       // A line such as "When: Tuesday" shows its label in bold.
       const [, label, rest] = line.match(/^([A-Z][a-z ]{1,14}): (.+)$/) ?? [];
@@ -141,7 +199,7 @@ export class PartnerWindow {
       if (label) {
         text.prepend(PartnerWindow.element("strong", label));
       }
-      card.append(text);
+      lines.append(text);
     }
     return card;
   }
@@ -164,6 +222,7 @@ export class PartnerWindow {
     const { choices } = this.config;
     if (choices) {
       const group = document.createElement("fieldset");
+      group.className = "choices";
       group.append(PartnerWindow.element("legend", choices.legend));
       for (const item of choices.items) {
         const label = PartnerWindow.element("label", "", "check");

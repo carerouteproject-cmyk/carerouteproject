@@ -1,6 +1,19 @@
-/* The rides booking window: the shared window styles in Riverbend Rides' color. */
+/* Riverbend Rides's booking window: the shared window styles in Riverbend Rides's colors (its pages' --green and --mint). */
 @import url("../kit/partner-window.css");
 
 :root {
   --brand: #7a2d45;
+  --mint: #efe5df;
+}
+
+:root[data-theme="dark"] {
+  --brand: #f2b3c4;
+  --mint: #43282f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --brand: #f2b3c4;
+    --mint: #43282f;
+  }
 }

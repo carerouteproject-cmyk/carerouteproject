@@ -1,23 +1,66 @@
 /* Styles of the window a site opens for a partner's booking (kit/partner-window.js).
-   The same language as the sites: white space, rounded surfaces, pill buttons, large text
-   and strong contrast, because CareRoute's visitors may have low vision.
-   Each site sets --brand in its own small stylesheet that imports this one. */
+   The same look as the sites' redesigned pages: the site's logo in a light header, a
+   large heading with one highlighted word, soft rounded cards, choices as pills and
+   black pill buttons. Large text and strong contrast, because CareRoute's visitors may
+   have low vision. It follows the text size and theme the visitor chose on the site.
+   Each site sets --brand and --mint (light and dark) in a small stylesheet that imports
+   this one. */
 
 :root {
   --ink: #0e1513;
   --muted: #55605b;
-  --paper: #ffffff;
-  --line: #dfe6e9;
+  --page: #ffffff;
+  --pale: #f1f6f9;
+  --line: #dde7ee;
   --field: #7f8b85;
+  --solid: #0e1513;
+  --on-solid: #ffffff;
   --brand: #0b5f8a;
-  --tint: color-mix(in srgb, var(--brand) 9%, #ffffff);
+  --mint: #d3e8f4;
   --error: #a3271f;
   --error-soft: #fbe9e7;
   font-family: Figtree, "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
-  font-size: 120%;
+  font-size: 118%;
   line-height: 1.45;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--page);
+  color-scheme: light;
+}
+
+/* Dark mode: the visitor's choice on the site, or the system's when they made none. */
+:root[data-theme="dark"] {
+  --ink: #eef3f1;
+  --muted: #a9b4af;
+  --page: #0b1114;
+  --pale: #152027;
+  --line: #2a3a44;
+  --field: #8b9893;
+  --solid: #eef3f1;
+  --on-solid: #0b1114;
+  --error: #ffb4a9;
+  --error-soft: #3a1c19;
+  color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ink: #eef3f1;
+    --muted: #a9b4af;
+    --page: #0b1114;
+    --pale: #152027;
+    --line: #2a3a44;
+    --field: #8b9893;
+    --solid: #eef3f1;
+    --on-solid: #0b1114;
+    --error: #ffb4a9;
+    --error-soft: #3a1c19;
+    color-scheme: dark;
+  }
+}
+
+/* The site's "Larger text" setting. */
+:root[data-text="large"] {
+  font-size: 135%;
 }
 
 *,
@@ -30,25 +73,63 @@ body {
   margin: 0;
 }
 
+/* The site's header: logo and name on the page's own background, as on its pages. */
 header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 0.6rem;
-  padding: 0.9rem 1.25rem;
-  background: var(--brand);
-  color: #ffffff;
-  font-weight: 600;
+  padding: 0.85rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+  background: color-mix(in srgb, var(--page) 92%, transparent);
+  backdrop-filter: blur(10px);
 }
 
-/* A shield: the visitor is on the providing site itself. */
-header::before {
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.brand img {
+  width: 2rem;
+  height: 2rem;
+}
+
+/* "Secure booking window", with a shield: the visitor is on the site itself. */
+.secure {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.8rem;
+  border-radius: 999px;
+  background: var(--pale);
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.secure::before {
   content: "";
-  width: 1.4rem;
-  height: 1.4rem;
+  width: 1rem;
+  height: 1rem;
   background: currentColor;
   --shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 4 6v6c0 5 3.500 8 8 9 4.500-1 8-4 8-9V6zM9 12l2 2 4-4'/%3E%3C/svg%3E");
   -webkit-mask: var(--shape) center / contain no-repeat;
   mask: var(--shape) center / contain no-repeat;
+}
+
+@media (max-width: 30rem) {
+  .brand-rest {
+    display: none;
+  }
 }
 
 h1,
@@ -60,51 +141,99 @@ p {
 h1,
 h2 {
   font-weight: 600;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
 }
 
 h1 {
-  font-size: 1.75rem;
+  font-size: clamp(1.9rem, 6vw, 2.4rem);
 }
 
 h2 {
   font-size: 1.5rem;
 }
 
+/* One highlighted word, as in the sites' headlines. */
+.highlight {
+  position: relative;
+  z-index: 0;
+  display: inline-block;
+  padding: 0 0.12em;
+  white-space: nowrap;
+}
+
+.highlight::before {
+  content: "";
+  position: absolute;
+  inset: 0.06em -0.02em -0.06em;
+  z-index: -1;
+  border-radius: 0.16em;
+  background: var(--mint);
+  transform: rotate(-1.4deg);
+}
+
 .booking-window {
   display: grid;
-  gap: 1.1rem;
+  gap: 1.3rem;
   max-width: 38rem;
   margin: 0 auto;
-  padding: 1.5rem 1.25rem 2rem;
+  padding: 1.6rem 1.25rem 2.2rem;
 }
 
 .intro p {
-  margin-top: 0.6rem;
+  margin-top: 0.8rem;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.92rem;
 }
 
-/* What is being booked. */
+/* What is being booked: a soft card, with the doctor's face when there is one. */
 .panel,
 .confirmation {
   display: grid;
   gap: 0.35rem;
-  padding: 1.1rem 1.25rem;
-  border-radius: 1.1rem;
-  background: var(--tint);
+  padding: 1.2rem 1.3rem;
+  border-radius: 1.5rem;
+  background: var(--pale);
 }
 
-.panel > p strong {
-  display: inline-block;
-  min-width: 4.5rem;
+.panel.with-picture {
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 1rem;
+}
+
+.panel .picture {
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--mint);
+}
+
+.lines {
+  display: grid;
+  gap: 0.35rem;
+}
+
+/* "When  Mon, Dec 28": the label in its own column, so a long value wraps under itself. */
+.lines p:has(> strong) {
+  display: grid;
+  grid-template-columns: 5rem 1fr;
+  gap: 0.5rem;
+}
+
+.lines strong {
   font-weight: 600;
 }
 
+.confirmation {
+  border: 2px solid var(--brand);
+}
+
 form.panel {
-  gap: 1.1rem;
+  gap: 1.3rem;
   padding: 0;
+  border-radius: 0;
   background: none;
 }
 
@@ -117,7 +246,7 @@ fieldset {
 
 legend {
   padding: 0;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.6rem;
   font-size: 1.1rem;
   font-weight: 600;
 }
@@ -128,7 +257,7 @@ legend {
 }
 
 .field + .field {
-  margin-top: 0.8rem;
+  margin-top: 0.9rem;
 }
 
 .field label {
@@ -138,11 +267,11 @@ legend {
 input[type="text"],
 input[type="tel"] {
   width: 100%;
-  min-height: 3rem;
-  padding: 0.5rem 1rem;
+  min-height: 3.1rem;
+  padding: 0.5rem 1.1rem;
   border: 1px solid var(--field);
-  border-radius: 0.85rem;
-  background: var(--paper);
+  border-radius: 1rem;
+  background: var(--page);
   color: var(--ink);
   font: inherit;
 }
@@ -152,18 +281,38 @@ input[aria-invalid="true"] {
   box-shadow: inset 0 0 0 1px var(--error);
 }
 
-.check {
+/* Optional choices as pills, as "What would help you?" on the sites. */
+.choices {
   display: flex;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.choices legend {
+  width: 100%;
+}
+
+.check {
+  display: inline-flex;
   align-items: center;
-  gap: 0.6rem;
-  min-height: 2.6rem;
+  gap: 0.55rem;
+  min-height: 2.9rem;
+  padding: 0.35rem 1rem 0.35rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--page);
   cursor: pointer;
+}
+
+.check:has(input:checked) {
+  border-color: var(--brand);
+  background: var(--mint);
 }
 
 .check input {
   flex: none;
-  width: 1.4rem;
-  height: 1.4rem;
+  width: 1.3rem;
+  height: 1.3rem;
   margin: 0;
   accent-color: var(--brand);
 }
@@ -174,22 +323,28 @@ input[aria-invalid="true"] {
   gap: 0.7rem;
 }
 
+/* Black pill buttons, as the sites' main buttons. */
 button {
-  min-height: 3.1rem;
-  padding: 0.4rem 1.6rem;
-  border: 1px solid var(--brand);
+  min-height: 3.2rem;
+  padding: 0.4rem 1.7rem;
+  border: 1px solid var(--solid);
   border-radius: 999px;
-  background: var(--brand);
-  color: #ffffff;
+  background: var(--solid);
+  color: var(--on-solid);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
 }
 
 button.secondary {
-  border-color: var(--field);
-  background: var(--paper);
+  border-color: var(--line);
+  background: var(--page);
   color: var(--ink);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: progress;
 }
 
 :focus-visible {
@@ -204,6 +359,14 @@ button.secondary {
 
 form > .field-error:not([hidden]) {
   padding: 0.7rem 1rem;
-  border-radius: 0.85rem;
+  border-radius: 1rem;
   background: var(--error-soft);
+}
+
+/* The booking code is what the visitor needs to keep: make it the largest line. */
+.confirmation h2 + p {
+  margin-top: 0.3rem;
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }

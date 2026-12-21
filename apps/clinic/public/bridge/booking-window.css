@@ -1,6 +1,19 @@
-/* The clinic's booking window: the shared window styles in the clinic's color. */
+/* Riverbend Health Clinic's booking window: the shared window styles in Riverbend Health Clinic's colors (its pages' --green and --mint). */
 @import url("../kit/partner-window.css");
 
 :root {
   --brand: #0b5f8a;
+  --mint: #d3e8f4;
+}
+
+:root[data-theme="dark"] {
+  --brand: #8fd0f2;
+  --mint: #1b4058;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --brand: #8fd0f2;
+    --mint: #1b4058;
+  }
 }

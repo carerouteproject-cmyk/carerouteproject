@@ -21,6 +21,18 @@ export class BookingWindow {
     { id: "companion", name: "A companion joins the visit" },
   ];
 
+  /**
+   * The doctor's face picture in this folder, named after the doctor ("Dr. Hana Sato"
+   * becomes faces/dr-hana-sato.webp). A doctor without one gets no picture.
+   *
+   * @param {string} doctorName
+   * @returns {string} The picture's URL.
+   */
+  static faceOf(doctorName) {
+    const slug = String(doctorName).toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");
+    return new URL(`./faces/${slug}.webp`, import.meta.url).href;
+  }
+
   /** Describe the shared write. */
   static definition() {
     return {
@@ -105,6 +117,9 @@ export class BookingWindow {
       }),
       cancelReason: "The visitor cancelled in the clinic's window. Nothing was booked.",
       stylesheet: new URL("./booking-window.css", import.meta.url).href,
+      logo: new URL("./logo.svg", import.meta.url).href,
+      // The doctor's face, as on the clinic's doctor cards (AI-made, fictional doctors).
+      picture: { src: BookingWindow.faceOf(summary.doctorName) },
     });
     return window.open();
   }

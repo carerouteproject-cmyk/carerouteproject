@@ -84,6 +84,7 @@ export class OrderWindow {
       }),
       cancelReason: "The visitor cancelled in the Riverbend Pharmacy window. Nothing was ordered.",
       stylesheet: new URL("./order-window.css", import.meta.url).href,
+      logo: new URL("./logo.svg", import.meta.url).href,
     });
     return window.open();
   }
