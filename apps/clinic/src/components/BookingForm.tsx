@@ -27,9 +27,11 @@ interface Props {
   /** The visitor wants another time. */
   onCancel: () => void;
   onBooked: () => void;
+  /** Access support to start checked, such as what a partner site's visitor asked for. */
+  accessNeeds?: string[];
 }
 
-export function BookingForm({ page, slot, time, when, onCancel, onBooked }: Props) {
+export function BookingForm({ page, slot, time, when, onCancel, onBooked, accessNeeds = [] }: Props) {
   const [error, setError] = useState<{ field?: string; reason: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -102,7 +104,7 @@ export function BookingForm({ page, slot, time, when, onCancel, onBooked }: Prop
           <div className="helps">
             {ACCESS_NEEDS.map((need) => (
               <label key={need.id} className="help">
-                <input type="checkbox" name="accessNeeds" value={need.id} />
+                <input type="checkbox" name="accessNeeds" value={need.id} defaultChecked={accessNeeds.includes(need.id)} />
                 <span>{need.name}</span>
               </label>
             ))}

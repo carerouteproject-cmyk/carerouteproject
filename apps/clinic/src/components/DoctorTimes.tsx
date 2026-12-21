@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { datePart, dayOf, openDays, timeOf, whenOf } from "@/lib/clinic-calendar";
 import type { ClinicPage, ResultsPanel } from "@/lib/clinic-page-types";
 import type { PublicDoctor } from "@/server/clinic-types";
+import type { PartnerBookingRequest } from "@/lib/partner-booking";
 import { BookingForm } from "./BookingForm";
 import { Icon } from "@careroute/agent-kit/icon";
 
@@ -27,10 +28,12 @@ interface Props {
   onDoctor: (doctor: PublicDoctor) => void;
   onClose: () => void;
   onBooked: () => void;
+  /** A partner site's request for this doctor: its time starts chosen. */
+  partner?: PartnerBookingRequest | null;
 }
 
-export function DoctorTimes({ page, doctor, results, others, today, onDoctor, onClose, onBooked }: Props) {
-  const [slotId, setSlotId] = useState<string | null>(null);
+export function DoctorTimes({ page, doctor, results, others, today, onDoctor, onClose, onBooked, partner }: Props) {
+  const [slotId, setSlotId] = useState<string | null>(partner?.slotId ?? null);
   const [busy, setBusy] = useState(false);
   const form = useRef<HTMLDivElement>(null);
 
@@ -130,6 +133,7 @@ export function DoctorTimes({ page, doctor, results, others, today, onDoctor, on
             when={whenOf(selected)}
             onCancel={() => setSlotId(null)}
             onBooked={onBooked}
+            accessNeeds={partner?.slotId === selected.slotId ? partner.accessNeeds : []}
           />
         </div>
       ) : null}

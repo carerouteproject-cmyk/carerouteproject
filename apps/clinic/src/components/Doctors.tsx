@@ -12,6 +12,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { roomOf, soonestDays, whenOf } from "@/lib/clinic-calendar";
 import type { ClinicPage, ResultsPanel } from "@/lib/clinic-page-types";
 import type { ClinicCatalog, PublicDoctor } from "@/server/clinic-types";
+import { readPartnerBooking, reportPartnerBooking } from "@/lib/partner-booking";
 import { DoctorTimes } from "./DoctorTimes";
 import { initialsOf, picturesOf } from "./doctor-portraits";
 import { Icon, type IconName } from "@careroute/agent-kit/icon";
@@ -61,6 +62,22 @@ function BookableTeam({ page }: { page: ClinicPage }) {
   const [soonest] = useState(soonestDays);
   const section = useRef<HTMLDivElement>(null);
   const ticket = useRef<HTMLDivElement>(null);
+  // A partner site's booking, when this page runs inside the clinic's booking window.
+  const [partner] = useState(readPartnerBooking);
+  const [bookingBefore] = useState(lastBooking);
+
+  // Open the partner's doctor on the asked day, with the time chosen (see DoctorTimes).
+  useEffect(() => {
+    if (!partner) return;
+    void page.showTimes({ specialtyId: partner.specialtyId, doctorId: partner.doctorId, fromDate: partner.day, toDate: partner.day }).then(() =>
+      requestAnimationFrame(() => section.current?.querySelector(".opened")?.scrollIntoView({ block: "start" })),
+    );
+  }, [page, partner]);
+
+  // Once booked here, the window returns the code to the partner's assistant.
+  useEffect(() => {
+    if (partner && lastBooking && lastBooking !== bookingBefore) reportPartnerBooking(lastBooking);
+  }, [partner, lastBooking, bookingBefore]);
 
   const results = panel.criteria && panel !== closed ? panel : null;
   const openId = results ? (results.criteria?.doctorId ?? results.slots[0]?.doctorId) : undefined;
@@ -180,6 +197,7 @@ function BookableTeam({ page }: { page: ClinicPage }) {
               );
             }}
             onBooked={showTicket}
+            partner={partner?.doctorId === doctor.id ? partner : null}
           />
         )}
       />

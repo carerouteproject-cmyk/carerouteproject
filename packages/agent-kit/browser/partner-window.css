@@ -370,3 +370,43 @@ form > .field-error:not([hidden]) {
   font-weight: 600;
   letter-spacing: 0.02em;
 }
+
+/* A booking finished on the site's real page (kit/partner-page-window.js): a slim bar
+   that says which site asked, with Cancel, and the page filling the rest of the window. */
+body.page-window {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.page-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  padding: 0.7rem 1.1rem;
+  border-bottom: 1px solid var(--line);
+  background: var(--mint);
+  font-size: 0.85rem;
+}
+
+.page-bar p {
+  flex: 1 1 20rem;
+}
+
+.page-bar button {
+  min-height: 2.6rem;
+  padding: 0.3rem 1.2rem;
+}
+
+.page-bar .confirmation {
+  flex: 1;
+  background: var(--page);
+}
+
+.page-frame {
+  flex: 1;
+  width: 100%;
+  border: 0;
+}

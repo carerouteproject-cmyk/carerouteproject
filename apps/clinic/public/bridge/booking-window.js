@@ -1,11 +1,12 @@
 // The booking the clinic shares with partner sites, such as CareRoute.
 //
-// A partner's booking opens a window on the clinic's own origin (the shared
-// PartnerWindow), where the visitor checks the time and types the patient's details.
+// A partner's booking opens a window on the clinic's own origin. It shows the clinic's
+// real page (the shared PartnerPageWindow) with the doctor, day and time already chosen,
+// and the visitor checks it and types the patient's details in the page's own form.
 // The calling assistant gets back only the appointment code and what was booked: names
 // and phone numbers never pass through any agent or partner.
 
-import { PartnerWindow } from "../kit/partner-window.js";
+import { PartnerPageWindow } from "../kit/partner-page-window.js";
 import { ClinicApi } from "../js/clinic-api.js";
 import { WRITE_CALLERS } from "../js/partners.js";
 
@@ -29,8 +30,38 @@ export class BookingWindow {
    * @returns {string} The picture's URL.
    */
   static faceOf(doctorName) {
-    const slug = String(doctorName).toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");
-    return new URL(`./faces/${slug}.webp`, import.meta.url).href;
+    return new URL(`./faces/${BookingWindow.doctorIdOf(doctorName)}.webp`, import.meta.url).href;
+  }
+
+  /**
+   * The doctor's id in the clinic's catalog, from their name ("Dr. Hana Sato" is
+   * dr-hana-sato), as the page's doctor cards use it.
+   *
+   * @param {string} doctorName
+   * @returns {string}
+   */
+  static doctorIdOf(doctorName) {
+    return String(doctorName).toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, "");
+  }
+
+  /**
+   * The clinic's page with this time chosen: see src/lib/partner-booking.ts.
+   *
+   * @param {string} slotId
+   * @param {object} summary - The slot check's summary.
+   * @param {string[]} accessNeeds
+   * @returns {string}
+   */
+  static pageUrlOf(slotId, summary, accessNeeds) {
+    const params = new URLSearchParams({
+      slot: slotId,
+      doctor: BookingWindow.doctorIdOf(summary.doctorName),
+      specialty: summary.specialtyId,
+      // The ISO time carries the clinic's offset, so its date is the clinic's day.
+      day: summary.startsAt.iso.slice(0, 10),
+      needs: accessNeeds.join(","),
+    });
+    return new URL(`../#partner-booking&${params}`, import.meta.url).href;
   }
 
   /** Describe the shared write. */
@@ -82,30 +113,18 @@ export class BookingWindow {
       return { ok: false, reason: probe.reason };
     }
     const { summary } = probe;
-    const window = new PartnerWindow({
+    const window = new PartnerPageWindow({
       siteName: "Riverbend Health Clinic",
-      title: "Confirm your appointment",
+      title: "Book your appointment",
       callerOrigin: context?.callerOrigin,
-      detailsNote: "the patient's details",
-      summaryLines: [
-        `When: ${summary.startsAt.label}`,
-        `Doctor: ${summary.doctorName}`,
-        `Length: ${summary.durationMinutes} minutes`,
-        `Where: ${summary.address}`,
-        summary.arrival,
-      ],
-      fields: [
-        { name: "fullName", label: "Patient's full name", autocomplete: "name", maxLength: 80 },
-        { name: "phone", label: "Phone number", type: "tel", autocomplete: "tel", maxLength: 24 },
-      ],
-      choices: { legend: "Access support (optional)", name: "accessNeeds", items: BookingWindow.ACCESS_NEEDS, checked: args.accessNeeds ?? [] },
-      confirmLabel: "Book the appointment",
-      submit: (values) => ClinicApi.book({ slotId: args.slotId, ...values, note: "" }),
-      confirmation: ({ receipt }) => ({
+      pageUrl: BookingWindow.pageUrlOf(args.slotId, summary, args.accessNeeds ?? []),
+      task: "The time is already chosen on the page below: check it, type the patient's name and phone, and press Book.",
+      summaryLines: [`${summary.startsAt.label} with ${summary.doctorName}, ${summary.durationMinutes} minutes.`, summary.arrival],
+      confirmation: (receipt) => ({
         heading: "Your appointment is booked",
         lines: [`Code: ${receipt.code}`, `${receipt.startsAt.label} with ${receipt.doctorName}.`],
       }),
-      resultForAgent: ({ receipt }) => ({
+      resultForAgent: (receipt) => ({
         ok: true,
         code: receipt.code,
         when: receipt.startsAt,
@@ -113,13 +132,10 @@ export class BookingWindow {
         accessSupport: receipt.accessSupport,
         arrival: receipt.arrival,
         address: receipt.address,
-        note: "Booked. The visitor checked it and typed the patient's details in the clinic's window, which has now closed.",
+        note: "Booked. The visitor checked it and typed the patient's details on the clinic's page, in the clinic's window.",
       }),
       cancelReason: "The visitor cancelled in the clinic's window. Nothing was booked.",
       stylesheet: new URL("./booking-window.css", import.meta.url).href,
-      logo: new URL("./logo.svg", import.meta.url).href,
-      // The doctor's face, as on the clinic's doctor cards (AI-made, fictional doctors).
-      picture: { src: BookingWindow.faceOf(summary.doctorName) },
     });
     return window.open();
   }

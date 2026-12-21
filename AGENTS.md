@@ -406,6 +406,13 @@ booking. `packages/agent-kit/browser/visitor-time.js` (installed first in CareRo
 `site.js`) patches `DeadlineClock.prototype` to pause every running clock while a
 `.ns-action-window` card waits or a window this page opened is still open, then moves the
 deadline on by as long. Remove it if Cognizant's runtime adds the pause itself.
+**The clinic's booking window shows the clinic's real page.** `bridge/booking-window.js` uses
+`kit/partner-page-window.js` (PartnerPageWindow): a slim bar (which site asked, Cancel) over
+a same-origin frame of `/#partner-booking&slot=…&doctor=…&specialty=…&day=…&needs=…`.
+`src/lib/partner-booking.ts` reads that hash only when the parent is the same origin; the
+doctors section then opens that doctor's day with the time chosen and the needs checked,
+and once booked posts the receipt (`careroute-partner-booking/v1`) to the window, which
+returns only the code and times to the caller. Rides and pharmacy still use the form window.
 **Booking windows look like the redesigned pages.** `packages/agent-kit/browser/partner-window.{js,css}`
 (copied to each site's `public/kit/`) draws the site's own header (`bridge/logo.svg`, the same
 mark as its nav, plus a "Secure booking window" chip), a heading with its last word
