@@ -4,6 +4,7 @@
  * in its side panel. Checking out takes the place of the shelves, with the basket beside it.
  */
 import { useEffect, useRef, useState } from "react";
+import { readPartnerOrder, reportPartnerBooking } from "@/lib/partner-booking";
 import { dollars, orderDays } from "@/lib/pharmacy-words";
 import type { OrderRequest, PharmacyPage, PharmacySnapshot, Refusal } from "@/lib/pharmacy-page-types";
 import type { OrderQuote, PublicProduct } from "@/server/pharmacy-types";
@@ -54,6 +55,9 @@ export function Store({ page, info, catalog, results, basket, lastOrder }: Props
   const packs = basket.reduce((sum, line) => sum + line.quantity, 0);
   const cents = basket.reduce((sum, line) => sum + line.price.cents * line.quantity, 0);
   const aisle = useRef<HTMLDivElement>(null);
+  // A partner site's order, when this page runs inside the pharmacy's booking window.
+  const [partner] = useState(readPartnerOrder);
+  const [orderBefore] = useState(lastOrder);
 
   const checkingOut = wantsCheckout && basket.length > 0;
   const request = checkingOut ? { ...delivery, items: basket.map(({ productId, quantity }) => ({ productId, quantity })) } : null;
@@ -62,6 +66,28 @@ export function Store({ page, info, catalog, results, basket, lastOrder }: Props
 
   // A search, the visitor's or the assistant's, brings the shelves back.
   useEffect(() => setWantsCheckout(false), [results]);
+
+  // Put the partner's products in the basket and open the checkout, set as they asked.
+  useEffect(() => {
+    if (!page || !partner) return;
+    void page.startPartnerOrder(partner.items).then((result) => {
+      if (!result.ok) {
+        setRefusal(result.reason);
+        return;
+      }
+      const { items: _items, ...how } = partner;
+      setDelivery(how);
+      setWantsCheckout(true);
+      showAisle();
+    });
+    // showAisle only scrolls; it needs no dependency.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, partner]);
+
+  // Once ordered here, the window returns the code to the partner's assistant.
+  useEffect(() => {
+    if (partner && lastOrder && lastOrder !== orderBefore) reportPartnerBooking(lastOrder);
+  }, [partner, lastOrder, orderBefore]);
 
   /** Show the start of the aisle, where the checkout or the receipt has appeared. */
   function showAisle() {

@@ -1,10 +1,11 @@
 // The ride booking Riverbend Rides shares with partner sites, such as CareRoute.
 //
-// A partner's booking opens a window on this site, where the visitor checks the ride and
-// types the addresses, name and phone. The calling assistant gets back only the ride
+// A partner's booking opens a window on this site that shows its real page (the shared
+// PartnerPageWindow) with the trip planned and the vehicle open, where the visitor checks
+// the ride and types the addresses, name and phone in the page's own form. The calling assistant gets back only the ride
 // code, times, vehicle and fare.
 
-import { PartnerWindow } from "../kit/partner-window.js";
+import { PartnerPageWindow } from "../kit/partner-page-window.js";
 import { RidesApi } from "../js/rides-api.js";
 import { WRITE_CALLERS } from "../js/partners.js";
 import { RIDE_REQUEST_REQUIRED, rideRequestProperties } from "../js/ride-schema.js";
@@ -56,6 +57,29 @@ export class RideWindow {
   }
 
   /**
+   * The Rides page with this trip planned and its vehicle open: see src/lib/partner-booking.ts.
+   *
+   * @param {object} request - The priced request.
+   * @param {object} args - The partner's arguments, for public addresses and driver help.
+   * @returns {string}
+   */
+  static pageUrlOf(request, args) {
+    const params = new URLSearchParams({
+      ride: request.rideTypeId,
+      from: request.fromZone,
+      to: request.toZone,
+      date: request.date,
+      time: request.time,
+      means: request.timeMeans,
+      people: String(request.passengers),
+      pickup: args.publicPickupAddress ?? "",
+      dropoff: args.publicDropoffAddress ?? "",
+      help: (args.assistance ?? []).join(","),
+    });
+    return new URL(`../#partner-booking&${params}`, import.meta.url).href;
+  }
+
+  /**
    * Price the ride with this site's rules, then ask the visitor in this window.
    *
    * @param {object} args - The validated request.
@@ -77,32 +101,21 @@ export class RideWindow {
       return { ok: false, reason: priced.reason };
     }
     const { quote } = priced;
-    const window = new PartnerWindow({
+    const window = new PartnerPageWindow({
       siteName: "Riverbend Rides",
-      title: "Confirm your ride",
+      title: "Book your ride",
       callerOrigin: context?.callerOrigin,
-      detailsNote: "the addresses and the passenger's details",
+      pageUrl: RideWindow.pageUrlOf(request, args),
+      task: "The trip and the vehicle are already chosen on the page below: check them, type the addresses, name and phone, and press Book.",
       summaryLines: [
-        `Pickup: ${quote.pickupAt.label}, in ${quote.fromZone}`,
-        `Arrival: about ${quote.arrivalAt.label}, in ${quote.toZone}`,
-        `Vehicle: ${quote.rideTypeName}, ${quote.passengers} passenger${quote.passengers === 1 ? "" : "s"}`,
-        `Fixed fare: ${quote.fare.label}, paid to the driver`,
-        info.facts.pickupAdvice,
+        `Pickup ${quote.pickupAt.label} in ${quote.fromZone}, arriving about ${quote.arrivalAt.label} in ${quote.toZone}.`,
+        `${quote.rideTypeName}, fixed fare ${quote.fare.label}, paid to the driver.`,
       ],
-      fields: [
-        { name: "pickupAddress", label: "Pickup address", autocomplete: "street-address", value: args.publicPickupAddress ?? "" },
-        { name: "dropoffAddress", label: "Drop-off address", autocomplete: "off", value: args.publicDropoffAddress ?? "" },
-        { name: "fullName", label: "Passenger's full name", autocomplete: "name", maxLength: 80 },
-        { name: "phone", label: "Phone number for the driver", type: "tel", autocomplete: "tel", maxLength: 24 },
-      ],
-      choices: { legend: "Help from the driver (optional)", name: "assistance", items: info.assistance, checked: args.assistance ?? [] },
-      confirmLabel: "Book the ride",
-      submit: (values) => RidesApi.book({ ...request, ...values, note: "" }),
-      confirmation: ({ receipt }) => ({
+      confirmation: (receipt) => ({
         heading: "Your ride is booked",
         lines: [`Code: ${receipt.code}`, `Pickup ${receipt.pickupAt.label}. Fare ${receipt.fare.label}.`],
       }),
-      resultForAgent: ({ receipt }) => ({
+      resultForAgent: (receipt) => ({
         ok: true,
         code: receipt.code,
         pickupAt: receipt.pickupAt,
@@ -111,11 +124,10 @@ export class RideWindow {
         fare: receipt.fare,
         driverHelp: receipt.assistance,
         pickupAdvice: receipt.pickupAdvice,
-        note: "Booked. The visitor typed the addresses and details in the Riverbend Rides window, which has now closed.",
+        note: "Booked. The visitor typed the addresses and details on the Riverbend Rides page, in its window.",
       }),
       cancelReason: "The visitor cancelled in the Riverbend Rides window. Nothing was booked.",
       stylesheet: new URL("./ride-window.css", import.meta.url).href,
-      logo: new URL("./logo.svg", import.meta.url).href,
     });
     return window.open();
   }

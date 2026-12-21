@@ -7,6 +7,7 @@ import { useRef, useState, type FormEvent, type InputHTMLAttributes } from "reac
 import { clockOf } from "@/lib/rides-calendar";
 import type { RideRequest, RidesPage } from "@/lib/rides-page-types";
 import type { RideQuote, RidesInfo } from "@/server/rides-types";
+import type { PartnerRideRequest } from "@/lib/partner-booking";
 import { PICTURES } from "./ride-pictures";
 
 interface Props {
@@ -19,9 +20,11 @@ interface Props {
   /** The visitor wants another vehicle. */
   onCancel: () => void;
   onBooked: () => void;
+  /** What a partner site's visitor asked for: public addresses and driver help. */
+  prefill?: Pick<PartnerRideRequest, "pickupAddress" | "dropoffAddress" | "assistance"> | null;
 }
 
-export function BookingForm({ page, info, quote, request, updating, onCancel, onBooked }: Props) {
+export function BookingForm({ page, info, quote, request, updating, onCancel, onBooked, prefill = null }: Props) {
   const [error, setError] = useState<{ field?: string; reason: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -91,8 +94,8 @@ export function BookingForm({ page, info, quote, request, updating, onCancel, on
             {error.reason}
           </p>
         ) : null}
-        {field("pickupAddress", `Pickup address in ${quote.fromZone}`, { autoComplete: "street-address", maxLength: 120 })}
-        {field("dropoffAddress", `Drop-off address in ${quote.toZone}`, { autoComplete: "off", maxLength: 120 })}
+        {field("pickupAddress", `Pickup address in ${quote.fromZone}`, { autoComplete: "street-address", maxLength: 120, defaultValue: prefill?.pickupAddress })}
+        {field("dropoffAddress", `Drop-off address in ${quote.toZone}`, { autoComplete: "off", maxLength: 120, defaultValue: prefill?.dropoffAddress })}
         {field("fullName", "Passenger's full name", { autoComplete: "name", maxLength: 80 })}
         {field("phone", "Phone the driver can call", { type: "tel", autoComplete: "tel", maxLength: 24 })}
         <fieldset>
@@ -100,7 +103,7 @@ export function BookingForm({ page, info, quote, request, updating, onCancel, on
           <div className="helps">
             {info.assistance.map((help) => (
               <label key={help.id} className="help">
-                <input type="checkbox" name="assistance" value={help.id} />
+                <input type="checkbox" name="assistance" value={help.id} defaultChecked={prefill?.assistance.includes(help.id)} />
                 <span>{help.name}</span>
               </label>
             ))}

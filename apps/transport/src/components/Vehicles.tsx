@@ -11,6 +11,7 @@ import { Fragment, useRef, useState } from "react";
 import { clockOf, dollars } from "@/lib/rides-calendar";
 import type { RideOption, RidesPage, Trip } from "@/lib/rides-page-types";
 import type { PublicRideType, RideReceipt, RidesInfo } from "@/server/rides-types";
+import type { PartnerRideRequest } from "@/lib/partner-booking";
 import { BookingForm } from "./BookingForm";
 import { PICTURES } from "./ride-pictures";
 
@@ -24,9 +25,11 @@ interface Props {
   options: RideOption[];
   chosenId: string | null;
   lastRide: RideReceipt | null;
+  /** A partner site's ride: its addresses and driver help start filled in. */
+  partner?: PartnerRideRequest | null;
 }
 
-export function Vehicles({ info, page, trip, options, chosenId, lastRide }: Props) {
+export function Vehicles({ info, page, trip, options, chosenId, lastRide, partner = null }: Props) {
   const [staysInChair, setStaysInChair] = useState(false);
   const section = useRef<HTMLElement>(null);
   const ticket = useRef<HTMLDivElement>(null);
@@ -165,6 +168,7 @@ export function Vehicles({ info, page, trip, options, chosenId, lastRide }: Prop
                           document.getElementById(`choose-${type.id}`)?.focus();
                         }}
                         onBooked={showTicket}
+                        prefill={partner?.rideTypeId === type.id ? partner : null}
                       />
                     ) : (
                       <p role="status">{option?.refusal ?? "Finding the price…"}</p>

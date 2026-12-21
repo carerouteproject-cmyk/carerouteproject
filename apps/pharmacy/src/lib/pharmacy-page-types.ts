@@ -53,6 +53,8 @@ export interface PharmacyPage {
   showProducts(search: { query?: string; category?: string }): Promise<{ ok: true; products: PublicProduct[] }>;
   setBasketItem(change: { productId: string; quantity: number }): Promise<{ ok: true } | Refusal>;
   basketItems(): Array<{ productId: string; quantity: number }>;
+  /** Fill the basket with a partner site's order only (see src/lib/partner-booking.ts). */
+  startPartnerOrder(items: Array<{ productId: string; quantity: number }>): Promise<{ ok: true } | Refusal>;
   quote(request: OrderRequest): Promise<{ ok: true; quote: OrderQuote } | Refusal>;
   placeOrder(order: OrderInput): Promise<{ ok: true; receipt: OrderReceipt } | Refusal>;
 }

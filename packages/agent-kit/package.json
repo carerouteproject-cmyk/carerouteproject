@@ -15,6 +15,7 @@
     "./icon": "./src/icon.tsx",
     "./live-scene": "./src/scene/live-scene.tsx",
     "./partner-page": "./src/partner-page.tsx",
+    "./partner-booking": "./src/partner-booking.ts",
     "./photo-stage": "./src/scene/photo-stage.ts",
     "./site-nav": "./src/site-nav.tsx",
     "./styles/*": "./src/styles/*"

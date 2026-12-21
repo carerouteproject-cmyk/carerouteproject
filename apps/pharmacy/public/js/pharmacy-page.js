@@ -69,6 +69,10 @@ export class PharmacyPage {
 
   /** Remember the basket, so closing the page by accident does not empty it. */
   keepBasket() {
+    if (this.partnerOrder) {
+      // A partner's order is not the visitor's own basket: leave the saved one alone.
+      return;
+    }
     try {
       if (this.basket.length) {
         localStorage.setItem(BASKET_KEY, JSON.stringify({ savedAt: Date.now(), items: this.basketItems() }));
@@ -201,6 +205,25 @@ export class PharmacyPage {
     }
     this.changed();
     return { ok: true, basket: structuredClone(this.basket), version: this.version };
+  }
+
+  /**
+   * Fill the basket with a partner site's order, in this page's booking window: only
+   * those products, and the visitor's own saved basket stays as it was.
+   *
+   * @param {Array<{productId: string, quantity: number}>} items
+   * @returns {Promise<object>} {ok: true} or the first refusal.
+   */
+  async startPartnerOrder(items) {
+    this.partnerOrder = true;
+    this.basket = [];
+    for (const item of items) {
+      const result = await this.setBasketItem(item);
+      if (!result.ok) {
+        return result;
+      }
+    }
+    return { ok: true };
   }
 
   /**

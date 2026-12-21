@@ -1,10 +1,11 @@
 // The order Riverbend Pharmacy shares with partner sites, such as CareRoute.
 //
-// A partner's order opens a window on this site, where the visitor checks the order and
-// types their name, phone and, for delivery, the address. The calling assistant gets
+// A partner's order opens a window on this site that shows its real page (the shared
+// PartnerPageWindow) with the products in the basket and the checkout set as asked, where
+// the visitor checks the order and types their name, phone and, for delivery, the address. The calling assistant gets
 // back only the order code, total and timing.
 
-import { PartnerWindow } from "../kit/partner-window.js";
+import { PartnerPageWindow } from "../kit/partner-page-window.js";
 import { PharmacyApi } from "../js/pharmacy-api.js";
 import { WRITE_CALLERS } from "../js/partners.js";
 import { ORDER_REQUEST_REQUIRED, orderRequestProperties, pickOrderRequest } from "../js/order-schema.js";
@@ -33,6 +34,25 @@ export class OrderWindow {
   }
 
   /**
+   * The pharmacy's page with this order in the basket: see src/lib/partner-booking.ts.
+   *
+   * @param {object} request - The priced request.
+   * @returns {string}
+   */
+  static pageUrlOf(request) {
+    const params = new URLSearchParams({
+      items: request.items.map((item) => `${item.productId}:${item.quantity}`).join(","),
+      fulfillment: request.fulfillment,
+      date: request.date,
+    });
+    if (request.fulfillment === "delivery") {
+      params.set("zone", request.deliveryZone);
+      params.set("window", request.deliveryWindow);
+    }
+    return new URL(`../#partner-booking&${params}`, import.meta.url).href;
+  }
+
+  /**
    * Price the order with the pharmacy's rules, then ask the visitor in this window.
    *
    * @param {object} args - The validated request.
@@ -46,33 +66,23 @@ export class OrderWindow {
     }
     const { quote } = priced;
     const delivery = quote.fulfillment === "delivery";
-    const fields = [
-      { name: "fullName", label: "Your full name", autocomplete: "name", maxLength: 80 },
-      { name: "phone", label: "Phone number", type: "tel", autocomplete: "tel", maxLength: 24 },
-    ];
-    if (delivery) {
-      fields.push({ name: "address", label: `Delivery address in ${quote.deliveryZone}`, autocomplete: "street-address" });
-    }
-    const window = new PartnerWindow({
+    const window = new PartnerPageWindow({
       siteName: "Riverbend Pharmacy",
-      title: "Confirm your order",
+      title: "Place your order",
       callerOrigin: context?.callerOrigin,
-      detailsNote: delivery ? "your name, phone and address" : "your name and phone",
+      pageUrl: OrderWindow.pageUrlOf(request),
+      task: delivery
+        ? "The products and the delivery are already set on the page below: check them, type your name, phone and address, and press Place the order."
+        : "The products and the pickup are already set on the page below: check them, type your name and phone, and press Place the order.",
       summaryLines: [
-        ...quote.lines.map((line) => `${line.quantity} × ${line.name}, ${line.unitPrice.label} each${line.requiresPrescription ? " (prescription needed)" : ""}`),
-        quote.when,
-        delivery ? `Delivery fee: ${quote.fee.cents === 0 ? "free" : quote.fee.label}` : "Pickup at 45 Market Street, Old Town",
-        `Total: ${quote.total.label}, paid on ${delivery ? "delivery" : "pickup"}`,
-        ...(quote.prescriptionNote ? [quote.prescriptionNote] : []),
+        ...quote.lines.map((line) => `${line.quantity} × ${line.name}${line.requiresPrescription ? ", prescription needed" : ""}.`),
+        `${quote.when}. Total ${quote.total.label}, paid on ${delivery ? "delivery" : "pickup"}.`,
       ],
-      fields,
-      confirmLabel: "Place the order",
-      submit: (values) => PharmacyApi.placeOrder({ ...request, address: "", note: "", ...values }),
-      confirmation: ({ receipt }) => ({
+      confirmation: (receipt) => ({
         heading: "Your order is placed",
         lines: [`Code: ${receipt.code}`, `${receipt.when}. Total ${receipt.total.label}.`],
       }),
-      resultForAgent: ({ receipt }) => ({
+      resultForAgent: (receipt) => ({
         ok: true,
         code: receipt.code,
         items: receipt.lines.map((line) => `${line.quantity} × ${line.name}`),
@@ -80,11 +90,10 @@ export class OrderWindow {
         total: receipt.total,
         needsPrescriptionCheck: receipt.needsPrescriptionCheck,
         prescriptionNote: receipt.prescriptionNote,
-        note: "Placed. The visitor typed their details in the Riverbend Pharmacy window, which has now closed.",
+        note: "Placed. The visitor typed their details on the Riverbend Pharmacy page, in its window.",
       }),
       cancelReason: "The visitor cancelled in the Riverbend Pharmacy window. Nothing was ordered.",
       stylesheet: new URL("./order-window.css", import.meta.url).href,
-      logo: new URL("./logo.svg", import.meta.url).href,
     });
     return window.open();
   }

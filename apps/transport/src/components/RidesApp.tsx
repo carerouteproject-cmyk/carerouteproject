@@ -11,6 +11,8 @@ import { ScrollReveal } from "@careroute/agent-kit/scroll-reveal";
 import { SiteNav } from "@careroute/agent-kit/site-nav";
 import type { RidesPage, RidesPageModule, Trip } from "@/lib/rides-page-types";
 import type { RidesInfo } from "@/server/rides-types";
+import { useEffect, useState } from "react";
+import { readPartnerRide, reportPartnerBooking } from "@/lib/partner-booking";
 import { Hero } from "./Hero";
 import { RidesFigures, RidesReviews } from "./Reviews";
 import { TripPlanner } from "./TripPlanner";
@@ -60,14 +62,32 @@ function Booking({ info, page }: { info: RidesInfo; page: RidesPage | null }) {
 }
 
 function LiveBooking({ page }: { page: RidesPage }) {
-  return <BookingView page={page} {...usePageSnapshot(page)} />;
+  const snapshot = usePageSnapshot(page);
+  // A partner site's booking, when this page runs inside the Rides booking window.
+  const [partner] = useState(readPartnerRide);
+  const [rideBefore] = useState(snapshot.lastRide);
+
+  // Plan the partner's trip with its vehicle open, so the form is ready to fill.
+  useEffect(() => {
+    if (!partner) return;
+    void page.planTrip(partner.trip, partner.rideTypeId).then(() =>
+      requestAnimationFrame(() => document.querySelector("#vehicles .opened, .team-open")?.scrollIntoView({ block: "start" })),
+    );
+  }, [page, partner]);
+
+  // Once booked here, the window returns the code to the partner's assistant.
+  useEffect(() => {
+    if (partner && snapshot.lastRide && snapshot.lastRide !== rideBefore) reportPartnerBooking(snapshot.lastRide);
+  }, [partner, snapshot.lastRide, rideBefore]);
+
+  return <BookingView page={page} partner={partner} {...snapshot} />;
 }
 
-function BookingView({ info, page, trip, options, chosenId, lastRide }: Parameters<typeof Vehicles>[0]) {
+function BookingView({ info, page, trip, options, chosenId, lastRide, partner = null }: Parameters<typeof Vehicles>[0]) {
   return (
     <>
       <TripPlanner info={info} page={page} trip={trip} options={options} rideTypeId={chosenId ?? FIRST_VEHICLE} />
-      <Vehicles info={info} page={page} trip={trip} options={options} chosenId={chosenId} lastRide={lastRide} />
+      <Vehicles info={info} page={page} trip={trip} options={options} chosenId={chosenId} lastRide={lastRide} partner={partner} />
     </>
   );
 }
