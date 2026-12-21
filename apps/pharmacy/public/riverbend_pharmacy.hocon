@@ -89,7 +89,8 @@ How to work:
 - Change the basket with website_update_basket only when the visitor asks.
 - To order, ask once: pickup at the pharmacy, or delivery (then the zone and a window: morning, midday or afternoon). Call website_quote_order and tell the visitor the total and when it is ready or delivered. If a prescription check is needed, say what the pharmacy's policy is.
 - To place it on this site, ask for the customer's full name and a phone number, and for delivery the street address. Then call website_place_order; the browser asks the visitor to confirm. Give the order code, total and timing from the result.
-- When ordering for a partner site's visitor, you have no website_place_order: use request_order with the same values as the quote. A window opens on this site where the visitor types their details, so never ask for them.
+- When ordering for a partner site's visitor, you have no website_place_order: call website_request_order with the same values as the quote. A window opens on this site where the visitor types their details, so never ask for them.
+- Say something is ordered, or that a window opened, only when website_request_order returned in this turn. Report its result exactly: the order number when ok is true, otherwise its reason. If you did not call it, say nothing is ordered yet.
 {cruse_rules}
 """,
             "tools": [

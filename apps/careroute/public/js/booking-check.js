@@ -21,12 +21,30 @@ const CLAIM = /\b(booked|reserved|ordered|is confirmed|are confirmed|confirmatio
 /** Words that say it did not happen, so there is nothing to check. */
 const DENIAL = /\b(nothing (was|is|has been) (booked|ordered)|not (been )?(booked|ordered)|(wasn't|was not|isn't|didn't|did not) (book|order)|no booking)\b/i;
 
+/** Words that say a partner's booking window is open, which only its card can make true. */
+const WINDOW_CLAIM = /\b(window (is|was|has been) (already |now )?open(ed)?|opened (a|its|the|their) (booking |appointment |order |ride )?window|(booking|appointment|order|ride) window (is|was) (already |now )?open)/i;
+
 /** How long a message must stay unchanged before it is read, in milliseconds. */
 const SETTLE_MS = 900;
 
 /** The note added under an unconfirmed claim. */
 export const UNCONFIRMED_NOTE =
   "⚠ Not confirmed: this did not come from the service, so it may not be booked. Check “Your plan”, or ask me to try again.";
+
+/** The note added when a message says a window opened, but none did. */
+export const NO_WINDOW_NOTE =
+  "⚠ No booking window opened, so nothing is booked yet. Ask me to try again.";
+
+/**
+ * Whether a message says a booking window is open while this turn showed no window card.
+ *
+ * @param {string} text - The assistant's message.
+ * @param {boolean} cardShown - Whether a window card appeared since the visitor's last message.
+ * @returns {boolean}
+ */
+export function isWindowClaimWithoutCard(text, cardShown) {
+  return WINDOW_CLAIM.test(text) && !cardShown;
+}
 
 /**
  * Whether a message claims a booking that the codes seen so far do not back up.
@@ -130,14 +148,39 @@ export class BookingCheck {
       return;
     }
     message.dataset.bookingChecked = "true";
-    if (!isUnconfirmedClaim(message.innerText || message.textContent || "", this.seen)) {
+    const text = message.innerText || message.textContent || "";
+    let warning = "";
+    if (isUnconfirmedClaim(text, this.seen)) {
+      warning = UNCONFIRMED_NOTE;
+    } else if (isWindowClaimWithoutCard(text, BookingCheck.windowCardSince(message))) {
+      warning = NO_WINDOW_NOTE;
+    }
+    if (!warning) {
       return;
     }
     const note = document.createElement("div");
     note.className = "ns-msg bot booking-unconfirmed";
     note.setAttribute("role", "note");
-    note.textContent = UNCONFIRMED_NOTE;
+    note.textContent = warning;
     message.after(note);
+  }
+
+  /**
+   * Whether a window card appeared between the visitor's last message and this one.
+   *
+   * @param {HTMLElement} message
+   * @returns {boolean}
+   */
+  static windowCardSince(message) {
+    for (let node = message.previousElementSibling; node; node = node.previousElementSibling) {
+      if (node.matches(".ns-action-window")) {
+        return true;
+      }
+      if (node.matches(".ns-msg.user")) {
+        return false;
+      }
+    }
+    return false;
   }
 
   /**

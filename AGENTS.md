@@ -416,7 +416,7 @@ when a portrait changes).
 without contacting the clinic. Besides the instruction rule, `public/js/booking-check.js`
 collects the codes that partner sites' own website_* actions returned (from the engine's
 trace; CareRoute's own tools and model text do not count) and adds a warning note under any
-assistant message that claims a booking or order with an unknown code, or with none.
+assistant message that claims a booking or order with an unknown code, or with none. It also warns when a message says a booking window is open but no window card appeared since the visitor's last message. The partner assistants (clinic, rides, pharmacy) may say a window opened or something is booked only when their website_request_* action returned in that turn, and CareRoute saves a plan step only after a code.
 Partner cards name the connected site, not the slot: the runtime labels its consent and
 window cards with the link slot ("health_care"), so `public/js/peer-names.js` renames each
 new card to the connected site's brand ("Riverbend Health Clinic") before the voice layer
