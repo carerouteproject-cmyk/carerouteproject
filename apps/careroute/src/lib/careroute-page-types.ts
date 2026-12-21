@@ -46,7 +46,7 @@ export interface PlanStep {
 /** The panel's immutable snapshot. */
 export interface CareSnapshot {
   version: number;
-  today: { iso: string; label: string; timeZone: string };
+  today: { iso: string; label: string; tomorrow: string; nextWeek: string; timeZone: string };
   profile: { zone: string; needs: string[]; language: string };
   plan: PlanStep[];
   services: ServiceRole[];

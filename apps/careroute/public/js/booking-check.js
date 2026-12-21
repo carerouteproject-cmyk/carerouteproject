@@ -16,11 +16,20 @@
 // named a "Riverbend Home Care" site before any pharmacy was asked: a dollar amount or a
 // web address that no service, visitor or saved plan gave gets a note too.
 
-/** A booking or order reference such as "CL-7KQ2M9" (letters or digits, with a digit). */
-const CODE = /\b(?=[A-Z0-9-]*\d)[A-Z]{1,4}-?[A-Z0-9]{4,10}\b/g;
+/**
+ * A booking or order reference: "CL-7KQ2M9", or "CL-HZTWJQ", which has no digit. Without
+ * the hyphen it needs a digit, so a word in capitals is not taken for one.
+ */
+const CODE = /\b(?:[A-Z]{2,3}-[A-Z0-9]{5,10}|(?=[A-Z0-9-]*\d)[A-Z]{1,4}-?[A-Z0-9]{4,10})\b/g;
 
 /** Words that say something already happened. */
 const CLAIM = /\b(booked|reserved|ordered|is confirmed|are confirmed|confirmation (code|number)|booking code|order (code|number))\b/i;
+
+/** Words that say it is done, for a message that gives no code. */
+const DONE = /(^|[.!:✅—-]\s*)((all|your|the) )?(\w+ )?(booked|reserved|ordered)\b|\b(is|are|was|were|has been|have been|it's|you're|i've|i have|we've|now|already)\s+(now |already |been |all )*(booked|reserved|ordered)\b/i;
+
+/** Words that say it is still to come: "once it is booked", "when you want it reserved". */
+const NOT_YET = /\b(when|once|before|after|until|if|want|would|will|can|not|nothing|no|never|yet)\b|n't\b/i;
 
 /** Words that say it did not happen, so there is nothing to check. */
 const DENIAL = /\b(nothing (was|is|has been) (booked|ordered)|not (been )?(booked|ordered)|(wasn't|was not|isn't|didn't|did not) (book|order)|no booking)\b/i;
@@ -36,6 +45,9 @@ const LINK = /https?:\/\/[^\s<>()"'`\]]+/g;
 
 /** Most known prices that are added up when looking for a total. */
 const MAX_SUMMED = 14;
+
+/** How much of what the services said is kept to look codes up in, in characters. */
+const MAX_SERVICE_WORDS = 60_000;
 
 /** How long a message must stay unchanged before it is read, in milliseconds. */
 const SETTLE_MS = 900;
@@ -73,7 +85,7 @@ export function isUnconfirmedClaim(text, seen) {
   const codes = text.match(CODE) || [];
   if (!codes.length) {
     // "It is booked" with no code at all: only a real code backs a booking.
-    return /\b(booked|reserved|ordered)\b/i.test(text);
+    return text.split(/(?<=[.!?])\s+|\n+/).some((sentence) => DONE.test(sentence) && !NOT_YET.test(sentence));
   }
   return codes.some((code) => !seen.has(code.toUpperCase()));
 }
@@ -155,8 +167,10 @@ export class BookingCheck {
     this.timers = new Map();
     this.connectedSites = connectedSites;
     this.prices = new Set();
+    this.serviceWords = "";
     this.origins = new Set([location.origin]);
     this.learn(savedPlan);
+    this.learnCodes(savedPlan);
   }
 
   /** Start collecting codes and reading messages. */
@@ -193,7 +207,9 @@ export class BookingCheck {
     // What another site's assistant or action said may be repeated: its prices and links.
     if (event?.origin && !String(event.origin).includes(location.host)) {
       if (event.kind === "agent_result") {
-        this.learn(`${event.text ?? ""} ${JSON.stringify(event.presentation ?? "")}`);
+        const said = `${event.text ?? ""} ${JSON.stringify(event.presentation ?? "")}`;
+        this.learn(said);
+        this.serviceWords = `${this.serviceWords} ${said}`.slice(-MAX_SERVICE_WORDS);
       } else if (event.phase === "end" || event.kind === "tool_result") {
         this.learn(String(event.resultPreview ?? event.preview ?? ""));
       }
@@ -221,10 +237,38 @@ export class BookingCheck {
     linkOriginsIn(text).forEach((origin) => this.origins.add(origin));
   }
 
+  /**
+   * Whether a code came from a service or from the visitor, for the errand plan. Another
+   * team's site may use codes of any shape, so its assistant's words count here too.
+   *
+   * @param {string} code
+   * @returns {boolean}
+   */
+  wasGiven(code) {
+    const wanted = code.trim().toUpperCase();
+    if (!wanted) {
+      return false;
+    }
+    const typed = [...this.messages.querySelectorAll(".ns-msg.user")].map((said) => said.textContent).join(" ");
+    return this.seen.has(wanted) || `${this.serviceWords} ${typed}`.toUpperCase().includes(wanted);
+  }
+
+  /**
+   * Remember codes from an earlier visit, which this visit's trace does not have.
+   *
+   * @param {string} text
+   */
+  learnCodes(text) {
+    (text.match(CODE) || []).forEach((code) => this.seen.add(code.toUpperCase()));
+  }
+
   /** Learn what the visitor wrote and what a reopened chat already said. */
   learnFromChat() {
     for (const said of this.messages.querySelectorAll(".ns-msg.user, [data-restored]")) {
       this.learn(said.textContent || "");
+      if (said.dataset.restored !== undefined) {
+        this.learnCodes(said.textContent || "");
+      }
     }
   }
 

@@ -18,8 +18,9 @@ const schema = { ...clinicTables, ...transportTables, ...pharmacyTables };
 export type Database = PostgresJsDatabase<typeof schema>;
 
 // Reuse one client per server instance. Next.js dev mode reloads modules, so the client
-// is kept on globalThis to avoid opening a new pool on every reload.
-const globalForDb = globalThis as typeof globalThis & { careRouteDb?: Database };
+// is kept on globalThis to avoid opening a new pool on every reload, with the settings it
+// was made with: when those change, a running dev server makes a new one.
+const globalForDb = globalThis as typeof globalThis & { careRouteDbClient?: { db: Database; settings: string } };
 
 /**
  * Get the shared database client, creating it on first use.
@@ -28,18 +29,22 @@ const globalForDb = globalThis as typeof globalThis & { careRouteDb?: Database }
  * serverless functions open many short connections, which the pooler absorbs.
  */
 export function getDb(): Database {
-  if (globalForDb.careRouteDb) {
-    return globalForDb.careRouteDb;
-  }
   const url = process.env.DATABASE_URL;
   if (!url) {
     throw new Error("DATABASE_URL is not set. See .env.example.");
   }
   // The transaction pooler does not support prepared statements.
-  // The local PGlite server accepts 10 connections and resets the rest, and three sites
-  // share it: 3 each (plus one for a migration) always fit.
+  // The local PGlite server is one session shared by every connection: two queries at once
+  // mix their parameters ("bind message supplies 2 parameters, but ... requires 3"). One
+  // connection keeps a site's queries in line. Real Postgres has no such limit.
   const isLocal = ["127.0.0.1", "localhost"].includes(new URL(url).hostname);
-  const sqlClient = postgres(url, { prepare: false, max: isLocal ? 3 : 5 });
-  globalForDb.careRouteDb = drizzle(sqlClient, { schema });
-  return globalForDb.careRouteDb;
+  const max = isLocal ? 1 : 5;
+  const settings = `${url} ${max}`;
+  const kept = globalForDb.careRouteDbClient;
+  if (kept?.settings === settings) {
+    return kept.db;
+  }
+  const db = drizzle(postgres(url, { prepare: false, max }), { schema });
+  globalForDb.careRouteDbClient = { db, settings };
+  return db;
 }

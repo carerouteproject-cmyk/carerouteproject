@@ -11,9 +11,20 @@
 // while a window card waits for the visitor, or a window opened from this page is still
 // open, every running clock is paused, and its deadline moves on by as long when the
 // visitor is done, exactly as askVisitor does for the runtime's own dialogs.
+//
+// A message that needs two or three services also takes longer than 90 seconds with a small
+// model, so each message gets EXTRA_MS more. The runtime's limits on how many calls a
+// message can make stay as they are.
 
 /** How often an open window is checked, in milliseconds. */
 const POLL_MS = 500;
+
+/** Agent time each message gets on top of the runtime's 90 seconds, in milliseconds. */
+const EXTRA_MS = 90_000;
+
+/** What the visitor reads when that time runs out too. */
+const OUT_OF_TIME =
+  "This took too long, so I stopped. Check “Your plan” to see what is already booked, then ask me for one thing at a time.";
 
 /** Pauses the runtime's message clocks while the visitor is busy in a partner window. */
 export class VisitorTime {
@@ -22,6 +33,7 @@ export class VisitorTime {
    */
   constructor(DeadlineClock) {
     this.clocks = new Set();
+    this.extended = new WeakSet();
     this.popups = new Set();
     this.busySince = 0;
     this.patch(DeadlineClock);
@@ -59,8 +71,18 @@ export class VisitorTime {
       if (!this.ended) {
         time.clocks.add(this);
       }
+      if (!time.extended.has(this) && Number.isFinite(this.composition?.deadline)) {
+        time.extended.add(this);
+        this.composition.deadline += EXTRA_MS;
+      }
       if (time.busySince) {
         this.pause();
+        return;
+      }
+      if (!this.ended && !this.signal.aborted && this.composition.deadline <= Date.now()) {
+        // The runtime's own words name 90 seconds.
+        this.pause();
+        this.controller.abort(new DOMException(OUT_OF_TIME, "TimeoutError"));
         return;
       }
       resume.call(this);

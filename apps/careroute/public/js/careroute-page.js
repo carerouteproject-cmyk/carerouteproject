@@ -37,14 +37,21 @@ const UPCOMING_DAYS = 21;
 const LOCAL_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
 /**
- * Today's date in the visitor's own time zone, in both forms.
+ * Today's date in the visitor's own time zone, in both forms, with the dates of "tomorrow"
+ * and "next week" worked out: a small model once read "next week" as starting tomorrow.
+ *
+ * @param {Date} [now]
  */
-function today() {
-  const now = new Date();
+export function today(now = new Date()) {
+  const inDays = (days) => DATE_LABEL.format(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days, 12));
+  // The first Monday after today; Sunday is the last day of its week.
+  const toMonday = (8 - now.getDay()) % 7 || 7;
   const pad = (value) => String(value).padStart(2, "0");
   return {
     iso: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
     label: DATE_LABEL.format(now),
+    tomorrow: inDays(1),
+    nextWeek: `${inDays(toMonday)} to ${inDays(toMonday + 6)}`,
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     // The next three weeks spelled out, so the model reads a weekday instead of
     // working it out (it once called Tuesday, December 29 a Monday).
@@ -166,7 +173,7 @@ export class CarePage {
       profile: {
         zone: snapshot.profile.zone || "not set",
         needs: snapshot.profile.needs.map((id) => NEEDS.find((need) => need.id === id)?.label || id),
-        language: snapshot.profile.language || "not set",
+        language: snapshot.profile.language || "English",
       },
       services: snapshot.services.map(({ slot, title, connection }) =>
         connection
@@ -241,9 +248,20 @@ export class CarePage {
     if (PERSONAL_DATA.test(text)) {
       return { ok: false, field: "note", reason: "The plan keeps no phone numbers or emails. Leave contact details out." };
     }
-    const existing = input.stepId ? this.plan.find((step) => step.id === input.stepId) : null;
+    const code = String(input.code || "").trim();
+    // The same booking saved again, without its stepId, updates its step.
+    const existing = input.stepId
+      ? this.plan.find((step) => step.id === input.stepId)
+      : this.plan.find((step) => code && step.code === code && step.role === input.role);
     if (input.stepId && !existing) {
       return { ok: false, field: "stepId", reason: "No plan step has that stepId. Read the plan with website_get_care_plan." };
+    }
+    if ((input.status === "booked" || input.status === "ordered") && !this.isRealCode(code) && !(code && existing?.code === code)) {
+      return {
+        ok: false,
+        field: "code",
+        reason: "No service returned that code, so nothing is booked or ordered. Do not say it is. Ask the service to book it, then save the code it returns.",
+      };
     }
     const step = {
       id: existing?.id || crypto.randomUUID(),
@@ -251,7 +269,7 @@ export class CarePage {
       title: String(input.title || "").trim().slice(0, 80),
       startsAt: input.startsAt || "",
       place: String(input.place || "").trim().slice(0, 120),
-      code: String(input.code || "").trim().slice(0, 24),
+      code: code.slice(0, 24),
       status: input.status,
       note: String(input.note || "").trim().slice(0, 200),
       roleTitle: ROLES.find((role) => role.slot === input.role)?.title || input.role,
@@ -260,6 +278,17 @@ export class CarePage {
     writeStored(PLAN_KEY, this.plan);
     this.changed();
     return { ok: true, stepId: step.id, step: { ...step, whenLabel: whenLabel(step.startsAt) } };
+  }
+
+  /**
+   * Whether a service, or the visitor, really gave a booking code. site.js replaces it with
+   * BookingCheck's answer once the assistant runs; before that no model can call this.
+   *
+   * @param {string} code
+   * @returns {boolean}
+   */
+  isRealCode(code) {
+    return Boolean(code);
   }
 
   /**

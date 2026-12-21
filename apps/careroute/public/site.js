@@ -49,10 +49,13 @@ if (mount.engine) {
   new PeerNames(root, page.connections).watch();
   // A "booked" with a code no partner site returned gets a visible, spoken warning. So does
   // a price or a link that no service gave.
-  new BookingCheck(root, mount.engine.trace, {
+  const bookings = new BookingCheck(root, mount.engine.trace, {
     connectedSites: () => page.connections.list().flatMap(({ connection }) => (connection ? [connection.siteUrl, connection.networkUrl] : [])),
     savedPlan: JSON.stringify(page.getState?.() ?? ""),
-  }).watch();
+  });
+  bookings.watch();
+  // The plan refuses a "booked" step with a made-up code (a model once saved one).
+  page.isRealCode = (code) => bookings.wasGiven(code);
   // A role without a binding would make the runtime ask for a URL in the chat. CareRoute
   // answers instead: the role is not connected, so the assistant tells the visitor to
   // connect a site in the panel.

@@ -408,7 +408,8 @@ message 90 s (`DeadlineClock` in runner.js) and pauses it only for its own dialo
 booking. `packages/agent-kit/browser/visitor-time.js` (installed first in CareRoute's
 `site.js`) patches `DeadlineClock.prototype` to pause every running clock while a
 `.ns-action-window` card waits or a window this page opened is still open, then moves the
-deadline on by as long. Remove it if Cognizant's runtime adds the pause itself.
+deadline on by as long. It also gives each message 90 s more (180 in all): one that needs three
+services did not fit. Remove it if Cognizant's runtime adds the pause itself.
 **Family share.** "Share with family" under My errand (`src/components/PlanCard.tsx`)
 makes `/family#<base64url JSON>` (`src/lib/family-share.ts`): each step's title, service,
 when, place, code and status. Never notes or the profile. The fragment never reaches the
@@ -456,7 +457,7 @@ when a portrait changes).
 without contacting the clinic. Besides the instruction rule, `public/js/booking-check.js`
 collects the codes that partner sites' own website_* actions returned (from the engine's
 trace; CareRoute's own tools and model text do not count) and adds a warning note under any
-assistant message that claims a booking or order with an unknown code, or with none. It also warns when a message says a booking window is open but no window card appeared since the visitor's last message. The same file flags dollar prices and web links that no service, visitor or saved plan gave (the model once made up delivery fees and a "Riverbend Home Care" site); sums of known prices pass. The partner assistants (clinic, rides, pharmacy) may say a window opened or something is booked only when their website_request_* action returned in that turn, and CareRoute saves a plan step only after a code.
+assistant message that claims a booking or order with an unknown code, or with none. It also warns when a message says a booking window is open but no window card appeared since the visitor's last message. The same file flags dollar prices and web links that no service, visitor or saved plan gave (the model once made up delivery fees and a "Riverbend Home Care" site); sums of known prices pass. The plan refuses a booked or ordered step whose code no service or visitor gave (`BookingCheck.wasGiven`, `CarePage.isRealCode`). The partner assistants (clinic, rides, pharmacy) may say a window opened or something is booked only when their website_request_* action returned in that turn, and CareRoute saves a plan step only after a code.
 Partner cards name the connected site, not the slot: the runtime labels its consent and
 window cards with the link slot ("health_care"), so `public/js/peer-names.js` renames each
 new card to the connected site's brand ("Riverbend Health Clinic") before the voice layer

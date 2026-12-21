@@ -34,6 +34,12 @@ const REOPENED = "This is your earlier chat. Carry on below.";
 const REOPENED_UNANSWERED =
   "This is your earlier chat. Your last message has no answer yet. It is in the box below: press Send to ask again. If you were booking something, check first whether it went through.";
 
+/**
+ * The runtime's own note about a choice list. It writes it in the model's memory, and the
+ * model sometimes copies it at the end of an answer.
+ */
+const MEMORY_NOTE = /\s*CRUSE presentation turn:\s*\w+\s*(?:```cruse-ui[\s\S]*?(?:```|$))?\s*$/;
+
 /** @typedef {import("./chat-store.js").Message} Message */
 
 /** Writes down the conversation and brings it back. */
@@ -115,6 +121,24 @@ export class ChatHistory {
 
   // ---------------------------------------------------------------- writing it down
 
+  /**
+   * Take a copied memory note out of an answer, and out of the model's memory of it, so
+   * the visitor never reads it and the model does not learn to repeat it.
+   *
+   * @param {{text?: string}} result - The turn's result.
+   */
+  dropMemoryNote(result) {
+    const said = result?.text;
+    if (typeof said !== "string" || !MEMORY_NOTE.test(said)) {
+      return;
+    }
+    result.text = said.replace(MEMORY_NOTE, "");
+    const last = this.engine.history?.at(-1);
+    if (last?.role === "assistant" && last.content.startsWith(said)) {
+      last.content = result.text + last.content.slice(said.length);
+    }
+  }
+
   /** Wrap the engine's turns, its confirmed actions and its "New chat". */
   follow() {
     const { engine } = this;
@@ -125,6 +149,7 @@ export class ChatHistory {
       log.push({ who: "user", text });
       this.save();
       const result = await runTurn(text, options);
+      this.dropMemoryNote(result);
       // "New chat" starts another log; a late answer does not belong in it.
       if (log !== this.log) {
         return result;
