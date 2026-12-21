@@ -33,6 +33,7 @@ const DATE_LABEL = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "l
 const TIME_LABEL = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" });
 
 /** Pattern of a local date and time, "YYYY-MM-DDTHH:MM". Checked here, not in the schema. */
+const UPCOMING_DAYS = 21;
 const LOCAL_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
 /**
@@ -45,6 +46,10 @@ function today() {
     iso: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
     label: DATE_LABEL.format(now),
     timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    // The next three weeks spelled out, so the model reads a weekday instead of
+    // working it out (it once called Tuesday, December 29 a Monday).
+    nextDays: Array.from({ length: UPCOMING_DAYS }, (_, offset) =>
+      DATE_LABEL.format(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset + 1))),
   };
 }
 
