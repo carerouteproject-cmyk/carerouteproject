@@ -1,0 +1,11 @@
+{
+  "networks": [
+    {
+      "name": "careroute_passport"
+    }
+  ],
+  "actions": {
+    "version": 1,
+    "module": "./bridge-actions.js"
+  }
+}

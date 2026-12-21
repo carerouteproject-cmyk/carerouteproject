@@ -59,6 +59,9 @@ rules while one assistant coordinates them.
   name: CareRoute relayed the hours and price, contacted no other site, asked for no
   card, and booked nothing.
 - Agents plan with zones, ids, dates and times, never names, phones or addresses.
+- Care passport: the clinic and rides assistants can ask CareRoute whether the visitor has
+  some care needs. CareRoute answers only in its own window, where the visitor sees each
+  yes or no and unticks what stays private; only those answers leave the browser.
 - No sign-in, no account, nothing stored on our servers.
 
 ## Built for the community

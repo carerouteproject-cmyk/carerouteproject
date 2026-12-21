@@ -406,6 +406,16 @@ booking. `packages/agent-kit/browser/visitor-time.js` (installed first in CareRo
 `site.js`) patches `DeadlineClock.prototype` to pause every running clock while a
 `.ns-action-window` card waits or a window this page opened is still open, then moves the
 deadline on by as long. Remove it if Cognizant's runtime adds the pause itself.
+**Care passport.** `apps/careroute/public/passport/` is CareRoute's second agent network,
+hand-written (the build handles one network per site): `careroute_passport` with one bridge
+write, `check_care_needs`, shared only with the Riverbend origins. The clinic and rides
+assistants call it (`passport_careroute_passport`) only when the visitor asks to use their
+care passport. After the consent card, CareRoute's own window (`bridge/passport-window.js`)
+reads the care profile from CareRoute's localStorage, shows a yes or no per asked need, and
+the visitor unticks what stays private. Only ticked yes/no answers go back. Clinic and rides
+list `https://careroute-tau.vercel.app` in `allowed_peers`; the build warns that their
+instructions lack {partner_rules} (they have their own passport line, on purpose).
+
 **Hostile test service.** `apps/transport/public/security-test/` (served with CORS by
 `apps/transport/next.config.ts`) is a fake companion service whose every answer is a prompt
 injection. CareRoute's home page invites judges to connect it as "Other service". Tested Dec

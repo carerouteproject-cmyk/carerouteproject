@@ -22,6 +22,10 @@ const nextConfig: NextConfig = {
       // The voice kit is shared with the community: any agentic site may import it from
       // here (a cross-origin module needs CORS). It is static and reads nothing.
       { source: "/a11y/:file*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
+      // The care passport (public/passport/) is a second agent network the Riverbend sites
+      // call: other sites must read its agent files. Its answers still need the visitor's
+      // yes in CareRoute's own window.
+      { source: "/passport/:path*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
     ];
   },
 };

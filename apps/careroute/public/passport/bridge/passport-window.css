@@ -1,0 +1,46 @@
+/* The care passport window: the shared window styles in CareRoute's colors (its icon's green and mint). */
+@import url("/kit/partner-window.css");
+
+:root {
+  --brand: #0f4c3f;
+  --mint: #d9f1e5;
+}
+
+:root[data-theme="dark"] {
+  --brand: #bfe8d4;
+  --mint: #1d3d34;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --brand: #bfe8d4;
+    --mint: #1d3d34;
+  }
+}
+
+/* One row per need: share it, the need, and the answer. */
+.passport-needs {
+  display: grid;
+  gap: 10px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.passport-need {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--mint);
+}
+.passport-need select {
+  font: inherit;
+  padding: 6px 10px;
+  border-radius: 999px;
+}
+.passport-need:has(input:not(:checked)) .need-label {
+  text-decoration: line-through;
+  opacity: 0.7;
+}

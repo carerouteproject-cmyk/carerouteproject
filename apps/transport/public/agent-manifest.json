@@ -25,11 +25,13 @@
     "mock": false,
     "byok_router": "https://api.otari.ai/api/v1"
   },
-  "allowed_peers": [],
+  "allowed_peers": [
+    "https://careroute-tau.vercel.app"
+  ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Riverbend Rides calls no partner sites. Partner sites, such as CareRoute, may call this network."
+    "note": "Calls only CareRoute's care passport (https://careroute-tau.vercel.app/passport/careroute_passport), after the visitor agrees on a card, and the passport answers only after the visitor agrees again in CareRoute's own window. Partner sites may book here through the bridge (see bridge/bridge-actions.js)."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",

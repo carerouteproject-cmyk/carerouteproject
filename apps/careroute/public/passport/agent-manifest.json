@@ -1,0 +1,31 @@
+{
+  "brand": "CareRoute care passport",
+  "networks": [
+    {
+      "name": "careroute_passport",
+      "front_man": "passport_desk",
+      "hocon": "./careroute_passport.network.json",
+      "description": "Answers yes or no about a visitor's care needs (wheelchair, walker or cane, low vision, hard of hearing, companion, service animal) from the care passport they keep in CareRoute. CareRoute's own window shows the visitor each answer first, and only the answers they agree to share come back.",
+      "tags": ["agentified-website", "care-passport", "accessibility", "consent"],
+      "sample_queries": ["Does the visitor use a wheelchair or travel with a companion?"]
+    }
+  ],
+  "llm_router": { "base_url": "https://api.otari.ai/api/v1", "mock": false, "byok_router": "https://api.otari.ai/api/v1" },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "The care passport calls no one. It answers the Riverbend sites only through CareRoute's window, after the visitor agrees."
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [{ "network": "careroute_passport", "front_man": "passport_desk", "aliases": ["careroute_passport", "care_passport"], "url": "careroute_passport" }],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "actions": {
+    "version": 1,
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["check_care_needs"]
+  }
+}
