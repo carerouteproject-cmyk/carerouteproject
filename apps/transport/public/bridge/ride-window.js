@@ -101,12 +101,14 @@ export class RideWindow {
       return { ok: false, reason: priced.reason };
     }
     const { quote } = priced;
+    // Said on screen and aloud, so a wrong number of people is noticed before booking.
+    const people = request.passengers === 1 ? "1 person" : `${request.passengers} people`;
     const window = new PartnerPageWindow({
       siteName: "Riverbend Rides",
       title: "Book your ride",
       callerOrigin: context?.callerOrigin,
       pageUrl: RideWindow.pageUrlOf(request, args),
-      task: "The trip and the vehicle are already chosen on the page below: check them, type the addresses, name and phone, and press Book.",
+      task: `The trip and the vehicle, for ${people}, are already chosen on the page below: check them, type the addresses, name and phone, and press Book.`,
       summaryLines: [
         `Pickup ${quote.pickupAt.label} in ${quote.fromZone}, arriving about ${quote.arrivalAt.label} in ${quote.toZone}.`,
         `${quote.rideTypeName}, fixed fare ${quote.fare.label}, paid to the driver.`,

@@ -36,7 +36,10 @@ export function getDb(): Database {
     throw new Error("DATABASE_URL is not set. See .env.example.");
   }
   // The transaction pooler does not support prepared statements.
-  const sqlClient = postgres(url, { prepare: false, max: 5 });
+  // The local PGlite server accepts 10 connections and resets the rest, and three sites
+  // share it: 3 each (plus one for a migration) always fit.
+  const isLocal = ["127.0.0.1", "localhost"].includes(new URL(url).hostname);
+  const sqlClient = postgres(url, { prepare: false, max: isLocal ? 3 : 5 });
   globalForDb.careRouteDb = drizzle(sqlClient, { schema });
   return globalForDb.careRouteDb;
 }

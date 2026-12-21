@@ -23,7 +23,7 @@ rules while one assistant coordinates them.
   get there, and my blood pressure monitor delivered."
 - CareRoute asks the clinic for free times with a step-free room, books the one you pick,
   asks the ride service for a wheelchair van that arrives 15 minutes early, and orders from
-  the pharmacy for home delivery. It checks medical devices for recalls first.
+  the pharmacy for home delivery.
 - Before contacting each site it shows a consent card. Each booking opens in that site's
   own window, where you type your name and phone; CareRoute and the AI only get the code.
 - Voice mode is the first Tab stop: everything is read aloud, you answer by voice and

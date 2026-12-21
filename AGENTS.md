@@ -217,15 +217,16 @@ site. The build warns about `link_slots`; that warning is expected. Demo default
 bridge lists CareRoute's origin in `callerOrigins` accept bookings from it; any other site
 can still answer questions.
 
-**Other teams' sites (real, read-only).** `EXTERNAL_SITES` in `directory.js` binds four
+**Other teams' sites (real, read-only).** `EXTERNAL_SITES` in `directory.js` binds three
 roles by default to sites from Cognizant's public list, marked "another team's site" in the
-panel: `medication_safety` → RecallDesk (live FDA recalls), `care_support` → CareAccess
+panel: `care_support` → CareAccess
 Directory, `benefits` → CareBenefits Oracle, `documents` → Plainly. A link is the site's
 folder plus its network name (`https://host/path/<network>`), never a `.network.json` URL.
 Before adding one, load it the way the chat does and make sure it compiles:
 `await window.__nsweb.engine.resolveRemote(url, [], null, engine.top.manifest, engine.top.base)`.
 RxGuard Commons fails that check (its agents name actions its bridge does not share), so
-it is not used. AccessRelay (https://coordinator-peach.vercel.app/accessrelay_planner) compiles
+it is not used. RecallDesk filled `medication_safety` until it went offline (404, Dec 21, 2026), so
+that role starts unconnected and the assistant orders without a recall check. AccessRelay (https://coordinator-peach.vercel.app/accessrelay_planner) compiles
 and runs, but its front agent replies only "done" to calling sites (its own page shows the
 facts), so it was tried on Dec 21, 2026 and removed. The coordinator's instructions are at ~4960 of 5000 characters: shorten
 something before adding more.
@@ -455,7 +456,7 @@ when a portrait changes).
 without contacting the clinic. Besides the instruction rule, `public/js/booking-check.js`
 collects the codes that partner sites' own website_* actions returned (from the engine's
 trace; CareRoute's own tools and model text do not count) and adds a warning note under any
-assistant message that claims a booking or order with an unknown code, or with none. It also warns when a message says a booking window is open but no window card appeared since the visitor's last message. The partner assistants (clinic, rides, pharmacy) may say a window opened or something is booked only when their website_request_* action returned in that turn, and CareRoute saves a plan step only after a code.
+assistant message that claims a booking or order with an unknown code, or with none. It also warns when a message says a booking window is open but no window card appeared since the visitor's last message. The same file flags dollar prices and web links that no service, visitor or saved plan gave (the model once made up delivery fees and a "Riverbend Home Care" site); sums of known prices pass. The partner assistants (clinic, rides, pharmacy) may say a window opened or something is booked only when their website_request_* action returned in that turn, and CareRoute saves a plan step only after a code.
 Partner cards name the connected site, not the slot: the runtime labels its consent and
 window cards with the link slot ("health_care"), so `public/js/peer-names.js` renames each
 new card to the connected site's brand ("Riverbend Health Clinic") before the voice layer

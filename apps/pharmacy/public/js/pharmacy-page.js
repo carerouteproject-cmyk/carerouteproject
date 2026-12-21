@@ -208,7 +208,9 @@ export class PharmacyPage {
       if (!product.inStock) {
         return { ok: false, reason: `${product.name} is out of stock.`, field: "productId" };
       }
-      this.basket = [...this.basket, PharmacyPage.lineOf(product, quantity)];
+      // The same product may have been added while the lookup ran: replace it, never repeat it.
+      const others = this.basket.filter((line) => line.productId !== productId);
+      this.basket = [...others, PharmacyPage.lineOf(product, quantity)];
     }
     this.changed();
     return { ok: true, basket: structuredClone(this.basket), version: this.version };

@@ -30,7 +30,7 @@ export function rideRequestProperties(info) {
       enum: ["pickup", "arrive-by"],
       description: "\"pickup\": picked up at time (a quarter hour). \"arrive-by\": arrive no later than time, such as an appointment's start.",
     },
-    passengers: { type: "integer", minimum: 1, maximum: 6, description: "Passengers, including a companion. Default 1." },
+    passengers: { type: "integer", minimum: 1, maximum: 6, description: "People who travel, counting a companion only when the visitor said one comes. Default 1." },
   };
 }
 

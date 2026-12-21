@@ -59,14 +59,9 @@ const DEMO_SITES = {
  * as the runtime's link resolver expects.
  */
 const EXTERNAL_SITES = {
-  // RecallDesk, not RxGuard Commons: RxGuard's published network fails the runtime's
-  // validation when another site loads it (its agents name actions it does not share).
-  medication_safety: {
-    networkUrl: "https://webinstudio-plugins.github.io/recalldesk/recall_desk",
-    siteUrl: "https://webinstudio-plugins.github.io/recalldesk/",
-    label: "RecallDesk",
-    description: "Checks medicines and medical devices against live U.S. FDA recalls.",
-  },
+  // medication_safety has no default: RecallDesk went offline (404, December 2026) and
+  // RxGuard's published network fails the runtime's validation when another site loads it
+  // (its agents name actions it does not share). The visitor can still connect a site.
   care_support: {
     networkUrl: "https://careaccess-directory.vercel.app/careaccess_directory",
     siteUrl: "https://careaccess-directory.vercel.app/",

@@ -47,8 +47,12 @@ if (mount.engine) {
   page.connections.attach(mount.engine);
   // Partner cards name the connected site ("Riverbend Health Clinic"), not the slot.
   new PeerNames(root, page.connections).watch();
-  // A "booked" with a code no partner site returned gets a visible, spoken warning.
-  new BookingCheck(root, mount.engine.trace).watch();
+  // A "booked" with a code no partner site returned gets a visible, spoken warning. So does
+  // a price or a link that no service gave.
+  new BookingCheck(root, mount.engine.trace, {
+    connectedSites: () => page.connections.list().flatMap(({ connection }) => (connection ? [connection.siteUrl, connection.networkUrl] : [])),
+    savedPlan: JSON.stringify(page.getState?.() ?? ""),
+  }).watch();
   // A role without a binding would make the runtime ask for a URL in the chat. CareRoute
   // answers instead: the role is not connected, so the assistant tells the visitor to
   // connect a site in the panel.

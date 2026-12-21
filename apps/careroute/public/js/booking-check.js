@@ -11,6 +11,10 @@
 // and reads each assistant message once it has finished arriving. When a message says
 // something was booked or ordered, and a code in it did not come from a tool, or it gives
 // no real code at all, the page adds a note right under it.
+//
+// Prices and links get the same check. The model once offered "express delivery, $12" and
+// named a "Riverbend Home Care" site before any pharmacy was asked: a dollar amount or a
+// web address that no service, visitor or saved plan gave gets a note too.
 
 /** A booking or order reference such as "CL-7KQ2M9" (letters or digits, with a digit). */
 const CODE = /\b(?=[A-Z0-9-]*\d)[A-Z]{1,4}-?[A-Z0-9]{4,10}\b/g;
@@ -23,6 +27,15 @@ const DENIAL = /\b(nothing (was|is|has been) (booked|ordered)|not (been )?(booke
 
 /** Words that say a partner's booking window is open, which only its card can make true. */
 const WINDOW_CLAIM = /\b(window (is|was|has been) (already |now )?open(ed)?|opened (a|its|the|their) (booking |appointment |order |ride )?window|(booking|appointment|order|ride) window (is|was) (already |now )?open)/i;
+
+/** A dollar amount. The model sometimes writes "$19:80" for "$19.80". */
+const PRICE = /\$\s?(\d{1,3}(?:,\d{3})+|\d+)(?:[.:](\d{2})(?!\d))?/g;
+
+/** A web address. */
+const LINK = /https?:\/\/[^\s<>()"'`\]]+/g;
+
+/** Most known prices that are added up when looking for a total. */
+const MAX_SUMMED = 14;
 
 /** How long a message must stay unchanged before it is read, in milliseconds. */
 const SETTLE_MS = 900;
@@ -65,17 +78,85 @@ export function isUnconfirmedClaim(text, seen) {
   return codes.some((code) => !seen.has(code.toUpperCase()));
 }
 
+/**
+ * Every dollar amount in a text, in cents.
+ *
+ * @param {string} text
+ * @returns {number[]}
+ */
+export function pricesIn(text) {
+  return [...text.matchAll(PRICE)].map(([, dollars, cents]) => Number(dollars.replaceAll(",", "")) * 100 + Number(cents ?? 0));
+}
+
+/**
+ * The prices in a message that nobody gave: not known, and not a sum of known ones, since
+ * the assistant may add up a ride and an order. "$0" is always fine.
+ *
+ * @param {string} text - The assistant's message.
+ * @param {Set<number>} known - Prices given so far, in cents.
+ * @returns {number[]} The unknown prices, in cents.
+ */
+export function unknownPrices(text, known) {
+  const missing = [...new Set(pricesIn(text))].filter((cents) => cents > 0 && !known.has(cents));
+  if (!missing.length) {
+    return [];
+  }
+  let sums = new Set([0]);
+  for (const cents of [...known].slice(-MAX_SUMMED)) {
+    sums = new Set([...sums, ...[...sums].map((sum) => sum + cents)]);
+  }
+  return missing.filter((cents) => !sums.has(cents));
+}
+
+/**
+ * The origins of the web addresses in a text.
+ *
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function linkOriginsIn(text) {
+  return (text.match(LINK) || []).flatMap((link) => {
+    try {
+      return [new URL(link.replace(/[.,;:!?]+$/, "")).origin];
+    } catch {
+      return [];
+    }
+  });
+}
+
+/**
+ * The note for prices no service gave.
+ *
+ * @param {number[]} prices - In cents.
+ * @returns {string}
+ */
+export function priceNote(prices) {
+  const list = prices.map((cents) => `$${(cents / 100).toFixed(2)}`).join(", ");
+  return `⚠ Not confirmed: no service gave this price (${list}). Ask me to check it with the service before you decide.`;
+}
+
+/** The note for a web address no service gave. */
+export const UNKNOWN_LINK_NOTE =
+  "⚠ This message has a web address that is not one of your connected services. It may not be real, so do not open it.";
+
 /** Watches the runtime's trace and the chat, and flags unconfirmed claims. */
 export class BookingCheck {
   /**
    * @param {HTMLElement} root - #agent-app, with the chat already in it.
    * @param {EventTarget & { events?: object[] }} trace - The engine's trace bus.
+   * @param {object} [options]
+   * @param {() => string[]} [options.connectedSites] - Web addresses of the connected services.
+   * @param {string} [options.savedPlan] - What the page kept from earlier visits, as text.
    */
-  constructor(root, trace) {
+  constructor(root, trace, { connectedSites = () => [], savedPlan = "" } = {}) {
     this.messages = root.querySelector("#ns-msgs");
     this.trace = trace;
     this.seen = new Set();
     this.timers = new Map();
+    this.connectedSites = connectedSites;
+    this.prices = new Set();
+    this.origins = new Set([location.origin]);
+    this.learn(savedPlan);
   }
 
   /** Start collecting codes and reading messages. */
@@ -109,6 +190,14 @@ export class BookingCheck {
    * @param {object} event
    */
   collect(event) {
+    // What another site's assistant or action said may be repeated: its prices and links.
+    if (event?.origin && !String(event.origin).includes(location.host)) {
+      if (event.kind === "agent_result") {
+        this.learn(`${event.text ?? ""} ${JSON.stringify(event.presentation ?? "")}`);
+      } else if (event.phase === "end" || event.kind === "tool_result") {
+        this.learn(String(event.resultPreview ?? event.preview ?? ""));
+      }
+    }
     const isToolResult = (event?.kind === "tool" && event.phase === "end") || event?.kind === "tool_result";
     if (!isToolResult || !String(event.tool || "").startsWith("website_")) {
       return;
@@ -120,6 +209,34 @@ export class BookingCheck {
     for (const code of text.match(CODE) || []) {
       this.seen.add(code.toUpperCase());
     }
+  }
+
+  /**
+   * Remember the prices and web addresses in a text that may be repeated.
+   *
+   * @param {string} text
+   */
+  learn(text) {
+    pricesIn(text).forEach((cents) => this.prices.add(cents));
+    linkOriginsIn(text).forEach((origin) => this.origins.add(origin));
+  }
+
+  /** Learn what the visitor wrote and what a reopened chat already said. */
+  learnFromChat() {
+    for (const said of this.messages.querySelectorAll(".ns-msg.user, [data-restored]")) {
+      this.learn(said.textContent || "");
+    }
+  }
+
+  /**
+   * Whether a message links to a site nobody named.
+   *
+   * @param {string} text
+   * @returns {boolean}
+   */
+  hasUnknownLink(text) {
+    const connected = linkOriginsIn(this.connectedSites().join(" "));
+    return linkOriginsIn(text).some((origin) => !this.origins.has(origin) && !connected.includes(origin));
   }
 
   /**
@@ -150,10 +267,16 @@ export class BookingCheck {
     message.dataset.bookingChecked = "true";
     const text = message.innerText || message.textContent || "";
     let warning = "";
+    this.learnFromChat();
+    const prices = unknownPrices(text, this.prices);
     if (isUnconfirmedClaim(text, this.seen)) {
       warning = UNCONFIRMED_NOTE;
     } else if (isWindowClaimWithoutCard(text, BookingCheck.windowCardSince(message))) {
       warning = NO_WINDOW_NOTE;
+    } else if (prices.length) {
+      warning = priceNote(prices);
+    } else if (this.hasUnknownLink([text, ...[...message.querySelectorAll("a[href]")].map((link) => link.href)].join(" "))) {
+      warning = UNKNOWN_LINK_NOTE;
     }
     if (!warning) {
       return;
