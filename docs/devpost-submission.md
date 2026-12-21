@@ -70,8 +70,6 @@ rules while one assistant coordinates them.
 
 ## Built for the community
 
-- CareRoute calls five sites built by other teams by default: RecallDesk, CareAccess
-  Directory, CareBenefits Oracle, Plainly and AccessRelay (accessible outings).
 - A voice and keyboard accessibility layer any site on the runtime can add with one script.
 - An accessible partner booking window that keeps personal details on the providing site
   and is read aloud through the page that opened it.

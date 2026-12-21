@@ -19,7 +19,6 @@ const SHORT_NAMES: Record<string, string> = {
   care_support: "Support",
   benefits: "Benefits",
   documents: "Documents",
-  outings: "Outings",
   other_service: "Other",
 };
 
