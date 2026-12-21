@@ -267,14 +267,17 @@ export class CarePage {
       id: existing?.id || crypto.randomUUID(),
       role: input.role,
       title: String(input.title || "").trim().slice(0, 80),
-      startsAt: input.startsAt || "",
-      place: String(input.place || "").trim().slice(0, 120),
+      startsAt: input.startsAt || existing?.startsAt || "",
+      place: String(input.place || existing?.place || "").trim().slice(0, 120),
       code: code.slice(0, 24),
       status: input.status,
-      note: String(input.note || "").trim().slice(0, 200),
+      note: String(input.note || existing?.note || "").trim().slice(0, 200),
       roleTitle: ROLES.find((role) => role.slot === input.role)?.title || input.role,
     };
-    this.plan = existing ? this.plan.map((item) => (item.id === step.id ? step : item)) : [...this.plan, step];
+    // One booking is one step: a planned step that now has this code replaces the one
+    // BookingKeeper saved with it.
+    const others = this.plan.filter((item) => item.id === step.id || !step.code || item.code !== step.code || item.role !== step.role);
+    this.plan = existing ? others.map((item) => (item.id === step.id ? step : item)) : [...others, step];
     writeStored(PLAN_KEY, this.plan);
     this.changed();
     return { ok: true, stepId: step.id, step: { ...step, whenLabel: whenLabel(step.startsAt) } };

@@ -5,6 +5,7 @@
 // called. For an older visitor, or one listening to the card, "Riverbend Health Clinic"
 // says much more than "health_care". The runtime is vendored unchanged, so this page
 // renames the slot in each new card to the brand of the site connected to that role.
+// The note left after opening the window ("Opened health_care") is renamed as well.
 // The origin line under the title still shows exactly which site will be contacted.
 
 /** Renames slot names to connected sites' brands in the chat's partner cards. */
@@ -33,8 +34,10 @@ export class PeerNames {
             this.rename(node);
           }
         }
+        // The runtime swaps a card's buttons for a note once the visitor answers.
+        this.renameNote(record);
       }
-    }).observe(this.messages, { childList: true });
+    }).observe(this.messages, { childList: true, subtree: true });
   }
 
   /**
@@ -53,6 +56,21 @@ export class PeerNames {
     for (const button of card.querySelectorAll("button")) {
       if (button.textContent.trim() === `Open ${slot}`) {
         button.textContent = `Open ${label}`;
+      }
+    }
+  }
+
+  /**
+   * Replace the slot name in the note a window card shows once it was opened.
+   *
+   * @param {MutationRecord} record
+   */
+  renameNote({ addedNodes }) {
+    for (const node of addedNodes) {
+      const [, slot] = (node instanceof HTMLElement && node.matches(".ns-consent-done") && node.textContent.match(/^✓ Opened (\S+)$/)) || [];
+      const label = slot && this.labelFor(slot);
+      if (label) {
+        node.textContent = `✓ Opened ${label}`;
       }
     }
   }

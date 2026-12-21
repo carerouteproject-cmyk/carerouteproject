@@ -493,6 +493,7 @@
   animation: agent-ring 1.5s ease-out infinite;
 }
 
+.agent[data-state="answered"] .agent-dot,
 .agent[data-state="done"] .agent-dot {
   background: var(--mint);
 }

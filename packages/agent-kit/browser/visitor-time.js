@@ -12,6 +12,9 @@
 // open, every running clock is paused, and its deadline moves on by as long when the
 // visitor is done, exactly as askVisitor does for the runtime's own dialogs.
 //
+// The runtime also gives up on a service's window after three minutes and closes it, even
+// while the visitor is still typing. Actions that may open a window get WINDOW_MS instead.
+//
 // A message that needs two or three services also takes longer than 90 seconds with a small
 // model, so each message gets EXTRA_MS more. The runtime's limits on how many calls a
 // message can make stay as they are.
@@ -21,6 +24,9 @@ const POLL_MS = 500;
 
 /** Agent time each message gets on top of the runtime's 90 seconds, in milliseconds. */
 const EXTRA_MS = 90_000;
+
+/** How long a service's window may stay open, in milliseconds: the visitor may type slowly. */
+const WINDOW_MS = 20 * 60_000;
 
 /** What the visitor reads when that time runs out too. */
 const OUT_OF_TIME =
@@ -46,10 +52,46 @@ export class VisitorTime {
    * @returns {Promise<VisitorTime>}
    */
   static async install(siteBase) {
-    const { DeadlineClock } = await import(new URL("runtime/runner.js", siteBase).href);
+    const load = (file) => import(new URL(`runtime/${file}`, siteBase).href);
+    const [{ DeadlineClock }, { ActionRegistry }, { ActionBridgeClient }] = await Promise.all([load("runner.js"), load("actions.js"), load("action-transport.js")]);
+    VisitorTime.keepWindowsOpen(ActionRegistry, ActionBridgeClient);
     const time = new VisitorTime(DeadlineClock);
     time.watchWindows();
     return time;
+  }
+
+  /**
+   * Give a service's window WINDOW_MS instead of three minutes. Both of the runtime's
+   * limits count: the action's own, and the bridge's wait for the window's answer.
+   * Closing the window still ends the wait at once.
+   *
+   * @param {Function} ActionRegistry - The runtime's registry of actions.
+   * @param {Function} ActionBridgeClient - The runtime's connection to a service's window.
+   */
+  static keepWindowsOpen(ActionRegistry, ActionBridgeClient) {
+    const register = ActionRegistry.prototype.register;
+    ActionRegistry.prototype.register = function registerWithTime(...args) {
+      const ref = register.apply(this, args);
+      const entry = this.entries.get(ref);
+      if (entry.effect !== "read") {
+        entry.timeoutMs = WINDOW_MS;
+      }
+      return ref;
+    };
+    const request = ActionBridgeClient.prototype.request;
+    ActionBridgeClient.prototype.request = function requestWithTime(type, payload) {
+      const answer = request.call(this, type, payload);
+      const waiting = this.pending.get(this.seq);
+      if (type === "execute" && this.popup && waiting) {
+        const { seq } = this;
+        clearTimeout(waiting.timer);
+        waiting.timer = setTimeout(() => {
+          this.pending.delete(seq);
+          waiting.reject(new Error("Action response timed out; outcome unknown. Check the site before retrying."));
+        }, WINDOW_MS);
+      }
+      return answer;
+    };
   }
 
   /**
@@ -124,15 +166,26 @@ export class VisitorTime {
     return waiting || this.popups.size > 0;
   }
 
+  /**
+   * Tell the page that a service's window waits for the visitor, or no longer does.
+   *
+   * @param {boolean} busy
+   */
+  static announce(busy) {
+    window.dispatchEvent(new CustomEvent("careroute:visitor-window", { detail: { busy } }));
+  }
+
   /** Pause the clocks when the visitor becomes busy; move deadlines on when they are done. */
   update() {
     const busy = this.visitorBusy();
     if (busy && !this.busySince) {
       this.busySince = Date.now();
+      VisitorTime.announce(true);
       this.clocks.forEach((clock) => clock.pause());
     } else if (!busy && this.busySince) {
       const spent = Date.now() - this.busySince;
       this.busySince = 0;
+      VisitorTime.announce(false);
       for (const clock of this.clocks) {
         if (Number.isFinite(clock.composition?.deadline)) {
           clock.composition.deadline += spent;

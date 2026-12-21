@@ -297,7 +297,8 @@ AI key card folded behind "Connect an AI model to start". CareRoute keeps the la
 With a key, "AI model settings: change or disconnect" has a Disconnect button (`forgetKey`): it removes the key in
 use from this browser, this tab's copy included (the runtime's own "Delete setup" leaves that copy), and reloads.
 `components/AgentRoute.tsx` replaces the runtime's "Agents working for you" list: the connected
-services as stops that light up from the engine's trace events. The Errand, Services and About me
+services as stops that light up from the engine's trace events. A stop stays colored once its service answered in this chat, and
+gets a check only when the plan holds a booking or order from it that is not over, so checks last across messages and reloads. The Errand, Services and About me
 buttons beside the heading open a drawer (`CarePanel.tsx`); a new plan step opens it by itself.
 
 **The "about you" question.** With a key and an empty profile, `public/js/about-you.js` adds a card under the
@@ -400,7 +401,9 @@ Live on Vercel (team "carerouteproject"); every push to `main` deploys all four 
 - Pharmacy: https://riverbend-pharmacy.vercel.app
 Supabase is live: the partner sites read `DATABASE_URL` from Vercel (set with `node scripts/push-vercel-env.mjs`). All four sites PASS Cognizant's check, each at its main address.
 
-Not yet tested: a full errand with a real model (needs an AI key in the panel's settings).
+A full errand with a real model (Otari, `alibaba/qwen3.8-flash`) was run locally on Dec 21, 2026: clinic, ride and pharmacy booked in their
+windows, all three saved in the plan. Cognizant's check failed once on the live CareRoute (P1 page.runs, no model request within 15 s) while
+four checks and four dev servers shared one computer; alone it passed four times out of four.
 
 **The visitor's time in a partner window is not agent time.** The runtime gives each
 message 90 s (`DeadlineClock` in runner.js) and pauses it only for its own dialogs
@@ -408,7 +411,8 @@ message 90 s (`DeadlineClock` in runner.js) and pauses it only for its own dialo
 booking. `packages/agent-kit/browser/visitor-time.js` (installed first in CareRoute's
 `site.js`) patches `DeadlineClock.prototype` to pause every running clock while a
 `.ns-action-window` card waits or a window this page opened is still open, then moves the
-deadline on by as long. It also gives each message 90 s more (180 in all): one that needs three
+deadline on by as long. The runtime also closed a service's window after three minutes, even while the visitor was typing: the same file
+raises that to 20 minutes (`keepWindowsOpen`). It also gives each message 90 s more (180 in all): one that needs three
 services did not fit. Remove it if Cognizant's runtime adds the pause itself.
 **Family share.** "Share with family" under My errand (`src/components/PlanCard.tsx`)
 makes `/family#<base64url JSON>` (`src/lib/family-share.ts`): each step's title, service,
@@ -463,6 +467,9 @@ without contacting the clinic. Besides the instruction rule, `public/js/booking-
 collects the codes that partner sites' own website_* actions returned (from the engine's
 trace; CareRoute's own tools and model text do not count) and adds a warning note under any
 assistant message that claims a booking or order with an unknown code, or with none. It also warns when a message says a booking window is open but no window card appeared since the visitor's last message. The same file flags dollar prices and web links that no service, visitor or saved plan gave (the model once made up delivery fees and a "Riverbend Home Care" site); sums of known prices pass. The plan refuses a booked or ordered step whose code no service or visitor gave (`BookingCheck.wasGiven`, `CarePage.isRealCode`). The partner assistants (clinic, rides, pharmacy) may say a window opened or something is booked only when their website_request_* action returned in that turn, and CareRoute saves a plan step only after a code.
+**Confirmed bookings save themselves.** The model once ordered, said "your plan now has three steps" and never saved the third.
+`public/js/booking-keeper.js` reads the receipt of every partner booking action and saves the plan step at once; when the model saves it
+too, the code makes it the same step.
 Partner cards name the connected site, not the slot: the runtime labels its consent and
 window cards with the link slot ("health_care"), so `public/js/peer-names.js` renames each
 new card to the connected site's brand ("Riverbend Health Clinic") before the voice layer
@@ -477,8 +484,7 @@ The judge tour, security and community sections are in README.md; the Devpost dr
 a domain we control (we are on vercel.app), so it waits for the team's decision.
 
 To do, in order:
-1. **End-to-end run with a real model**: tune the coordinator's instructions from real
-   conversations (appointment → arrive-by ride → pharmacy order).
+1. **End-to-end run with a real model** (appointment → arrive-by ride → pharmacy order). Done Dec 21, 2026.
 2. **Restyle the partner sites** with CareRoute's design system (each keeps its brand color). Done on the three sites.
 3. README for judges, demo video, Devpost write-up.
 

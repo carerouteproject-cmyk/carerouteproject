@@ -180,6 +180,7 @@ export class ChatHistory {
         this.input.value = "";
       }
       this.returned = "";
+      window.dispatchEvent(new CustomEvent("careroute:chat-changed"));
     };
     this.newChat.addEventListener("click", () => {
       this.list.toggle(false);

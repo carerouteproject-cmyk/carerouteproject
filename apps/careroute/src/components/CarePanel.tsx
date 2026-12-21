@@ -191,5 +191,6 @@ function View({ id, page, needs }: { id: ViewId; page: CarePageObject; needs: Ca
 
 /** The agents' route, subscribed to the page object. */
 function LiveAgents({ page }: { page: CarePageObject }) {
-  return <AgentRoute services={usePageSnapshot(page).services} />;
+  const { services, plan, today } = usePageSnapshot(page);
+  return <AgentRoute services={services} plan={plan} todayIso={today.iso} />;
 }
