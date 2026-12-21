@@ -1,5 +1,7 @@
-// The "Chats" button beside "New chat", and the list it opens in place of the messages:
-// every chat kept in this browser, to open again or delete. chat-history.js does the work.
+// The bar on top of the chat, as in other AI chats: "Chats" opens every chat kept in this
+// browser, then the open chat's title, "New chat", and a bin that deletes the open chat.
+// The list takes the place of the messages, with a bin on each chat. chat-history.js does
+// the work.
 
 import { ChatStore } from "./chat-store.js";
 
@@ -18,7 +20,32 @@ function make(tag, className, text = "") {
   return element;
 }
 
-/** Shows the kept chats. */
+/** The drawing inside each icon, on a 24 × 24 grid. */
+const ICONS = {
+  chats: "M4 6h16M4 12h16M4 18h10",
+  add: "M12 5v14M5 12h14",
+  bin: "M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3",
+};
+
+/**
+ * An icon that screen readers skip.
+ *
+ * @param {keyof typeof ICONS} name
+ * @returns {SVGElement}
+ */
+function icon(name) {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  svg.classList.add("icon");
+  const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  path.setAttribute("d", ICONS[name]);
+  svg.append(path);
+  return svg;
+}
+
+/** Shows the bar and the kept chats. */
+
 export class ChatList {
   /**
    * @param {HTMLElement} messages - #ns-msgs, which the list covers while it is open.
@@ -33,14 +60,29 @@ export class ChatList {
     this.scroll = 0;
   }
 
-  /** Add the button and the closed list. */
+  /** Add the bar and the closed list. */
   mount() {
     this.button = make("button", "chats-button", "Chats");
     this.button.id = "ns-chats";
     this.button.type = "button";
+    this.button.prepend(icon("chats"));
     this.button.setAttribute("aria-controls", "chat-list");
     this.button.addEventListener("click", () => this.toggle(this.panel.hidden));
-    this.newChat.before(this.button);
+
+    this.title = make("p", "chat-bar-title");
+    this.newChat.prepend(icon("add"));
+    this.newChat.title = "Start another chat. This one stays under Chats.";
+    this.bin = this.binButton("Delete this chat", () => this.remove(this.actions.current()));
+
+    this.bar = make("div", "chat-bar");
+    this.bar.setAttribute("role", "group");
+    this.bar.setAttribute("aria-label", "Chat");
+    // The runtime's own "New chat" button moves here from beside the message box.
+    this.bar.append(this.button, this.title, this.newChat, this.bin);
+
+    // Says out loud, for screen readers, what a press just did.
+    this.status = make("p", "visually-hidden");
+    this.status.setAttribute("role", "status");
 
     this.panel = make("section", "chat-list");
     this.panel.id = "chat-list";
@@ -52,11 +94,12 @@ export class ChatList {
         this.button.focus();
       }
     });
-    this.messages.before(this.panel);
+    this.messages.before(this.bar, this.status, this.panel);
 
     // The runtime locks "New chat" while the assistant works; changing chat waits too.
     const lock = () => {
       this.button.disabled = this.newChat.disabled;
+      this.bin.disabled = this.newChat.disabled;
       if (this.newChat.disabled) {
         this.toggle(false);
       }
@@ -66,9 +109,43 @@ export class ChatList {
     this.refresh();
   }
 
-  /** Show the button only when there is something in the list. */
+  /** Show the open chat's title, and only the buttons that have something to act on. */
   refresh() {
-    this.button.hidden = ChatStore.list().length === 0;
+    const chats = ChatStore.list();
+    const current = chats.find((chat) => chat.id === this.actions.current());
+    this.button.hidden = chats.length === 0;
+    this.bin.hidden = !current;
+    this.title.textContent = current?.title ?? "New chat";
+  }
+
+  /**
+   * Delete one chat. Deleting the open one starts a new chat.
+   *
+   * @param {string} id
+   */
+  remove(id) {
+    const isCurrent = id === this.actions.current();
+    this.actions.remove(id);
+    if (isCurrent) {
+      this.newChat.click();
+    } else {
+      this.refresh();
+      this.draw();
+      this.panel.querySelector(".chat-open")?.focus();
+    }
+    this.announce("Chat deleted.");
+  }
+
+  /**
+   * Tell the visitor what was done, in voice mode and to screen readers.
+   *
+   * @param {string} text
+   */
+  announce(text) {
+    this.status.textContent = "";
+    // A status is read when it changes, so the same words twice need a gap.
+    setTimeout(() => (this.status.textContent = text), 50);
+    ChatList.speak(text);
   }
 
   /**
@@ -99,10 +176,18 @@ export class ChatList {
     for (const chat of chats) {
       list.append(this.row(chat));
     }
-    const clear = this.deleteButton("Delete all chats", "Delete all chats", () => {
-      this.actions.clear();
-      this.newChat.click();
-    });
+    const clear = make("div", "chat-clear");
+    const all = make("button", "chat-delete", "Delete all chats");
+    all.type = "button";
+    all.addEventListener("focus", () => ChatList.speak("Delete all chats"));
+    all.addEventListener("click", () =>
+      this.askFirst(clear, all, "Delete all your chats? Your bookings stay.", () => {
+        this.actions.clear();
+        this.newChat.click();
+        this.announce("All chats deleted.");
+      }),
+    );
+    clear.append(all);
     this.panel.replaceChildren(make("h3", "", "Your chats"), make("p", "chat-list-note", "Kept only in this browser, for 30 days."), list, clear);
   }
 
@@ -127,49 +212,71 @@ export class ChatList {
       this.toggle(false);
       this.actions.open(chat.id);
     });
-    const remove = this.deleteButton("Delete", `Delete the chat: ${chat.title}`, () => {
-      this.actions.remove(chat.id);
-      if (isCurrent) {
-        this.newChat.click();
-        return;
-      }
-      this.draw();
-      this.panel.querySelector(".chat-open")?.focus();
-    });
+    const remove = this.binButton(`Delete the chat: ${chat.title}`, () => this.remove(chat.id));
     row.append(open, remove);
     return row;
   }
 
   /**
-   * A button that deletes on its second press, so one slip loses nothing.
+   * A bin that asks before it deletes.
    *
-   * @param {string} label - What it shows first.
    * @param {string} name - Its full name, for screen readers and voice mode.
    * @param {() => void} onDelete
-   * @returns {HTMLElement}
+   * @returns {HTMLButtonElement}
    */
-  deleteButton(label, name, onDelete) {
-    const button = make("button", "chat-delete", label);
+  binButton(name, onDelete) {
+    const button = make("button", "chat-bin");
     button.type = "button";
-    const reset = () => {
-      delete button.dataset.sure;
-      button.textContent = label;
-      button.setAttribute("aria-label", name);
-    };
-    reset();
+    button.title = "Delete this chat";
+    button.setAttribute("aria-label", name);
+    button.append(icon("bin"));
     button.addEventListener("focus", () => ChatList.speak(name));
-    button.addEventListener("blur", reset);
-    button.addEventListener("click", () => {
-      if (button.dataset.sure) {
-        onDelete();
-        return;
-      }
-      button.dataset.sure = "true";
-      button.textContent = "Yes, delete";
-      button.setAttribute("aria-label", `Yes, delete. ${name}`);
-      ChatList.speak("Press again to delete.");
-    });
+    button.addEventListener("click", () => this.askFirst(button.parentElement, button, "Delete this chat? Your bookings stay.", onDelete));
     return button;
+  }
+
+  /**
+   * Put a question with Cancel and Delete in place of a row's contents. The keyboard starts
+   * on Cancel, so one slip deletes nothing.
+   *
+   * @param {HTMLElement} row - What the question covers until it is answered.
+   * @param {HTMLButtonElement} asker - The button that asked, which gets the keyboard back.
+   * @param {string} question
+   * @param {() => void} onDelete
+   */
+  askFirst(row, asker, question, onDelete) {
+    const box = make("div", "chat-ask");
+    box.setAttribute("role", "group");
+    box.setAttribute("aria-label", question);
+    const cancel = make("button", "chat-ask-cancel", "Cancel");
+    const confirm = make("button", "chat-ask-delete", "Delete");
+    cancel.type = "button";
+    confirm.type = "button";
+    const close = () => {
+      box.remove();
+      delete row.dataset.asking;
+    };
+    const stop = () => {
+      close();
+      asker.focus();
+    };
+    cancel.addEventListener("click", stop);
+    confirm.addEventListener("click", () => {
+      close();
+      onDelete();
+    });
+    confirm.addEventListener("focus", () => ChatList.speak("Delete"));
+    box.addEventListener("keydown", (event) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        stop();
+      }
+    });
+    box.append(make("p", "", question), cancel, confirm);
+    row.dataset.asking = "true";
+    row.append(box);
+    cancel.focus();
+    ChatList.speak(`${question} You are on Cancel. Press Tab for Delete.`);
   }
 
   /**

@@ -257,14 +257,6 @@
   padding: 0 24px;
 }
 
-.board #agent-app .ns-inputbar #ns-newchat {
-  min-height: 44px;
-  margin-left: auto;
-  padding: 0 8px;
-  border: 0 !important;
-  font-size: 0.85rem;
-}
-
 .board #agent-app .ns-inputbar .voice-button {
   min-height: 44px;
   padding: 0 12px;
@@ -277,24 +269,132 @@
   background: var(--fill);
 }
 
-/* "Chats" opens the kept chats; it stands before "New chat". */
-.board #agent-app .ns-inputbar #ns-chats {
+/* The bar on top of the chat (browser/chat-list.js): "Chats", the title, "New chat", the bin. */
+.chat-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 60px;
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Before the first model is connected there is nothing to open, start or delete. */
+#agent-app[data-needs-key="true"] .chat-bar:has(#ns-chats[hidden]) {
+  display: none;
+}
+
+.chat-bar-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.board #agent-app .chat-bar button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 44px;
   min-height: 44px;
-  margin-left: auto;
-  padding: 0 16px;
-  border: 0;
-  background: var(--pale);
+  padding: 0 14px;
+  border: 0 !important;
+  border-radius: var(--pill);
+  background: transparent !important;
+  color: var(--ink) !important;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.board #agent-app .chat-bar button:not(.chat-ask-delete):is(:hover, [aria-expanded="true"]) {
+  background: var(--pale) !important;
+}
+
+.board #agent-app .chat-bar button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.board #agent-app .chat-bin {
+  padding: 0;
+}
+
+:is(.chat-bar, .chat-list) .icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The question before deleting stands where the row was. */
+[data-asking] > :not(.chat-ask) {
+  display: none !important;
+}
+
+.chat-ask {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0 6px 8px;
+}
+
+.chat-ask p {
+  flex: 1 1 11rem;
+  margin: 0;
   color: var(--ink);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
 }
 
-.board #agent-app .ns-inputbar #ns-chats[aria-expanded="true"] {
-  background: var(--fill);
-  color: #ffffff;
+.board #agent-app .chat-ask button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--field) !important;
+  border-radius: var(--pill);
+  font-size: 0.9rem;
+  font-weight: 500;
 }
 
-.board #agent-app .ns-inputbar #ns-chats:not([hidden]) + #ns-newchat {
-  margin-left: 0;
+.board #agent-app .chat-ask .chat-ask-delete {
+  border-color: transparent !important;
+  background: #b3261e !important;
+  color: #ffffff !important;
+}
+
+.board #agent-app .chat-ask .chat-ask-delete:hover {
+  background: #8c1d18 !important;
+}
+
+@media (max-width: 600px) {
+  /* The words on the buttons matter more than the title, which the first message repeats. */
+  .chat-bar-title {
+    visibility: hidden;
+  }
+  .board #agent-app .chat-bar button {
+    padding: 0 10px;
+  }
+  /* The question on its own line, then two wide buttons. */
+  .chat-ask p {
+    flex-basis: 100%;
+  }
+  .board #agent-app .chat-ask button {
+    flex: 1;
+  }
 }
 
 .board #agent-app :is(#ns-chats, .ns-msgs, .chat-list)[hidden] {
@@ -334,6 +434,10 @@
 }
 
 .board #agent-app .chat-list button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
   min-height: 44px;
   border: 0;
   border-radius: 14px;
@@ -346,6 +450,7 @@
 .board #agent-app .chat-list .chat-open {
   flex: 1;
   min-width: 0;
+  display: block;
   margin: 6px 0;
   padding: 8px 12px;
   text-align: left;
@@ -373,12 +478,7 @@
   font-size: 0.85rem;
 }
 
-.board #agent-app .chat-list .chat-delete[data-sure] {
-  background: var(--solid);
-  color: var(--on-solid);
-}
-
-/* The voice controls, "Chats" and "New chat" wrap together, as one row of buttons. */
+/* The voice controls wrap together, as one row of buttons. */
 .board #agent-app .voice-controls {
   display: contents;
 }
@@ -961,7 +1061,7 @@ dialog.assistant-review::backdrop {
 }
 
 /* Without a model there is nothing to hear yet, unless the visitor turned the voice on. */
-.board-small #agent-app[data-needs-key="true"] .ns-inputbar:not(:has(.voice-button[aria-pressed="true"])) :is(.voice-button:not([data-icon="🎤"]), .voice-picker, #ns-newchat) {
+.board-small #agent-app[data-needs-key="true"] .ns-inputbar:not(:has(.voice-button[aria-pressed="true"])) :is(.voice-button:not([data-icon="🎤"]), .voice-picker) {
   display: none;
 }
 

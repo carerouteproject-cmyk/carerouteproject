@@ -130,7 +130,7 @@ export class AssistantLayout {
     }
   }
 
-  /** Keep Send beside the message box; the voice and "New chat" go on the line below. */
+  /** Keep Send beside the message box; the voice buttons go on the line below. */
   arrangeInput() {
     const input = this.root.querySelector("#ns-input");
     const send = this.root.querySelector("#ns-send");

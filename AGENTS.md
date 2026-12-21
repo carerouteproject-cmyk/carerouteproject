@@ -242,7 +242,8 @@ connections live in `localStorage`. We never ask for or write down names, phones
 **The chats survive closing the page** on every site, and the visitor can go back to any of them.
 `packages/agent-kit/browser/chat-history.js` wraps the engine's turns and draws a kept chat again; `chat-store.js` keeps the list in that
 site's own `localStorage` (`careroute.chats.v2`: what was said, word for word, and the model's memory; 20 chats, 30 days each);
-`chat-list.js` draws the "Chats" button and its list. "New chat" starts another chat and keeps the last one; deleting takes two presses.
+`chat-list.js` draws the bar on top of the chat: "Chats" (the list), the open chat's title, "New chat" (keeps the last one) and a bin that
+deletes the open chat; each chat in the list has its own bin. Deleting asks first, with the keyboard on Cancel, and never touches the errand plan.
 It is locked while the assistant works. It never keeps the runtime's private `sly_data` or approvals, never offers an old action twice,
 and voice mode does not read it aloud again (`data-restored`); the list speaks through the `careroute:say` event. A "Not confirmed"
 warning is kept with its answer (`careroute:answer-noted`). A question left without an answer goes back to the message box. The

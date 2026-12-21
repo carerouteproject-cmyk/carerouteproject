@@ -356,7 +356,8 @@ export class VoiceLayer {
     }
     // The first Tab of a visit always lands on the voice-mode button. Browsers otherwise
     // start from the last place clicked or the address's #fragment, which can be halfway
-    // down the page, past the button a blind visitor needs first.
+    // down the page, past the button a blind visitor needs first. A question that waits for
+    // an answer (a dialog, or "Delete this chat?") keeps the keyboard.
     let firstTab = true;
     window.addEventListener(
       "keydown",
@@ -365,7 +366,7 @@ export class VoiceLayer {
           return;
         }
         firstTab = false;
-        const typing = document.activeElement?.matches?.("input, textarea, select, [contenteditable='true'], dialog *");
+        const typing = document.activeElement?.matches?.("input, textarea, select, [contenteditable='true'], dialog *, .chat-ask *");
         const toggle = document.querySelector("[data-voice-toggle]");
         if (!event.shiftKey && !typing && toggle && document.activeElement !== toggle) {
           event.preventDefault();

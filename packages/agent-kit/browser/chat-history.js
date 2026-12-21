@@ -96,6 +96,7 @@ export class ChatHistory {
         this.newChat.click();
         this.show(chat, { answered: REOPENED, unanswered: REOPENED_UNANSWERED, aloud: true });
         ChatStore.setOpen(this.id);
+        this.list.refresh();
       }
     }
     this.input.focus();
