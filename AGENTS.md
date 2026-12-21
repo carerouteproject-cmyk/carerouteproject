@@ -410,6 +410,9 @@ deadline on by as long. Remove it if Cognizant's runtime adds the pause itself.
 makes `/family#<base64url JSON>` (`src/lib/family-share.ts`): each step's title, service,
 when, place, code and status. Never notes or the profile. The fragment never reaches the
 server; `/family` reads it in the browser, is noindex and no-referrer, and is a snapshot.
+"Add to calendar" (`AddToCalendar` in PlanCard.tsx, also on `/family`) downloads an .ics made
+in the browser (`src/lib/calendar.ts`): floating local times, 1-hour events, a reminder an hour
+before, no cancelled or untimed steps.
 
 **Care passport.** `apps/careroute/public/passport/` is CareRoute's second agent network,
 hand-written (the build handles one network per site): `careroute_passport` with one bridge

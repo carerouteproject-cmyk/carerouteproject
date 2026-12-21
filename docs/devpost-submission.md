@@ -61,6 +61,8 @@ rules while one assistant coordinates them.
 - Agents plan with zones, ids, dates and times, never names, phones or addresses.
 - Family share: a link holds a read-only copy of the errand (times, places, codes) in its
   fragment, which browsers never send to a server, so CareRoute still stores nothing.
+  Both the errand and the family page offer "Add to calendar": an .ics file made in the
+  browser, with a reminder an hour before each step.
 - Care passport: the clinic and rides assistants can ask CareRoute whether the visitor has
   some care needs. CareRoute answers only in its own window, where the visitor sees each
   yes or no and unticks what stays private; only those answers leave the browser.

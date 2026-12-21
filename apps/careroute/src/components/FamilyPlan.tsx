@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { readFamilyLink, type SharedPlan } from "@/lib/family-share";
 import { Icon, roleIcon } from "./Icon";
+import { AddToCalendar } from "./PlanCard";
 
 export function FamilyPlan() {
   // undefined while reading the link, null when it holds no plan.
@@ -59,6 +60,7 @@ export function FamilyPlan() {
           </li>
         ))}
       </ol>
+      <AddToCalendar steps={plan.steps} />
       <p className="card-sub">CareRoute keeps no copy: everything on this page is in the link itself.</p>
     </section>
   );

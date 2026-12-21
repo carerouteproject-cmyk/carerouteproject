@@ -1459,6 +1459,16 @@
   letter-spacing: 0.04em;
 }
 
+/* "Add to calendar" (src/components/PlanCard.tsx), under My errand and on the family page. */
+.add-calendar {
+  display: grid;
+  gap: 4px;
+  margin-top: 12px;
+}
+.add-calendar .card-sub:empty {
+  display: none;
+}
+
 /* "Share with family" under My errand (src/components/PlanCard.tsx). */
 .family-share {
   display: grid;

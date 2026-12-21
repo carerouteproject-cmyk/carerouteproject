@@ -6,6 +6,7 @@
  */
 import { useState } from "react";
 import type { CarePageObject, PlanStep } from "@/lib/careroute-page-types";
+import { calendarFile, downloadCalendar, type CalendarStep } from "@/lib/calendar";
 import { familyLink } from "@/lib/family-share";
 import { Icon, roleIcon } from "./Icon";
 
@@ -59,11 +60,43 @@ export function PlanCard({ page, plan, todayLabel, todayIso }: PlanCardProps) {
         </ol>
       ) : null}
       {plan.length ? (
-        <FamilyShare plan={plan} todayIso={todayIso} />
+        <>
+          <AddToCalendar steps={plan.map((step) => ({ ...step, service: step.roleTitle }))} />
+          <FamilyShare plan={plan} todayIso={todayIso} />
+        </>
       ) : (
         <p className="empty">Nothing planned yet. Tell the assistant what you need, by voice or by typing.</p>
       )}
     </section>
+  );
+}
+
+/**
+ * "Add to calendar": downloads an .ics file with each timed step (src/lib/calendar.ts).
+ * Shared with the family page.
+ */
+export function AddToCalendar({ steps }: { steps: CalendarStep[] }) {
+  const [status, setStatus] = useState("");
+  const file = calendarFile(steps);
+  if (!file) {
+    return null;
+  }
+  return (
+    <div className="add-calendar">
+      <button
+        type="button"
+        className="link-button"
+        onClick={() => {
+          downloadCalendar(calendarFile(steps), "careroute-errand.ics");
+          setStatus("Downloaded. Open the file to add the times to your calendar.");
+        }}
+      >
+        Add to calendar
+      </button>
+      <p role="status" className="card-sub">
+        {status}
+      </p>
+    </div>
   );
 }
 
