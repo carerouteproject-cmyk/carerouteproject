@@ -1,9 +1,12 @@
 "use client";
 /**
  * "My errand": the steps each service confirmed, in time order. The assistant records
- * them; the visitor can remove one from the list (which cancels nothing at the service).
+ * them; the visitor can remove one from the list (which cancels nothing at the service),
+ * and share a read-only copy with family (see src/lib/family-share.ts).
  */
+import { useState } from "react";
 import type { CarePageObject, PlanStep } from "@/lib/careroute-page-types";
+import { familyLink } from "@/lib/family-share";
 import { Icon, roleIcon } from "./Icon";
 
 /** Props of {@link PlanCard}. */
@@ -11,9 +14,11 @@ export interface PlanCardProps {
   page: CarePageObject;
   plan: PlanStep[];
   todayLabel: string;
+  /** Today's date, YYYY-MM-DD, stamped on a family link. */
+  todayIso: string;
 }
 
-export function PlanCard({ page, plan, todayLabel }: PlanCardProps) {
+export function PlanCard({ page, plan, todayLabel, todayIso }: PlanCardProps) {
   return (
     <section className="card" aria-labelledby="plan-heading">
       <div className="card-head">
@@ -52,9 +57,60 @@ export function PlanCard({ page, plan, todayLabel }: PlanCardProps) {
             </li>
           ))}
         </ol>
+      ) : null}
+      {plan.length ? (
+        <FamilyShare plan={plan} todayIso={todayIso} />
       ) : (
         <p className="empty">Nothing planned yet. Tell the assistant what you need, by voice or by typing.</p>
       )}
     </section>
+  );
+}
+
+/**
+ * "Share with family": makes a link with the errand's times and codes, then offers the
+ * device's share sheet or copies it. The link is the copy: nothing is uploaded.
+ */
+function FamilyShare({ plan, todayIso }: { plan: PlanStep[]; todayIso: string }) {
+  const [link, setLink] = useState("");
+  const [status, setStatus] = useState("");
+
+  async function share() {
+    const made = familyLink(plan, window.location.origin, todayIso.slice(0, 10));
+    setLink(made);
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "My errand", text: "My appointments and bookings, from CareRoute:", url: made });
+        setStatus("Shared.");
+        return;
+      }
+      await navigator.clipboard.writeText(made);
+      setStatus("Link copied. Paste it in a message to your family.");
+    } catch {
+      // The visitor closed the share sheet, or copying is not allowed: the link is shown below.
+      setStatus("Copy the link below and send it to your family.");
+    }
+  }
+
+  return (
+    <div className="family-share">
+      <button type="button" className="link-button" onClick={share}>
+        Share with family
+      </button>
+      <p className="card-sub">
+        Makes a link with each step&apos;s time, place and code, nothing else. Anyone with the link can see them; CareRoute keeps no copy.
+      </p>
+      {link ? (
+        <>
+          <label className="visually-hidden" htmlFor="family-link">
+            Family link
+          </label>
+          <input id="family-link" readOnly value={link} onFocus={(event) => event.currentTarget.select()} />
+        </>
+      ) : null}
+      <p role="status" className="card-sub">
+        {status}
+      </p>
+    </div>
   );
 }

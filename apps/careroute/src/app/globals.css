@@ -1434,3 +1434,42 @@
   border: 1px solid #e0b64a;
   font-weight: 600;
 }
+
+/* The family page (src/app/family/page.tsx): a shared errand, read-only. */
+.family-page {
+  min-height: 100vh;
+  padding: 20px;
+}
+.family-head {
+  max-width: 720px;
+  margin: 0 auto 24px;
+}
+.family-card {
+  max-width: 720px;
+  margin: 0 auto;
+}
+.family-card h1 {
+  margin: 0 0 12px;
+}
+.family-code strong {
+  font-size: 1.25em;
+  letter-spacing: 0.04em;
+}
+
+/* "Share with family" under My errand (src/components/PlanCard.tsx). */
+.family-share {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}
+.family-share input {
+  font: inherit;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+  background: transparent;
+  color: inherit;
+}

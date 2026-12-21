@@ -186,7 +186,7 @@ function View({ id, page, needs }: { id: ViewId; page: CarePageObject; needs: Ca
   const snapshot = usePageSnapshot(page);
   if (id === "services") return <ServicesCard page={page} services={snapshot.services} />;
   if (id === "about-me") return <ProfileCard page={page} profile={snapshot.profile} needs={needs} />;
-  return <PlanCard page={page} plan={snapshot.plan} todayLabel={snapshot.today.label} />;
+  return <PlanCard page={page} plan={snapshot.plan} todayLabel={snapshot.today.label} todayIso={snapshot.today.iso} />;
 }
 
 /** The agents' route, subscribed to the page object. */

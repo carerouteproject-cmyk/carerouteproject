@@ -406,6 +406,11 @@ booking. `packages/agent-kit/browser/visitor-time.js` (installed first in CareRo
 `site.js`) patches `DeadlineClock.prototype` to pause every running clock while a
 `.ns-action-window` card waits or a window this page opened is still open, then moves the
 deadline on by as long. Remove it if Cognizant's runtime adds the pause itself.
+**Family share.** "Share with family" under My errand (`src/components/PlanCard.tsx`)
+makes `/family#<base64url JSON>` (`src/lib/family-share.ts`): each step's title, service,
+when, place, code and status. Never notes or the profile. The fragment never reaches the
+server; `/family` reads it in the browser, is noindex and no-referrer, and is a snapshot.
+
 **Care passport.** `apps/careroute/public/passport/` is CareRoute's second agent network,
 hand-written (the build handles one network per site): `careroute_passport` with one bridge
 write, `check_care_needs`, shared only with the Riverbend origins. The clinic and rides
