@@ -86,7 +86,7 @@ export function CarePanel() {
         <AssistantSection
           heading="Your assistant"
           intro="Try “a heart doctor next week, a wheelchair van there and my pills delivered”."
-          note="Your messages go to the AI provider you choose. Nothing is booked without your yes. Your conversation is kept only in this browser, for a week; New chat deletes it."
+          note="Your messages go to the AI provider you choose. Nothing is booked without your yes. Your chats are kept only in this browser, for 30 days; you can delete them under Chats."
           ready={page !== null}
           actions={
             <div className="views">

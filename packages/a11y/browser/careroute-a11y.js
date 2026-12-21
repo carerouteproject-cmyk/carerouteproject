@@ -409,6 +409,10 @@ export class VoiceLayer {
     this.watchTurns();
     // CareRoute's own dialog sends its readable content; other dialogs are read from the page.
     window.addEventListener("careroute:dialog-opened", (event) => this.readDialog(event.detail));
+    // The page's own controls, such as the list of chats, ask to be read as they are used.
+    window.addEventListener("careroute:say", (event) => {
+      if (this.settings.readAloud) this.say(sentence(event.detail.text), { interrupt: true });
+    });
     // A service's booking window cannot speak by itself (it has had no key press yet),
     // so it asks this page to read it: see partner-window.js, protocol careroute-voice/v1.
     window.addEventListener("message", (event) => this.readFromWindow(event));

@@ -1,40 +1,40 @@
-// Keeps the visitor's conversation in their own browser, so closing the page by accident
-// does not lose it. Shared by every site through assistant-mount.js.
+// Keeps the visitor's chats in their own browser, so closing the page by accident does not
+// lose them and an earlier one can be opened again. Shared by every site through
+// assistant-mount.js. chat-store.js keeps them; chat-list.js shows the list.
 //
 // Cognizant's runtime forgets the chat when the page closes, and we never edit it. This
 // module wraps the engine's turns to write down what was said, and on the next visit draws
 // it again and gives the assistant its memory back.
 //
-// - Nothing goes to a server. Each site keeps only its own chat, in its own localStorage.
-// - "New chat" deletes it, and it is forgotten a week after the last message.
+// - Nothing goes to a server. Each site keeps only its own chats, in its own localStorage.
+// - "New chat" starts another one and leaves the last one in the list.
 // - Private notes (the runtime's sly_data, such as a partner's private fields) are never
 //   written down, as the runtime promises. Approvals to contact a site are asked again.
 
 import { renderMarkdown } from "../runtime/cruse-render.js";
 import { actionBindings } from "../runtime/actions.js";
 import { renderPresentation } from "../runtime/ui.js";
+import { ChatList } from "./chat-list.js";
+import { ChatStore } from "./chat-store.js";
 
-/** Where the conversation is kept. */
-const STORAGE_KEY = "careroute.chat.v1";
-
-/** How long a conversation is kept after its last message, in milliseconds. */
-const KEEP_FOR = 7 * 24 * 60 * 60 * 1000;
-
-/** The most messages kept; older ones are dropped first. */
+/** The most messages kept of each chat; older ones are dropped first. */
 const MAX_MESSAGES = 60;
 
 /** What the chat says under a conversation that came back. */
-const WELCOME_BACK = "Welcome back. Your last conversation is still here: carry on below, or press New chat to start again.";
+const WELCOME_BACK = "Welcome back. Your last conversation is still here: carry on below, or press New chat to start another.";
 
 /** What it says when the page closed while the assistant was still working. */
 const INTERRUPTED =
   "Welcome back. The page closed before I finished answering your last message. It is in the box below: press Send to ask again. If you were booking something, check first whether it went through.";
 
-/**
- * One message of the conversation.
- *
- * @typedef {{who: "user" | "bot", text: string, presentation?: object, turnId?: string}} Message
- */
+/** What it says under a chat opened from the list. */
+const REOPENED = "This is your earlier chat. Carry on below.";
+
+/** The same, when its last message never got an answer. */
+const REOPENED_UNANSWERED =
+  "This is your earlier chat. Your last message has no answer yet. It is in the box below: press Send to ask again. If you were booking something, check first whether it went through.";
+
+/** @typedef {import("./chat-store.js").Message} Message */
 
 /** Writes down the conversation and brings it back. */
 export class ChatHistory {
@@ -48,28 +48,69 @@ export class ChatHistory {
     this.messages = root.querySelector("#ns-msgs");
     this.input = root.querySelector("#ns-input");
     this.send = root.querySelector("#ns-send");
+    this.newChat = root.querySelector("#ns-newchat");
     this.needsKey = needsKey;
+    this.id = crypto.randomUUID();
     /** @type {Message[]} */
     this.log = [];
+    /** The unanswered message put back in the box, if any. */
+    this.returned = "";
   }
 
   /** Bring the last conversation back, then follow the new one. */
   start() {
-    if (!this.messages || !this.input || !this.send) {
+    if (!this.messages || !this.input || !this.send || !this.newChat) {
       return;
     }
-    const saved = ChatHistory.read();
+    const saved = ChatStore.openChat();
     if (saved) {
-      try {
-        this.restore(saved);
-      } catch (error) {
-        // A chat that cannot be drawn must not stop the assistant.
-        console.error("Could not bring the last conversation back", error);
-        this.log = [];
-        this.engine.history = [];
-      }
+      this.show(saved, { answered: WELCOME_BACK, unanswered: INTERRUPTED });
     }
     this.follow();
+    this.list = new ChatList(this.messages, this.newChat, {
+      current: () => this.id,
+      open: (id) => this.open(id),
+      remove: (id) => ChatStore.remove(id),
+      clear: () => ChatStore.clear(),
+    });
+    this.list.mount();
+  }
+
+  /**
+   * Leave this chat, which is already saved, and open another one from the list.
+   *
+   * @param {string} id
+   */
+  open(id) {
+    // While the assistant works, its answer belongs to the chat on screen.
+    if (id !== this.id && !this.newChat.disabled) {
+      const chat = ChatStore.get(id);
+      if (chat) {
+        // The runtime's own "New chat" empties the screen and the model's memory.
+        this.newChat.click();
+        this.show(chat, { answered: REOPENED, unanswered: REOPENED_UNANSWERED, aloud: true });
+        ChatStore.setOpen(this.id);
+      }
+    }
+    this.input.focus();
+  }
+
+  /**
+   * Draw a chat and make it the open one. One that cannot be drawn must not stop the assistant.
+   *
+   * @param {import("./chat-store.js").Chat} chat
+   * @param {{answered: string, unanswered: string, aloud?: boolean}} words - The line under
+   *   it, and whether voice mode reads that line.
+   */
+  show(chat, words) {
+    try {
+      this.restore(chat, words);
+      this.id = chat.id;
+    } catch (error) {
+      console.error("Could not bring the conversation back", error);
+      this.log = [];
+      this.engine.history = [];
+    }
   }
 
   // ---------------------------------------------------------------- writing it down
@@ -106,48 +147,36 @@ export class ChatHistory {
     const resetHistory = engine.resetHistory.bind(engine);
     engine.resetHistory = () => {
       resetHistory();
+      // The chat stays in the list; what comes next is another one.
       this.log = [];
-      ChatHistory.forget();
+      this.id = crypto.randomUUID();
+      ChatStore.setOpen(null);
+      if (this.returned && this.input.value === this.returned) {
+        this.input.value = "";
+      }
+      this.returned = "";
     };
+    this.newChat.addEventListener("click", () => {
+      this.list.toggle(false);
+      this.list.refresh();
+      this.input.focus();
+    });
+
+    // A warning the page added under an answer comes back with it.
+    window.addEventListener("careroute:answer-noted", (event) => {
+      const answer = this.log.findLast((message) => message.who === "bot");
+      if (answer) {
+        answer.note = event.detail.text;
+        this.save();
+      }
+    });
   }
 
   /** Save the messages to show and the memory the assistant reads. */
   save() {
     this.log.splice(0, this.log.length - MAX_MESSAGES);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ savedAt: Date.now(), log: this.log, memory: this.engine.history }));
-    } catch {
-      // Storage is full or blocked: the chat works, and lasts for this visit.
-    }
-  }
-
-  /** Delete the saved conversation. */
-  static forget() {
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      // There was nothing to keep it in.
-    }
-  }
-
-  /**
-   * Read the saved conversation, ignoring an old or malformed one.
-   *
-   * @returns {{log: Message[], memory: Array<{role: string, content: string}>} | null}
-   */
-  static read() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null");
-      if (!saved || !(Date.now() - saved.savedAt < KEEP_FOR)) {
-        ChatHistory.forget();
-        return null;
-      }
-      const log = saved.log.filter((item) => (item.who === "user" || item.who === "bot") && typeof item.text === "string");
-      const memory = saved.memory.filter((turn) => (turn.role === "user" || turn.role === "assistant") && typeof turn.content === "string");
-      return log.length ? { log, memory } : null;
-    } catch {
-      return null;
-    }
+    ChatStore.save({ id: this.id, log: this.log, memory: this.engine.history });
+    this.list?.refresh();
   }
 
   // ---------------------------------------------------------------- bringing it back
@@ -156,17 +185,23 @@ export class ChatHistory {
    * Draw the conversation under the greeting and give the assistant its memory.
    *
    * @param {{log: Message[], memory: object[]}} saved
+   * @param {{answered: string, unanswered: string, aloud?: boolean}} words - See show().
    */
-  restore({ log, memory }) {
+  restore({ log, memory }, words) {
     // A question without an answer goes back to the message box instead.
     const unanswered = log.at(-1).who === "user" ? log.pop() : null;
     log.forEach((message, index) => this.draw(message, index === log.length - 1 && !unanswered));
     this.log = log;
     this.engine.history = memory;
-    if (unanswered) {
+    // Something the visitor is already writing is not replaced.
+    if (unanswered && !this.input.value) {
       this.input.value = unanswered.text;
+      this.returned = unanswered.text;
     }
-    this.addBubble("bot", unanswered ? INTERRUPTED : WELCOME_BACK);
+    const line = this.addBubble("bot", unanswered ? words.unanswered : words.answered);
+    if (words.aloud) {
+      delete line.dataset.restored;
+    }
     // Once the panel has its final layout, show the end of the conversation.
     requestAnimationFrame(() => {
       this.messages.scrollTop = this.messages.scrollHeight;
@@ -179,7 +214,7 @@ export class ChatHistory {
    * @param {Message} message
    * @param {boolean} last - Whether its choices can still be answered.
    */
-  draw({ who, text, presentation, turnId }, last) {
+  draw({ who, text, presentation, turnId, note }, last) {
     if (who === "user") {
       this.addBubble("user", text);
       return;
@@ -187,6 +222,9 @@ export class ChatHistory {
     const words = ChatHistory.readable(text);
     if (words) {
       renderMarkdown(this.addBubble("bot", ""), words);
+    }
+    if (note) {
+      this.addBubble("bot", note).classList.add("booking-unconfirmed");
     }
     if (!presentation) {
       return;

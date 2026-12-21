@@ -277,7 +277,108 @@
   background: var(--fill);
 }
 
-/* The voice controls and "New chat" wrap together, as one row of buttons. */
+/* "Chats" opens the kept chats; it stands before "New chat". */
+.board #agent-app .ns-inputbar #ns-chats {
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 16px;
+  border: 0;
+  background: var(--pale);
+  color: var(--ink);
+  font-size: 0.85rem;
+}
+
+.board #agent-app .ns-inputbar #ns-chats[aria-expanded="true"] {
+  background: var(--fill);
+  color: #ffffff;
+}
+
+.board #agent-app .ns-inputbar #ns-chats:not([hidden]) + #ns-newchat {
+  margin-left: 0;
+}
+
+.board #agent-app :is(#ns-chats, .ns-msgs, .chat-list)[hidden] {
+  display: none;
+}
+
+/* The list of chats takes the messages' place while it is open. */
+.board #agent-app .chat-list {
+  flex: 1;
+  min-height: 0;
+  padding: 20px;
+  overflow: auto;
+}
+
+.chat-list h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+
+.chat-list-note {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.chat-items {
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chat-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--line);
+}
+
+.board #agent-app .chat-list button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.board #agent-app .chat-list .chat-open {
+  flex: 1;
+  min-width: 0;
+  margin: 6px 0;
+  padding: 8px 12px;
+  text-align: left;
+}
+
+.board #agent-app .chat-list :is(button:hover, .chat-open[aria-current="true"]) {
+  background: var(--pale);
+}
+
+.chat-title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-open small {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.board #agent-app .chat-list .chat-delete {
+  flex: none;
+  padding: 0 14px;
+  font-size: 0.85rem;
+}
+
+.board #agent-app .chat-list .chat-delete[data-sure] {
+  background: var(--solid);
+  color: var(--on-solid);
+}
+
+/* The voice controls, "Chats" and "New chat" wrap together, as one row of buttons. */
 .board #agent-app .voice-controls {
   display: contents;
 }

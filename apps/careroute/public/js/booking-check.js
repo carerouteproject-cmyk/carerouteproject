@@ -163,6 +163,8 @@ export class BookingCheck {
     note.setAttribute("role", "note");
     note.textContent = warning;
     message.after(note);
+    // The kept chat shows the warning again when it is reopened (kit/chat-history.js).
+    window.dispatchEvent(new CustomEvent("careroute:answer-noted", { detail: { text: warning } }));
   }
 
   /**
@@ -192,6 +194,10 @@ export class BookingCheck {
   static messageOf(node) {
     const element = node instanceof HTMLElement ? node : node?.parentElement;
     const message = element?.closest?.(".ns-msg.bot");
+    // A reopened chat was checked when it was written: its codes are not in this session.
+    if (message?.dataset.restored !== undefined) {
+      return null;
+    }
     if (!message || message.matches(".ns-consent, .booking-unconfirmed, .demo-errand, .about-you") || message.querySelector(".ns-widget")) {
       return null;
     }

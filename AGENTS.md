@@ -231,12 +231,15 @@ something before adding more.
 **CareRoute keeps no server data.** Care profile (zone, needs, language), errand plan and
 connections live in `localStorage`. We never ask for or write down names, phones or addresses there.
 
-**The conversation survives closing the page** on every site. `packages/agent-kit/browser/chat-history.js` wraps the engine's
-turns, writes the chat in that site's own `localStorage` (`careroute.chat.v1`: what was said, word for word, and the model's
-memory) and draws it again on the next visit. It lasts a week; "New chat" deletes it. It never keeps the runtime's private
-`sly_data` or approvals, never offers an old action twice, and voice mode does not read it aloud again (`data-restored`). A
-question the page closed on goes back to the message box. The pharmacy's basket is kept the same way (`careroute.basket.v1`:
-ids and quantities; prices are read again).
+**The chats survive closing the page** on every site, and the visitor can go back to any of them.
+`packages/agent-kit/browser/chat-history.js` wraps the engine's turns and draws a kept chat again; `chat-store.js` keeps the list in that
+site's own `localStorage` (`careroute.chats.v2`: what was said, word for word, and the model's memory; 20 chats, 30 days each);
+`chat-list.js` draws the "Chats" button and its list. "New chat" starts another chat and keeps the last one; deleting takes two presses.
+It is locked while the assistant works. It never keeps the runtime's private `sly_data` or approvals, never offers an old action twice,
+and voice mode does not read it aloud again (`data-restored`); the list speaks through the `careroute:say` event. A "Not confirmed"
+warning is kept with its answer (`careroute:answer-noted`). A question left without an answer goes back to the message box. The
+errand plan is shared by every chat. The pharmacy's basket is kept in its own list (`careroute.basket.v1`: ids and quantities; prices
+are read again).
 
 **Design system.** `apps/careroute/src/app/globals.css`: white space, graphite text, one deep
 green accent (`--green`) with soft mint, thin lines, pill buttons (`.btn-*`), large rounded
