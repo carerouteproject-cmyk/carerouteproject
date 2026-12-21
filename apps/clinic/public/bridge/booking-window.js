@@ -57,8 +57,8 @@ export class BookingWindow {
       slot: slotId,
       doctor: BookingWindow.doctorIdOf(summary.doctorName),
       specialty: summary.specialtyId,
-      // The ISO time carries the clinic's offset, so its date is the clinic's day.
-      day: summary.startsAt.iso.slice(0, 10),
+      // The day in the clinic's time zone (the ISO time is in UTC), as the page's days are.
+      day: new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(summary.startsAt.iso)),
       needs: accessNeeds.join(","),
     });
     return new URL(`../#partner-booking&${params}`, import.meta.url).href;
