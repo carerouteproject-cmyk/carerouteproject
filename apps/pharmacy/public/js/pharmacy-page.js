@@ -89,12 +89,19 @@ export class PharmacyPage {
    * so its price is today's and what has run out stays out.
    */
   async restoreBasket() {
+    if (this.partnerOrder) {
+      return;
+    }
     try {
       const saved = JSON.parse(localStorage.getItem(BASKET_KEY) ?? "null");
       if (!saved || !(Date.now() - saved.savedAt < KEEP_FOR)) {
         return;
       }
       const found = await PharmacyApi.searchProducts({ ids: saved.items.map((item) => item.productId) });
+      if (this.partnerOrder) {
+        // A partner's order started meanwhile: its basket holds only what it asked for.
+        return;
+      }
       const lines = [];
       for (const { productId, quantity } of saved.items) {
         const product = (found.products ?? []).find((item) => item.id === productId);
