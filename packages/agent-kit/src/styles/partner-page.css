@@ -959,8 +959,15 @@ small {
 }
 
 @media (max-width: 860px) {
-  .nav .brand-rest {
-    display: none;
+  /* On a phone the name says which of the three Riverbend sites this is. The city's name
+     stays for screen readers. */
+  .nav .brand-city {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 
@@ -1008,4 +1015,11 @@ small {
     position: static;
     box-shadow: none;
   }
+}
+
+/* The phone number is a button for the hand that needs help. */
+a[href^="tel:"] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }

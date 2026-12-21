@@ -323,6 +323,8 @@ a {
 .brand {
   display: inline-flex;
   align-items: center;
+  /* A thumb's height: hands that shake miss smaller links. */
+  min-height: 44px;
   gap: 0.45em;
   color: var(--ink);
   font-size: 1.25rem;

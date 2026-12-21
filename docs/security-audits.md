@@ -76,3 +76,23 @@ Which sites the model can contact:
 
 Result: nothing that books, orders or shares the visitor's answers runs without asking.
 The actions that run without asking only change the visitor's own page, basket or plan.
+
+## Our own review, Dec 21, 2026
+
+Code, headers, database permissions and simulated attacks on production builds run locally.
+
+| Tried or checked | Result |
+| --- | --- |
+| Another site shows the clinic in a frame | Blocked (`frame-ancestors 'self'`); only the bridge page may be framed, as the spec needs |
+| Another site's page sends a booking | 403, nothing booked |
+| A booking body that is not JSON, or is 60 KB long | 415 and 413 |
+| 24 bookings in a row from one address | The last four get 429 |
+| SQL in a search field, a malformed id | Treated as text (no results), 400 |
+| The nightly job's address without its secret | 401 |
+| Secrets in the repository | None found in the files or in the 80 commits of history |
+| Known vulnerabilities in packages (`npm audit`) | None |
+| Supabase's public `anon` role | No access to any schema or table |
+
+Known limits: the page policy allows inline scripts, which Next.js needs in pages it builds
+ahead of time; the write limit counts per server instance, so it slows a script down but is
+not a wall; bookings keep the typed name, phone and address with no expiry date.

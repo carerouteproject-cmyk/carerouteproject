@@ -33,7 +33,7 @@ function Brand() {
         <path d="M16 8.500v15M8.500 16h15" fill="none" stroke="#ffffff" strokeWidth="4.500" strokeLinecap="round" />
       </svg>
       <span>
-        Riverbend <span className="brand-rest">Health Clinic</span>
+        <span className="brand-city">Riverbend </span>Health Clinic
       </span>
     </a>
   );

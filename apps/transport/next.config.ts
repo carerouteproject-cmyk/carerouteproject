@@ -9,6 +9,8 @@ import type { NextConfig } from "next";
 import { agentFileHeaders } from "@careroute/agent-kit/next";
 
 const nextConfig: NextConfig = {
+  // Do not tell visitors which framework and version runs here.
+  poweredByHeader: false,
   // Workspace packages are published as TypeScript source.
   transpilePackages: ["@careroute/agent-kit", "@careroute/db", "@careroute/domain"],
   async headers() {

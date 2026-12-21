@@ -369,9 +369,19 @@
 
 .trip-when {
   display: grid;
-  /* One under the other when the words do not fit side by side. */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.2rem), 1fr));
+  /* The day needs more room than the time: "Tomorrow, Dec 22" must be read whole. */
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   gap: 12px;
+}
+
+:root[data-text="large"] .trip-when {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 480px) {
+  .trip-when {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .trip-people {

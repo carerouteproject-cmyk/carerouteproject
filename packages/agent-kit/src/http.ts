@@ -4,9 +4,16 @@
  * Refusals are answered with HTTP 200 and `{ ok: false, reason, field }`: a refusal is a
  * normal business answer the browser code passes to the visitor or the agent, not a
  * transport failure. Only malformed requests get 400, and unexpected failures 500.
+ *
+ * Every write goes through parseBody, which also turns away requests from other sites'
+ * pages (403), bodies too large for a form (413) and floods from one address (429).
  */
 import { NextResponse } from "next/server";
 import type { z } from "zod";
+import { WriteLimiter, addressOf, isFromOtherSite } from "./write-guard";
+
+/** The largest body a write accepts, in characters. The longest real form is under 2,000. */
+const MAX_BODY_LENGTH = 10_000;
 
 /** Options of {@link createRouteHelpers}. */
 export interface RouteHelperOptions {
@@ -30,20 +37,41 @@ export function createRouteHelpers({ serviceName }: RouteHelperOptions) {
     return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
   }
 
+  const limiter = new WriteLimiter();
+
   /**
    * Parse a request body against a schema.
    *
    * @param request - The incoming request.
    * @param schema - The zod schema of the body.
-   * @returns The parsed body, or a ready 400 response that names the first bad field.
+   * @returns The parsed body, or a ready response that says why the request was turned away.
    */
   async function parseBody<T extends z.ZodType>(
     request: Request,
     schema: T,
   ): Promise<{ ok: true; data: z.infer<T> } | { ok: false; response: NextResponse }> {
+    const refuse = (reason: string, status: number) => ({ ok: false as const, response: json({ ok: false, reason }, status) });
+    // Bookings are made on this site's own page or booking window, where the visitor
+    // confirms them: another site's page must not be able to send one on its own.
+    if (isFromOtherSite(request)) {
+      return refuse(`${serviceName} only takes this from its own page.`, 403);
+    }
+    if (!request.headers.get("content-type")?.toLowerCase().startsWith("application/json")) {
+      return refuse("The request body must be JSON.", 415);
+    }
+    if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_LENGTH) {
+      return refuse("That request is too large.", 413);
+    }
+    if (!limiter.allow(addressOf(request))) {
+      return refuse("Too many requests from your connection. Please wait ten minutes and try again.", 429);
+    }
     let raw: unknown;
     try {
-      raw = await request.json();
+      const text = await request.text();
+      if (text.length > MAX_BODY_LENGTH) {
+        return refuse("That request is too large.", 413);
+      }
+      raw = JSON.parse(text);
     } catch {
       return { ok: false, response: json({ ok: false, reason: "The request body must be JSON." }, 400) };
     }

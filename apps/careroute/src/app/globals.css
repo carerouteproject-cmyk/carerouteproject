@@ -410,7 +410,7 @@
   justify-items: center;
   gap: 8px;
   color: var(--muted);
-  font-size: 0.75rem;
+  font-size: 0.85rem;
   text-align: center;
   animation: rise 0.5s both;
 }

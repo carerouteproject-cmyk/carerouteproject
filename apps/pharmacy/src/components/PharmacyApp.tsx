@@ -43,7 +43,7 @@ function Brand() {
         </g>
       </svg>
       <span>
-        Riverbend <span className="brand-rest">Pharmacy</span>
+        <span className="brand-city">Riverbend </span>Pharmacy
       </span>
     </a>
   );

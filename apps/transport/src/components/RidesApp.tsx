@@ -50,7 +50,7 @@ function Brand() {
         <path d="M10 24.500c0-9 12-8 12-17" fill="none" stroke="#7a2d45" strokeWidth="1" strokeDasharray="2.200 2.600" />
       </svg>
       <span>
-        Riverbend <span className="brand-rest">Rides</span>
+        <span className="brand-city">Riverbend </span>Rides
       </span>
     </a>
   );

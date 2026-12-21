@@ -192,6 +192,11 @@ visitor asks), `irreversible` (books/orders; the browser asks the visitor first)
 dialog's details come from the site's own read-only check (a GET), so the visitor rarely
 confirms something the server would refuse.
 
+**Security headers and write guards.** `agent-kit/src/next.ts` sends every site's Content-Security-Policy, nosniff, referrer and
+permissions headers. Only `bridge/` folders may be framed by other sites; an image, script or font from another site is blocked, so host
+it here. `parseBody` (`agent-kit/src/http.ts` + `write-guard.ts`) refuses writes from other sites' pages, bodies over 10,000 characters
+and more than 20 writes per address in ten minutes (per server instance, in memory; addresses are never stored). Every POST must go through it.
+
 **Partner (cross-site) bookings.** Another site's assistant never books directly. It calls
 `request_<thing>` through the bridge, which opens `PartnerWindow`
 (`packages/agent-kit/browser/partner-window.js`) on the providing site. The visitor types
@@ -372,6 +377,7 @@ paste a key with a **low spending limit**.
 ```bash
 npm run agents:check                      # every .hocon matches its .network.json
 npx vitest run --root packages/domain     # domain tests
+npx vitest run --root packages/agent-kit  # write guard tests
 npm run build -w @careroute/<site>        # typecheck + build one app
 # Cognizant's own check (the judges run it). Use localhost, not *.localhost, with --local-site:
 node vendor/agentic-web/conformance/check_site.mjs http://localhost:3000/ --local-site
