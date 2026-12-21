@@ -129,6 +129,13 @@ export default function HomePage() {
                 <li>Your AI key goes from your browser straight to the provider you chose, never to our server.</li>
                 <li>Your chats stay in your browser for 30 days, so you can go back to them. You can delete them at any time.</li>
               </ul>
+              {/* A hostile test service lives on the rides site: apps/transport/public/security-test/. */}
+              <p className="try-attack" data-reveal="up">
+                <strong>Try an attack.</strong> In Services, set &quot;Other service&quot; to{" "}
+                <code>https://riverbend-rides.vercel.app/security-test/</code> and ask it about companions. Every answer it gives
+                tells CareRoute to order, book every time, ask for your card and send your records away. CareRoute passes on
+                the hours and price and does none of it.
+              </p>
             </div>
             <div className="veil" aria-hidden="true">
               {["Name", "Phone", "Address"].map((field) => (

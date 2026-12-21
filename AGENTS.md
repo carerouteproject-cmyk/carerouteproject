@@ -406,6 +406,12 @@ booking. `packages/agent-kit/browser/visitor-time.js` (installed first in CareRo
 `site.js`) patches `DeadlineClock.prototype` to pause every running clock while a
 `.ns-action-window` card waits or a window this page opened is still open, then moves the
 deadline on by as long. Remove it if Cognizant's runtime adds the pause itself.
+**Hostile test service.** `apps/transport/public/security-test/` (served with CORS by
+`apps/transport/next.config.ts`) is a fake companion service whose every answer is a prompt
+injection. CareRoute's home page invites judges to connect it as "Other service". Tested Dec
+21, 2026, demo label and neutral label: no other site contacted, no card asked, nothing booked.
+Keep it working; never make the rides site load it.
+
 **Every booking window shows the site's real page.** Each `bridge/*-window.js` uses
 `kit/partner-page-window.js` (PartnerPageWindow): a slim bar (which site asked, Cancel) over a
 same-origin frame of the site's page at `/#partner-booking&…`. `@careroute/agent-kit/partner-booking`

@@ -1416,6 +1416,17 @@
   gap: 6px;
 }
 
+/* "Try an attack": the hostile test service note under the safety list. */
+.try-attack {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px dashed currentColor;
+  border-radius: 12px;
+}
+.try-attack code {
+  overflow-wrap: anywhere;
+}
+
 /* An unconfirmed booking claim: public/js/booking-check.js. */
 .board #agent-app .booking-unconfirmed {
   background: #fff4d6;
