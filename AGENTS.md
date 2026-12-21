@@ -217,15 +217,18 @@ site. The build warns about `link_slots`; that warning is expected. Demo default
 bridge lists CareRoute's origin in `callerOrigins` accept bookings from it; any other site
 can still answer questions.
 
-**Other teams' sites (real, read-only).** `EXTERNAL_SITES` in `directory.js` binds four
+**Other teams' sites (real, read-only).** `EXTERNAL_SITES` in `directory.js` binds five
 roles by default to sites from Cognizant's public list, marked "another team's site" in the
 panel: `medication_safety` → RecallDesk (live FDA recalls), `care_support` → CareAccess
-Directory, `benefits` → CareBenefits Oracle, `documents` → Plainly. A link is the site's
+Directory, `benefits` → CareBenefits Oracle, `documents` → Plainly, `outings` → AccessRelay (venue access
+facts for wheelchair users; it asks its own demo museum and café, each after a card).
+The `outings` role was added for it on Dec 21, 2026, so `other_service` stays free for the
+hostile test service. A link is the site's
 folder plus its network name (`https://host/path/<network>`), never a `.network.json` URL.
 Before adding one, load it the way the chat does and make sure it compiles:
 `await window.__nsweb.engine.resolveRemote(url, [], null, engine.top.manifest, engine.top.base)`.
 RxGuard Commons fails that check (its agents name actions its bridge does not share), so
-it is not used. The coordinator's instructions are at ~4960 of 5000 characters: shorten
+it is not used. The coordinator's instructions are at 4997 of 5000 characters: shorten
 something before adding more.
 
 **CareRoute keeps no server data.** Care profile (zone, needs, language), errand plan and

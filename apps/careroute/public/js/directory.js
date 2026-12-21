@@ -22,6 +22,7 @@ export const ROLES = [
   { slot: "care_support", title: "Care and support", hint: "Day care, respite care, companions or special transport" },
   { slot: "benefits", title: "Benefits", hint: "Public programs that help pay for care" },
   { slot: "documents", title: "Understanding documents", hint: "Explains lab reports, letters and bills" },
+  { slot: "outings", title: "Accessible outings", hint: "Checks whether a museum, café or other venue works for a wheelchair" },
   { slot: "other_service", title: "Other service", hint: "Any other agentic website you use" },
 ];
 
@@ -78,6 +79,15 @@ const EXTERNAL_SITES = {
     siteUrl: "https://carebenefits-oracle.vercel.app/",
     label: "CareBenefits Oracle",
     description: "U.S. public programs for older adults, such as Medicaid home care, PACE and veterans' aid.",
+  },
+  // AccessRelay asks two demo venues of its own (a museum and a café), each after its own
+  // consent card. Its bridge shares no actions with CareRoute, so it answers from its
+  // instructions and those venues' published access facts.
+  outings: {
+    networkUrl: "https://coordinator-peach.vercel.app/accessrelay_planner",
+    siteUrl: "https://coordinator-peach.vercel.app/",
+    label: "AccessRelay",
+    description: "Plans outings for wheelchair users: checks a venue's published access facts, such as step-free entrances and door widths.",
   },
   documents: {
     networkUrl: "https://sainath998.github.io/plainly-agent/plainly_document_helper",
