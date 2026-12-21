@@ -12,7 +12,12 @@ const nextConfig: NextConfig = {
   // Workspace packages are published as TypeScript source.
   transpilePackages: ["@careroute/agent-kit", "@careroute/db", "@careroute/domain"],
   async headers() {
-    return agentFileHeaders({ networkName: "riverbend_rides" });
+    return [
+      ...agentFileHeaders({ networkName: "riverbend_rides" }),
+      // The hostile test service (public/security-test/), a security demo CareRoute can
+      // connect as "Other service": other sites must be able to read its agent files.
+      { source: "/security-test/:path*", headers: [{ key: "Access-Control-Allow-Origin", value: "*" }] },
+    ];
   },
 };
 
