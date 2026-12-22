@@ -14,6 +14,8 @@
 //
 // The runtime also gives up on a service's window after three minutes and closes it, even
 // while the visitor is still typing. Actions that may open a window get WINDOW_MS instead.
+// And it waits only two minutes for the Open click: a later click opened the window and
+// closed it at once. That wait gets WINDOW_MS too.
 //
 // A message that needs two or three services also takes longer than 90 seconds with a small
 // model, so each message gets EXTRA_MS more. The runtime's limits on how many calls a
@@ -27,6 +29,9 @@ const EXTRA_MS = 90_000;
 
 /** How long a service's window may stay open, in milliseconds: the visitor may type slowly. */
 const WINDOW_MS = 20 * 60_000;
+
+/** The runtime's wait for the Open click (action-transport.js, connect), in milliseconds. */
+const OPEN_CLICK_MS = 120_000;
 
 /** What the visitor reads when that time runs out too. */
 const OUT_OF_TIME =
@@ -61,8 +66,9 @@ export class VisitorTime {
   }
 
   /**
-   * Give a service's window WINDOW_MS instead of three minutes. Both of the runtime's
-   * limits count: the action's own, and the bridge's wait for the window's answer.
+   * Give a service's window WINDOW_MS instead of three minutes. All of the runtime's
+   * limits count: the action's own, the wait for the Open click, and the bridge's wait
+   * for the window's answer.
    * Closing the window still ends the wait at once.
    *
    * @param {Function} ActionRegistry - The runtime's registry of actions.
@@ -77,6 +83,21 @@ export class VisitorTime {
         entry.timeoutMs = WINDOW_MS;
       }
       return ref;
+    };
+    const connect = ActionBridgeClient.prototype.connect;
+    ActionBridgeClient.prototype.connect = function connectWithTime(popup, signal) {
+      if (!popup) {
+        return connect.call(this, popup, signal);
+      }
+      // connect() starts its timer before its first await and keeps it to itself, so only
+      // that timer is lengthened, while connect() runs up to there.
+      const setTimer = globalThis.setTimeout;
+      globalThis.setTimeout = (run, ms, ...rest) => setTimer(run, ms === OPEN_CLICK_MS ? WINDOW_MS : ms, ...rest);
+      try {
+        return connect.call(this, popup, signal);
+      } finally {
+        globalThis.setTimeout = setTimer;
+      }
     };
     const request = ActionBridgeClient.prototype.request;
     ActionBridgeClient.prototype.request = function requestWithTime(type, payload) {

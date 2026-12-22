@@ -419,7 +419,7 @@ booking. `packages/agent-kit/browser/visitor-time.js` (installed first in CareRo
 `site.js`) patches `DeadlineClock.prototype` to pause every running clock while a
 `.ns-action-window` card waits or a window this page opened is still open, then moves the
 deadline on by as long. The runtime also closed a service's window after three minutes, even while the visitor was typing: the same file
-raises that to 20 minutes (`keepWindowsOpen`). It also gives each message 90 s more (180 in all): one that needs three
+raises that to 20 minutes (`keepWindowsOpen`), and the runtime's two-minute wait for the Open click too (a later click opened the window and closed it at once). It also gives each message 90 s more (180 in all): one that needs three
 services did not fit. Remove it if Cognizant's runtime adds the pause itself.
 **Family share.** "Share with family" under My errand (`src/components/PlanCard.tsx`)
 makes `/family#<base64url JSON>` (`src/lib/family-share.ts`): each step's title, service,
@@ -455,11 +455,6 @@ Each site reads its own values in `src/lib/partner-booking.ts`:
 - rides: ride, from, to, date, time, means, people, public pickup/dropoff, help; the trip is planned with the vehicle open;
 - pharmacy: items (id:qty), fulfillment, date, zone, window; the basket holds only those products
   (`startPartnerOrder`, which leaves the visitor's saved basket alone) and the checkout opens.
-**A booking window has about 3 minutes.** The calling page's runtime waits 180 s for a website
-action, counted from when it shows the Open button, then closes the window ("Cancelled" in the
-chat, outcome unknown). A bridge cannot change this (the catalog does not carry timeoutMs), so
-PartnerPageWindow counts down from 2:30 in its bar and warns at one minute. Found Dec 21, 2026:
-a ride the visitor was still typing closed at 180 s.
 **Booking windows look like the redesigned pages.** `packages/agent-kit/browser/partner-window.{js,css}`
 (copied to each site's `public/kit/`) draws the site's own header (`bridge/logo.svg`, the same
 mark as its nav, plus a "Secure booking window" chip), a heading with its last word

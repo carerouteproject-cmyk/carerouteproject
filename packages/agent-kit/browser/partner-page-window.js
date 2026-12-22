@@ -16,18 +16,6 @@ import { PartnerWindow } from "./partner-window.js";
 const PROTOCOL = "careroute-partner-booking/v1";
 
 /**
- * How long the visitor has to finish here, in seconds. The calling page's runtime waits
- * 3 minutes for a website action (its default, which a bridge cannot change), counted
- * from when it shows the Open button, then closes this window. This window cannot see
- * when that was, so it counts down from 2:30, leaving half a minute for the Open click,
- * and the bar shows the time left instead of letting the window close unannounced.
- */
-const TIME_LIMIT_SECONDS = 150;
-
-/** When the time left is announced to screen readers and read aloud. */
-const WARN_AT_SECONDS = 60;
-
-/**
  * One booking finished on the site's page. Build it with the page's URL, then await open().
  */
 export class PartnerPageWindow {
@@ -74,9 +62,7 @@ export class PartnerPageWindow {
       this.cancelButton = PartnerWindow.element("button", "Cancel", "secondary");
       this.cancelButton.type = "button";
       this.cancelButton.addEventListener("click", () => this.cancel());
-      this.clock = PartnerWindow.element("p", "", "time-left");
-      this.bar.append(this.text, this.clock, this.cancelButton);
-      this.startClock();
+      this.bar.append(this.text, this.cancelButton);
 
       this.frame = document.createElement("iframe");
       Object.assign(this.frame, { src: this.config.pageUrl, title: `${this.config.siteName}: ${this.config.title}` });
@@ -107,7 +93,6 @@ export class PartnerPageWindow {
       return;
     }
     this.done = true;
-    this.stopClock();
     const shown = this.config.confirmation(data.receipt);
     const box = PartnerWindow.element("div", "", "confirmation");
     box.setAttribute("role", "status");
@@ -120,44 +105,12 @@ export class PartnerPageWindow {
     this.resolve(this.config.resultForAgent(data.receipt));
   }
 
-  /** Count down the time the calling page waits, and warn once when it is short. */
-  startClock() {
-    const endsAt = Date.now() + TIME_LIMIT_SECONDS * 1000;
-    let warned = false;
-    const tick = () => {
-      const left = Math.max(0, Math.round((endsAt - Date.now()) / 1000));
-      const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
-      if (left === 0) {
-        this.stopClock();
-        this.clock.textContent = `Time is up. Nothing was booked; this window closes. Ask ${this.caller} again to start over.`;
-        return;
-      }
-      this.clock.textContent = `Finish within ${clock}`;
-      if (left <= WARN_AT_SECONDS && !warned) {
-        warned = true;
-        this.clock.classList.add("low");
-        // Announced once, not every second.
-        this.clock.setAttribute("role", "alert");
-        this.voice.speak(`About one minute left to finish this booking.`, true);
-      }
-    };
-    tick();
-    this.clockTimer = setInterval(tick, 1000);
-  }
-
-  /** Stop the countdown once the booking is done or cancelled. */
-  stopClock() {
-    clearInterval(this.clockTimer);
-    this.clockTimer = null;
-  }
-
   /** End without booking, after the visitor clicks Cancel. */
   cancel() {
     if (this.done) {
       return;
     }
     this.done = true;
-    this.stopClock();
     this.bar.replaceChildren(PartnerWindow.element("p", `Cancelled. Nothing was booked. This window closes now, and the chat on ${this.caller} carries on.`));
     this.voice.speak("Cancelled. Nothing was booked.", true);
     this.resolve({ ok: false, reason: this.config.cancelReason });
