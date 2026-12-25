@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MAX_ANSWER_TOKENS, fundedCompletion, type FundedModelOptions } from "./funded-model";
+import { MAX_ANSWER_TOKENS, fundedCompletion, highestCost, type FundedModelOptions } from "./funded-model";
 
 const OPTIONS: FundedModelOptions = {
   key: "site-secret",
   upstream: "https://provider.example/v1",
   model: "small-model",
-  dailyTokens: 100_000,
-  dailyTokensPerVisitor: 10_000,
+  dailyDollars: 1,
+  dailyDollarsPerVisitor: 0.0027,
   count: async () => null,
 };
 
@@ -58,9 +58,17 @@ describe("fundedCompletion", () => {
 
   it("stops everyone at the day's total, counted across servers", async () => {
     const fetched = provider();
-    const count = async (limit: string) => (limit === "model-everyone" ? 100_001 : 1);
+    const count = async (limit: string) => (limit === "model-cost-everyone" ? 1_000_001 : 1);
     expect((await fundedCompletion(ask(HELLO), { ...OPTIONS, count })).status).toBe(429);
     expect(fetched).not.toHaveBeenCalled();
+  });
+
+  it("never counts less than Otari charges", () => {
+    // Real calls: a short one cost 18 millionths of a dollar; Chinese has about a token a character.
+    expect(highestCost(JSON.stringify(HELLO))).toBeGreaterThan(18);
+    expect(highestCost("药".repeat(10_000))).toBeGreaterThanOrEqual(900);
+    // An errand's request of about 45,000 characters: a dollar pays for more than 500 of them.
+    expect(highestCost("a".repeat(45_000))).toBeLessThan(2_000);
   });
 
   it("does not show the provider's own error", async () => {

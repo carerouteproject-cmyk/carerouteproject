@@ -507,7 +507,8 @@ warns about it; that is expected. Only the Services panel can bind a site. "Find
 each time, shows the ones about care, checks which ones work with CareRoute and suggests a role (`public/js/directory-search.js`).
 
 **The model we pay for** (optional). With `FUNDED_MODEL_KEY` set at build time, `sync-runtime.mjs` writes `agent-manifest.funded.json`,
-`next.config.ts` serves it as the manifest, and `/api/model/v1` (`agent-kit/funded-model`) passes requests on with daily limits, on all four sites and counted together.
+`next.config.ts` serves it as the manifest, and `/api/model/v1` (`agent-kit/funded-model`) passes requests on with daily limits in dollars
+($1 for all four sites together, $0.30 a visitor; days start at midnight UTC).
 Without it visitors bring a key, as before. Always give that key a spending limit at the provider.
 
 **Nightly jobs** on the three partner sites (`CRON_SECRET`): the pharmacy restocks, the clinic adds days, and all erase personal

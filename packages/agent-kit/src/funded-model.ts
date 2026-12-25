@@ -24,7 +24,26 @@ const DAY = 86_400;
 /** The model in every site's .hocon. */
 const MODEL = "alibaba/qwen3.8-flash";
 
-/** A whole errand uses about 300,000 tokens. */
+/**
+ * That model's price at Otari, in dollars per million tokens, which is also millionths of a
+ * dollar per token (December 25, 2026). Change it with MODEL.
+ */
+const PRICE = { input: 0.09, output: 0.28 };
+
+/** Millionths of a dollar in a dollar: costs are counted in whole ones. */
+const DOLLAR = 1_000_000;
+
+/**
+ * The most a request can cost, in millionths of a dollar: every three bytes as a token (real
+ * text has fewer) and the longest answer. So the day's real bill stays under the limit.
+ *
+ * @param text - The request's body.
+ */
+export function highestCost(text: string): number {
+  return Math.ceil((Buffer.byteLength(text) / 3) * PRICE.input + MAX_ANSWER_TOKENS * PRICE.output);
+}
+
+/** A setting in dollars, or its default. A whole errand counts as about $0.08. */
 const amount = (value: string | undefined, fallback: number) => (Number(value) > 0 ? Number(value) : fallback);
 
 /**
@@ -39,8 +58,8 @@ export function siteFundedCompletion(request: Request, count: FundedModelOptions
     key: process.env.FUNDED_MODEL_KEY,
     upstream: process.env.FUNDED_MODEL_URL ?? "https://api.otari.ai/api/v1",
     model: MODEL,
-    dailyTokens: amount(process.env.FUNDED_DAILY_TOKENS, 20_000_000),
-    dailyTokensPerVisitor: amount(process.env.FUNDED_DAILY_TOKENS_PER_VISITOR, 1_500_000),
+    dailyDollars: amount(process.env.FUNDED_DAILY_DOLLARS, 1),
+    dailyDollarsPerVisitor: amount(process.env.FUNDED_DAILY_DOLLARS_PER_VISITOR, 0.3),
     count,
   });
 }
@@ -53,9 +72,9 @@ export interface FundedModelOptions {
   upstream: string;
   /** The only model it runs: the one in the network file. */
   model: string;
-  /** Tokens a day for everyone together, and for one address. */
-  dailyTokens: number;
-  dailyTokensPerVisitor: number;
+  /** Dollars a day for everyone together, on every site, and for one address. */
+  dailyDollars: number;
+  dailyDollarsPerVisitor: number;
   /** Adds to a counter and returns its total, or null (countInWindow in @careroute/db). */
   count: (limit: string, who: string, windowSeconds: number, amount: number) => Promise<number | null>;
 }
@@ -117,16 +136,16 @@ export async function fundedCompletion(request: Request, options: FundedModelOpt
   } catch {
     return tell(400, "That is not a chat request.");
   }
-  // About four characters a token, and the longest answer: counted before it is spent.
-  const tokens = Math.ceil(text.length / 4) + MAX_ANSWER_TOKENS;
+  // Counted before it is spent.
+  const cost = highestCost(text);
   const address = addressOf(request);
-  const visitor = Math.max(countHere(`visitor:${address}`, tokens), (await options.count("model-visitor", address, DAY, tokens)) ?? 0);
-  if (visitor > options.dailyTokensPerVisitor) {
-    return tell(429, `You have used today's free AI on this site. ${USE_YOUR_OWN}`);
+  const visitor = Math.max(countHere(`visitor:${address}`, cost), (await options.count("model-cost-visitor", address, DAY, cost)) ?? 0);
+  if (visitor > options.dailyDollarsPerVisitor * DOLLAR) {
+    return tell(429, `You have used today's free AI on this site. It is back tomorrow. ${USE_YOUR_OWN}`);
   }
-  const everyone = Math.max(countHere("everyone", tokens), (await options.count("model-everyone", "all", DAY, tokens)) ?? 0);
-  if (everyone > options.dailyTokens) {
-    return tell(429, `Today's free AI on this site is used up. ${USE_YOUR_OWN}`);
+  const everyone = Math.max(countHere("everyone", cost), (await options.count("model-cost-everyone", "all", DAY, cost)) ?? 0);
+  if (everyone > options.dailyDollars * DOLLAR) {
+    return tell(429, `Today's free AI on this site is used up. It is back tomorrow. ${USE_YOUR_OWN}`);
   }
   let answer: Response;
   try {
