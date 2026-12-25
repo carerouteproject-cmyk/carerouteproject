@@ -20,6 +20,8 @@ let browser;
 let context;
 let page;
 let requests;
+/** The free afternoon time the clinic will move the appointment to. */
+let laterLabel;
 /** What each scripted partner should do next: one call, then a sentence. */
 let partnerCall;
 
@@ -75,21 +77,30 @@ const zone = ["lakeshore", "northside", "eastgate", "old-town", "hillcrest"][run
 const zoned = (iso, options) => new Intl.DateTimeFormat("en-GB", { timeZone: "America/New_York", ...options }).format(new Date(iso));
 const clock = (iso) => zoned(iso, { hour: "2-digit", minute: "2-digit" });
 
+/** Whether a wheelchair van is free to arrive 15 minutes before a time. Earlier runs may have taken both. */
+async function vanFree(date, iso) {
+  const time = clock(new Date(new Date(iso).getTime() - 15 * 60_000).toISOString());
+  return (await read("rides", "/api/quote", { rideTypeId: "accessible-van", fromZone: zone, toZone: "downtown", date, time, timeMeans: "arrive-by", passengers: 1 })).ok;
+}
+
 /** A day soon when one doctor has a free morning time to book and a free afternoon one to move to. */
 async function findDay() {
   for (let offset = 2; offset <= 13; offset += 1) {
     const date = new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
     for (const specialtyId of ["cardiology", "ophthalmology", "physiotherapy", "general-medicine"]) {
       const { slots = [] } = await read("clinic", "/api/slots/search", { specialtyId, fromDate: date, toDate: date });
-      const slot = slots.find((item) => clock(item.startsAt.iso) >= "09:00" && clock(item.startsAt.iso) < "11:00" && slots.some((other) => other.doctorId === item.doctorId && clock(other.startsAt.iso) >= "14:00"));
-      if (slot) return { day: date, slot };
+      for (const slot of slots.filter((item) => clock(item.startsAt.iso) >= "09:00" && clock(item.startsAt.iso) < "11:00")) {
+        const later = slots.find((other) => other.doctorId === slot.doctorId && clock(other.startsAt.iso) >= "14:00");
+        if (later && (await vanFree(date, slot.startsAt.iso)) && (await vanFree(date, later.startsAt.iso))) return { day: date, slot, later };
+      }
     }
   }
   throw new Error("No doctor has a free morning and afternoon: run the clinic's nightly job.");
 }
 
 test("books the doctor, the ride and the medicine, and checks each signature", { timeout: 120_000 }, async () => {
-  const { day, slot } = await findDay();
+  const { day, slot, later } = await findDay();
+  laterLabel = later.startsAt.label;
   await book({ role: "health_care", tool: "website_request_appointment", args: { slotId: slot.slotId, accessNeeds: ["wheelchair"] } }, async (frame) => {
     await frame.locator('[name="fullName"]').fill(PERSON.fullName);
     await frame.locator('[name="phone"]').fill(PERSON.phone);
@@ -138,9 +149,7 @@ test("the clinic moves the appointment and CareRoute repairs the ride and the de
   await staff.goto(`${SITES.clinic}/staff#code=${visit.code}`);
   const times = staff.locator('select[name="slotId"]');
   await times.waitFor();
-  const later = await times.locator("option").evaluateAll((options) => options.find((option) => /, [234]:\d0 PM/.test(option.textContent))?.value);
-  assert.ok(later, "a free afternoon time");
-  await times.selectOption(later);
+  await times.selectOption({ label: laterLabel });
   await staff.getByRole("button", { name: "Move the appointment" }).click();
   await staff.getByText("The patient's assistant will see it.").waitFor();
   assert.ok(!(await staff.locator(".staff-table").innerText()).includes(visit.code), "the public board hides the whole code");
@@ -148,7 +157,11 @@ test("the clinic moves the appointment and CareRoute repairs the ride and the de
 
   await comeBack();
   const card = page.locator(".errand-repair");
-  await card.waitFor({ timeout: 25_000 });
+  await card.waitFor({ timeout: 25_000 }).catch(async () => {
+    const chat = (await page.locator("#ns-msgs").innerText()).slice(-500);
+    const service = await read("clinic", "/api/bookings/status", { code: visit.code });
+    assert.fail(`No repair was offered. Chat: ${chat}\nPlan: ${JSON.stringify((await plan()).map((step) => [step.kind, step.startsAt, step.endsAt]))}\nClinic: ${JSON.stringify(service.booking)}`);
+  });
   for (const what of ["ride", "delivery"]) {
     const before = (await plan()).find((step) => step.kind === what);
     const opened = context.waitForEvent("page");

@@ -530,6 +530,10 @@ Actions: `.github/workflows/check.yml` on every push, `live.yml` every morning.
 - Use the transaction pooler URL (port 6543) for the apps and the session pooler (5432) for
   migrations (`DATABASE_MIGRATION_URL`).
 
+- PGlite is one session for every connection, so when two sites query it at the same moment it can answer
+  "No booking has that code" for one that exists (Dec 25, 2026). `npm run test:e2e` fails now and then because of
+  it on a local machine, at a different step each time; GitHub Actions uses a real Postgres and does not. Judge by Actions.
+
 ## 9. Git workflow
 
 - **Work on branch `dev`; `main` is what is live.** Every push to `main` deploys all four
