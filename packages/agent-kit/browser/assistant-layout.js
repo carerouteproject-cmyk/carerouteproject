@@ -157,6 +157,11 @@ export class AssistantLayout {
       otari.append(make("small", "", OTARI_NOTE));
       choices.append(otari);
     }
+    // An Otari account belongs to one region, and Europe's signs in on its own host.
+    const otariEurope = body.querySelector("#ns-connect-otari-eu");
+    if (otariEurope) {
+      choices.append(otariEurope);
+    }
     const keyLabel = key.closest("label");
     const keyRow = make("div", "key-row");
     keyRow.append(keyLabel, apply);
