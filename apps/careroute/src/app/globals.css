@@ -1719,7 +1719,7 @@
   align-items: flex-start;
   min-width: 0;
   padding: 24px;
-  border: 1px solid var(--line);
+  border: 2px solid var(--green);
   border-radius: 28px;
   background: var(--surface);
   transition:
@@ -1728,18 +1728,13 @@
 }
 
 .finder-cards li:is(:hover, :focus-within) {
-  border-color: var(--green);
   box-shadow: 0 14px 30px -22px rgb(15 76 63 / 55%);
 }
 
 /* Our own demo sites: each in its site's color, so they stand apart from other teams'. */
 .finder-cards [data-own] {
-  border: 2px solid var(--own);
-  background: linear-gradient(160deg, var(--own-soft), var(--surface) 62%);
-}
-
-.finder-cards [data-own]:is(:hover, :focus-within) {
   border-color: var(--own);
+  background: linear-gradient(160deg, var(--own-soft), var(--surface) 62%);
 }
 
 .finder-cards [data-own] :is(.icon-box, .badge) {
