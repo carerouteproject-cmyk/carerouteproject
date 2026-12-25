@@ -9,8 +9,8 @@ on:
 permissions:
   contents: read
 env:
-  DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:55432/postgres
-  DATABASE_MIGRATION_URL: postgresql://postgres:postgres@127.0.0.1:55432/postgres
+  DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+  DATABASE_MIGRATION_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
   CRON_SECRET: ci-only
 jobs:
   rules:
@@ -35,16 +35,21 @@ jobs:
   errand:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      # A real Postgres: the four sites use it at once, as in production.
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 3s --health-timeout 3s --health-retries 20
     steps:
       - uses: actions/checkout@v5
         with: { submodules: recursive }
       - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - name: Start a throwaway database
+      - name: Fill the throwaway database
         run: |
-          npx -y -p @electric-sql/pglite -p @electric-sql/pglite-socket pglite-server --db=memory:// --port=55432 --max-connections=10 &
-          timeout 60 bash -c 'until (echo > /dev/tcp/127.0.0.1/55432) 2>/dev/null; do sleep 1; done'
           npm run db:migrate -w @careroute/db
           npm run db:seed -w @careroute/db
           for app in clinic transport pharmacy; do touch "apps/$app/.env.local"; done
@@ -59,7 +64,7 @@ jobs:
           npm run test:e2e > e2e.txt 2>&1 || {
             cat e2e.txt
             # Shown on the run's page, without opening the log.
-            echo "::error::$(grep -A14 'failing tests' e2e.txt | sed 's/$/%0A/' | tr -d '\n')"
+            echo "::error::$(grep -E 'not ok|✖|rror|e2e/' e2e.txt | head -25 | sed 's/$/%0A/' | tr -d '\n')"
             exit 1
           }
           cat e2e.txt
