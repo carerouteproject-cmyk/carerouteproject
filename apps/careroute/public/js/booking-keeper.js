@@ -96,7 +96,7 @@ export class BookingKeeper {
     const role = this.page.connections.list().find(({ connection }) => connection?.networkUrl === `${entry.base.replace(/\/$/, "")}/${entry.network}`);
     if (role) {
       this.onCode(result.code);
-      this.page.saveStep(stepFor(role.slot, role.connection.label, result));
+      this.page.saveStep({ ...stepFor(role.slot, role.connection.label, result), site: role.connection.siteUrl });
     }
   }
 }

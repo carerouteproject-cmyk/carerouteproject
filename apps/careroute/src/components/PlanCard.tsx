@@ -14,12 +14,14 @@ import { Icon, roleIcon } from "./Icon";
 export interface PlanCardProps {
   page: CarePageObject;
   plan: PlanStep[];
+  /** What does not fit together, worked out by code (public/js/errand-rules.js). */
+  conflicts: string[];
   todayLabel: string;
   /** Today's date, YYYY-MM-DD, stamped on a family link. */
   todayIso: string;
 }
 
-export function PlanCard({ page, plan, todayLabel, todayIso }: PlanCardProps) {
+export function PlanCard({ page, plan, conflicts, todayLabel, todayIso }: PlanCardProps) {
   return (
     <section className="card" aria-labelledby="plan-heading">
       <div className="card-head">
@@ -31,6 +33,16 @@ export function PlanCard({ page, plan, todayLabel, todayIso }: PlanCardProps) {
         ) : null}
       </div>
       <p className="card-sub">Today is {todayLabel}.</p>
+      {conflicts.length ? (
+        <div className="conflicts" role="status">
+          <strong>Check these times</strong>
+          <ul>
+            {conflicts.map((conflict) => (
+              <li key={conflict}>{conflict}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {plan.length ? (
         <ol className="timeline" aria-live="polite">
           {plan.map((step) => (
@@ -45,6 +57,18 @@ export function PlanCard({ page, plan, todayLabel, todayIso }: PlanCardProps) {
                     {[step.roleTitle, step.whenLabel, step.place, step.code ? `Code ${step.code}` : ""].filter(Boolean).join(" · ")}
                   </small>
                 </p>
+                {step.verified ? (
+                  <p className="verified">
+                    <Icon name="shield" /> Verified: signed by {step.place || "the service"}
+                  </p>
+                ) : null}
+                {step.kind === "appointment" && step.site?.includes("clinic") ? (
+                  <p>
+                    <a className="link-button" href={`${step.site}staff#code=${step.code}`} target="_blank">
+                      See it at the clinic&apos;s front desk (demo)
+                    </a>
+                  </p>
+                ) : null}
                 {step.note ? (
                   <p>
                     <small>{step.note}</small>

@@ -28,9 +28,11 @@
   },
   "allowed_peers": [],
   "peer_policy": {
-    "mode": "closed",
-    "deny_origins": [],
-    "note": "CareRoute calls only the services the visitor connects in its Connected services panel (browser-local links), each after the visitor agrees on a consent card. The demo connects the Riverbend sites by default."
+    "mode": "open",
+    "deny_origins": [
+      "https://denied-origin.example"
+    ],
+    "note": "The visitor chooses which agentic sites fill CareRoute's roles, so no origin is fixed here. Only the Services panel can connect a site, never the model or a partner's reply, and a consent card comes before the first contact with each one. The denied origin is a made-up one that the spec self-check uses."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
@@ -76,7 +78,8 @@
       "get_care_plan",
       "update_care_profile",
       "save_plan_step",
-      "unlist_plan_step"
+      "unlist_plan_step",
+      "offer_move"
     ]
   }
 }

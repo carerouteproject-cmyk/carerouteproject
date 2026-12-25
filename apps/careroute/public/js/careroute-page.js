@@ -11,6 +11,7 @@
 
 import { Connections } from "./connections.js";
 import { ROLES, ROLE_SLOTS } from "./directory.js";
+import { conflictsIn } from "./errand-rules.js";
 
 const PROFILE_KEY = "careroute.profile.v1";
 const PLAN_KEY = "careroute.plan.v1";
@@ -150,6 +151,7 @@ export class CarePage {
       profile: { ...this.profile, needs: [...this.profile.needs] },
       plan: this.sortedPlan(),
       services: this.connections.list(),
+      conflicts: conflictsIn(this.plan),
     };
   }
 
@@ -197,6 +199,8 @@ export class CarePage {
         status,
         note,
       })),
+      // Worked out by code from what each service confirmed, not by the model.
+      conflicts: snapshot.conflicts,
     };
   }
 
@@ -232,7 +236,8 @@ export class CarePage {
    * Add a step to the errand plan, or update one by its stepId.
    *
    * @param {{stepId?: string, role: string, title: string, startsAt?: string, place?: string,
-   *   code?: string, status: string, note?: string}} input
+   *   code?: string, status: string, note?: string, site?: string}} input - `site` is the home
+   *   page of the service that gave the code; only BookingKeeper passes it, never the model.
    */
   saveStep(input) {
     if (!ROLE_SLOTS.includes(input.role)) {
@@ -267,12 +272,15 @@ export class CarePage {
       id: existing?.id || crypto.randomUUID(),
       role: input.role,
       title: String(input.title || "").trim().slice(0, 80),
-      startsAt: input.startsAt || existing?.startsAt || "",
+      // Once the service itself said when it is, the model's own reading does not replace it.
+      startsAt: (existing?.kind && existing.startsAt) || input.startsAt || existing?.startsAt || "",
       place: String(input.place || existing?.place || "").trim().slice(0, 120),
       code: code.slice(0, 24),
       status: input.status,
       note: String(input.note || existing?.note || "").trim().slice(0, 200),
       roleTitle: ROLES.find((role) => role.slot === input.role)?.title || input.role,
+      ...this.bookingOf(existing, code),
+      ...(input.site ? { site: input.site } : {}),
     };
     // One booking is one step: a planned step that now has this code replaces the one
     // BookingKeeper saved with it.
@@ -281,6 +289,36 @@ export class CarePage {
     writeStored(PLAN_KEY, this.plan);
     this.changed();
     return { ok: true, stepId: step.id, step: { ...step, whenLabel: whenLabel(step.startsAt) } };
+  }
+
+  /**
+   * What the service said about a step's booking, kept while the step keeps its code.
+   *
+   * @param {object | undefined} step
+   * @param {string} code
+   */
+  bookingOf(step, code) {
+    if (!step || step.code !== code) {
+      return {};
+    }
+    const { site, kind, endsAt, over, verified, changeUrl } = step;
+    return { site, kind, endsAt, over, verified, changeUrl };
+  }
+
+  /**
+   * Keep what a service says about its own booking (errand-watch.js).
+   *
+   * @param {string} stepId
+   * @param {{kind: string, startsAt: string, endsAt: string, over: number, verified: boolean, changeUrl: string}} facts
+   */
+  learnBooking(stepId, facts) {
+    const step = this.plan.find((item) => item.id === stepId);
+    if (!step || Object.entries(facts).every(([name, value]) => step[name] === value)) {
+      return;
+    }
+    this.plan = this.plan.map((item) => (item.id === stepId ? { ...item, ...facts } : item));
+    writeStored(PLAN_KEY, this.plan);
+    this.changed();
   }
 
   /**

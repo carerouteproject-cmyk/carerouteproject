@@ -22,6 +22,7 @@ class SiteActions {
     actions.register(SiteActions.updateProfileAction());
     actions.register(SiteActions.saveStepAction());
     actions.register(SiteActions.removeStepAction());
+    actions.register(SiteActions.offerMoveAction());
   }
 
   /** Read today's date, the profile, the connected services and the plan. */
@@ -111,6 +112,27 @@ class SiteActions {
         },
       },
       execute: (args) => App.page.saveStep(args),
+    };
+  }
+
+  /** Offer to move a booked ride or delivery. */
+  static offerMoveAction() {
+    return {
+      name: "offer_move",
+      description:
+        "When the visitor wants a booked ride or delivery at another time, show a button that opens the service's page to move it. Never book a second one instead. Moves nothing by itself. Returns ok, or ok false with a reason.",
+      effect: "write",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["stepId", "date", "time"],
+        properties: {
+          stepId: { type: "string", minLength: 36, maxLength: 36, description: "The stepId from website_get_care_plan." },
+          date: { type: "string", format: "date", description: "The new day, YYYY-MM-DD." },
+          time: { type: "string", minLength: 5, maxLength: 5, description: "HH:MM, 24-hour. Ride: when to arrive. Delivery: any time in the wanted window." },
+        },
+      },
+      execute: (args) => App.page.offerMove?.(args) ?? { ok: false, reason: "The page is still loading. Try again." },
     };
   }
 

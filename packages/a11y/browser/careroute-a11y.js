@@ -303,6 +303,8 @@ export class VoiceLayer {
     /** @type {SpeechRecognition | null} The running recognition, while listening. */
     this.recognition = null;
     this.attached = false;
+    /** Windows this page opened: only they may ask to be read aloud. */
+    this.windows = new WeakSet();
     this.elements = {};
     /** The last thing said, for "repeat". */
     this.lastSpoken = "";
@@ -414,6 +416,7 @@ export class VoiceLayer {
     window.addEventListener("careroute:say", (event) => {
       if (this.settings.readAloud) this.say(sentence(event.detail.text), { interrupt: true });
     });
+    this.rememberWindows();
     // A service's booking window cannot speak by itself (it has had no key press yet),
     // so it asks this page to read it: see partner-window.js, protocol careroute-voice/v1.
     window.addEventListener("message", (event) => this.readFromWindow(event));
@@ -1086,6 +1089,18 @@ export class VoiceLayer {
     });
   }
 
+  /** Remember the windows this page opens: only they may ask to be read aloud. */
+  rememberWindows() {
+    const open = window.open.bind(window);
+    window.open = (...args) => {
+      const opened = open(...args);
+      if (opened) {
+        this.windows.add(opened);
+      }
+      return opened;
+    };
+  }
+
   /**
    * Read aloud what a service's booking window asks, while reading aloud is on. Frames
    * inside this page are ignored (only a separate window can hold this page as its
@@ -1099,9 +1114,9 @@ export class VoiceLayer {
     if (data?.protocol !== "careroute-voice/v1" || data.type !== "say" || typeof data.text !== "string") {
       return;
     }
-    // Popups opened by this page, never frames inside it (the action bridge is one).
-    const fromFrame = [...document.querySelectorAll("iframe")].some((frame) => frame.contentWindow === event.source);
-    if (!event.source || event.source === window || fromFrame || !/^https:\/\/|^http:\/\/localhost[:/]/.test(event.origin)) {
+    // Only windows this page opened. Any other window could make the trusted voice say
+    // something false: the page that opened this one, or a frame inside it.
+    if (!this.windows.has(event.source) || !/^https:\/\/|^http:\/\/localhost[:/]/.test(event.origin)) {
       return;
     }
     // While the window is open the microphone stays off: the visitor is typing there.

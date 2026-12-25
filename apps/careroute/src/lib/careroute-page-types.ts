@@ -41,6 +41,12 @@ export interface PlanStep {
   code: string;
   status: "planned" | "booked" | "ordered" | "cancelled";
   note: string;
+  /** What the service itself said about the booking (public/js/errand-watch.js). */
+  site?: string;
+  kind?: "appointment" | "ride" | "delivery" | "pickup";
+  endsAt?: string;
+  /** True when the service's signature on its receipt was checked. */
+  verified?: boolean;
 }
 
 /** The panel's immutable snapshot. */
@@ -50,6 +56,8 @@ export interface CareSnapshot {
   profile: { zone: string; needs: string[]; language: string };
   plan: PlanStep[];
   services: ServiceRole[];
+  /** What does not fit together, in plain sentences. */
+  conflicts: string[];
 }
 
 /** A refusal or success from a page operation. */

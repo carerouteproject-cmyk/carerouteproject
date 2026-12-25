@@ -8,6 +8,7 @@ import { DemoErrand } from "./js/demo-errand.js";
 import { PeerNames } from "./js/peer-names.js";
 import { BookingCheck } from "./js/booking-check.js";
 import { BookingKeeper } from "./js/booking-keeper.js";
+import { ErrandWatch } from "./js/errand-watch.js";
 import { VisitorTime } from "./kit/visitor-time.js";
 import { AssistantLayout } from "./kit/assistant-layout.js";
 import { attachVoice } from "./a11y/careroute-a11y.js";
@@ -59,6 +60,10 @@ if (mount.engine) {
   page.isRealCode = (code) => bookings.wasGiven(code);
   // What a service confirms goes into the plan even when the model forgets to save it.
   new BookingKeeper(mount.engine.actions, page, (code) => bookings.learnCodes(code)).watch();
+  // When a service moves its booking, the rest of the errand is offered a new time.
+  const errand = new ErrandWatch(root, page);
+  errand.watch();
+  page.offerMove = (request) => errand.offerMove(request);
   // A role without a binding would make the runtime ask for a URL in the chat. CareRoute
   // answers instead: the role is not connected, so the assistant tells the visitor to
   // connect a site in the panel.
