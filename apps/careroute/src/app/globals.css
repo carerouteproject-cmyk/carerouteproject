@@ -1732,6 +1732,61 @@
   box-shadow: 0 14px 30px -22px rgb(15 76 63 / 55%);
 }
 
+/* Our own demo sites: each in its site's color, so they stand apart from other teams'. */
+.finder-cards [data-own] {
+  border: 2px solid var(--own);
+  background: linear-gradient(160deg, var(--own-soft), var(--surface) 62%);
+}
+
+.finder-cards [data-own]:is(:hover, :focus-within) {
+  border-color: var(--own);
+}
+
+.finder-cards [data-own] :is(.icon-box, .badge) {
+  background: var(--own);
+  color: var(--own-ink);
+}
+
+.finder-cards [data-own] > .finder-connected {
+  color: var(--own);
+}
+
+.finder-cards [data-own="health_care"] {
+  --own: #0b5f8a;
+  --own-soft: #d3e8f4;
+  --own-ink: #ffffff;
+}
+
+:root[data-theme="dark"] .finder-cards [data-own="health_care"] {
+  --own: #8fd0f2;
+  --own-soft: #1b4058;
+  --own-ink: #101614;
+}
+
+.finder-cards [data-own="transport"] {
+  --own: #7a2d45;
+  --own-soft: #efe5df;
+  --own-ink: #ffffff;
+}
+
+:root[data-theme="dark"] .finder-cards [data-own="transport"] {
+  --own: #f2b3c4;
+  --own-soft: #43282f;
+  --own-ink: #101614;
+}
+
+.finder-cards [data-own="pharmacy"] {
+  --own: #4d5a27;
+  --own-soft: #e4e9d4;
+  --own-ink: #ffffff;
+}
+
+:root[data-theme="dark"] .finder-cards [data-own="pharmacy"] {
+  --own: #ccd89f;
+  --own-soft: #353d22;
+  --own-ink: #101614;
+}
+
 .finder-top {
   display: flex;
   align-items: center;

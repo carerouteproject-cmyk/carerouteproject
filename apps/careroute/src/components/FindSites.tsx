@@ -161,11 +161,11 @@ function Results({ page, services }: { page: CarePageObject; services: ServiceRo
         {found.map((site) => {
           const check = checks[site.url];
           return (
-            <li key={site.url}>
+            <li key={site.url} data-own={site.own ? site.slot : undefined}>
               <div className="finder-top">
                 <Icon name={roleIcon(site.slot)} boxed />
                 {site.own ? (
-                  <span className="badge">Our demo site</span>
+                  <span className="badge">By CareRoute · demo</span>
                 ) : check ? (
                   <span className={check.ok ? "badge" : "badge badge-off"}>{check.ok ? "Works with CareRoute" : "Not available now"}</span>
                 ) : null}
