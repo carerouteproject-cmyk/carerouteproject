@@ -230,7 +230,7 @@ folder plus its network name (`https://host/path/<network>`), never a `.network.
 Before adding one, load it the way the chat does and make sure it compiles:
 `await window.__nsweb.engine.resolveRemote(url, [], null, engine.top.manifest, engine.top.base)`.
 RxGuard Commons fails that check (its agents name actions its bridge does not share), so
-it is not used. RecallDesk filled `medication_safety` until it went offline (404, Dec 21, 2026), so
+it is not used. RecallDesk filled `medication_safety` until it went offline (404, Dec 21, 2026; back on the public list by Dec 25), so
 that role starts unconnected and the assistant orders without a recall check. AccessRelay (https://coordinator-peach.vercel.app/accessrelay_planner) compiles
 and runs, but its front agent replies only "done" to calling sites (its own page shows the
 facts), so it was tried on Dec 21, 2026 and removed. The coordinator's instructions are at ~4960 of 5000 characters: shorten
@@ -489,6 +489,31 @@ To do, in order:
 1. **End-to-end run with a real model** (appointment → arrive-by ride → pharmacy order). Done Dec 21, 2026.
 2. **Restyle the partner sites** with CareRoute's design system (each keeps its brand color). Done on the three sites.
 3. README for judges, demo video, Devpost write-up.
+
+**The errand repairs itself** (Dec 25, 2026). Protocol `careroute-bookings/v1`, for any business: docs/join-careroute.md.
+Each partner site answers `/.well-known/careroute-bookings.json`, `GET /api/bookings/status` (CORS `*`, by booking code, nothing personal,
+signed with `RECEIPT_PRIVATE_JWK`) and has a `/change` page (`agent-kit/change-booking`). `public/js/errand-watch.js` asks about every
+booked step on load, on focus and every 20 s, verifies the signature ("Verified" in the plan) and, when an appointment moved, offers the
+repairs that `public/js/errand-rules.js` works out (pure functions, tested in `tests/unit`). The model is not involved. A step's `site` is
+set only by BookingKeeper. The code gives access, so `/staff` shows only part of it; the plan links there with the whole code in the hash.
+`website_offer_move` shows the same button when the visitor asks for another time.
+
+**Two agents.** `errand_checker` runs only when the visitor asks whether everything fits; the conflicts it reports come from code.
+`/spec` runs the seven §6 checks with the runtime's own functions (`public/js/spec-check.js`).
+
+**Peer policy is open** in CareRoute's manifest: since upstream #63 the runtime refuses a saved link that the policy leaves out. The build
+warns about it; that is expected. Only the Services panel can bind a site. "Find a site" there searches Cognizant's public list
+(`public/js/directory-search.js`).
+
+**The model we pay for** (optional). With `FUNDED_MODEL_KEY` set at build time, `sync-runtime.mjs` writes `agent-manifest.funded.json`,
+`next.config.ts` serves it as the manifest, and `/api/model/v1` (`agent-kit/funded-model`) passes requests on with daily limits.
+Without it visitors bring a key, as before. Always give that key a spending limit at the provider. The partner sites' own chats still need a key.
+
+**Nightly jobs** on the three partner sites (`CRON_SECRET`): the pharmacy restocks, the clinic adds days, and all erase personal
+details seven days after the visit. **Shared limits** are counted in `guard.counters` (migration 0003); without that table they fall back to memory.
+
+**Tests:** `npm run test:unit`; `npm run test:e2e` with the four sites and the local database up (it refuses any other host).
+Actions: `.github/workflows/check.yml` on every push, `live.yml` every morning.
 
 ## 8. Known gotchas
 

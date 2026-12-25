@@ -69,7 +69,7 @@ careroute-tau.vercel.app. CareRoute's care passport shares check_care_needs, lab
 irreversible and confirmed in its own window, callable only from the three Riverbend sites.
 
 Which sites the model can contact:
-- CareRoute: no fixed partner (allowed_peers is empty); only the services the visitor binds
+- CareRoute: an open peer policy since Dec 25, 2026; only the services the visitor binds
   in the Services panel, and each call shows a consent card first.
 - Riverbend Health Clinic and Riverbend Rides: only the CareRoute care passport.
 - Riverbend Pharmacy: none.
@@ -94,5 +94,15 @@ Code, headers, database permissions and simulated attacks on production builds r
 | Supabase's public `anon` role | No access to any schema or table |
 
 Known limits: the page policy allows inline scripts, which Next.js needs in pages it builds
-ahead of time; the write limit counts per server instance, so it slows a script down but is
-not a wall; bookings keep the typed name, phone and address with no expiry date.
+ahead of time.
+
+## Second review, Dec 25, 2026
+
+| Found | What changed |
+| --- | --- |
+| The runtime let a call go through when the consent hook gave an unknown answer (upstream #284) and allowed a saved link the site's policy left out (upstream #63) | Runtime updated. CareRoute now declares the open policy it really has, with a consent card before each first contact |
+| Any https window could make the voice layer speak, such as a page that opened CareRoute | Only windows this page opened may; the browser test checks it |
+| The staff view showed whole booking codes | It shows part of each; moving an appointment needs the whole code |
+| Bookings kept names, phones and addresses for ever | Erased by a nightly job seven days after the visit |
+| The write limit counted per server instance | Counted in Postgres too, under a keyed hash: no address is stored |
+| A model could claim a booking, caught only by reading its words | Each site signs its bookings, and CareRoute checks the signature |

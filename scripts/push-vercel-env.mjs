@@ -2,7 +2,11 @@
 // Copies the secrets the partner sites need from the local .env into their Vercel
 // projects, without printing them:
 //   - DATABASE_URL (Supabase transaction pooler) on clinic, rides and pharmacy;
-//   - CRON_SECRET (generated here at random) on the clinic, for its daily slot refresh.
+//   - CRON_SECRET (generated here at random) on the same three, for their nightly jobs;
+//   - RECEIPT_PRIVATE_JWK (generated here) on the same three, only with --receipt-keys: a new
+//     key makes receipts signed with the old one fail their check until they are read again;
+//   - with --free-model, FUNDED_MODEL_KEY from .env (an Otari key with a spending limit) and
+//     DATABASE_URL on CareRoute, so visitors can chat with no key of their own.
 //
 // Run it yourself, once you are logged in to the Vercel CLI (npx vercel login):
 //   node scripts/push-vercel-env.mjs
@@ -13,6 +17,7 @@ import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import path from "node:path";
 import { ROOT } from "./agent-sites.mjs";
+import { newReceiptKey } from "./make-receipt-key.mjs";
 
 /** Vercel project names of the sites that use the database. */
 const DATABASE_PROJECTS = ["riverbend-clinic", "riverbend-rides", "riverbend-pharmacy"];
@@ -59,11 +64,24 @@ function setVariable(project, name, value, environment) {
 
 let failed = false;
 const cronSecret = randomBytes(32).toString("hex");
+const receiptKeys = process.argv.includes("--receipt-keys") ? Object.fromEntries(DATABASE_PROJECTS.map((project) => [project, newReceiptKey()])) : null;
+const fundedKey = process.argv.includes("--free-model") ? process.env.FUNDED_MODEL_KEY : "";
+if (fundedKey === undefined) {
+  console.error("Put FUNDED_MODEL_KEY in .env first: an Otari key with a low spending limit.");
+  process.exit(1);
+}
 for (const environment of ENVIRONMENTS) {
   for (const project of DATABASE_PROJECTS) {
     failed = !setVariable(project, "DATABASE_URL", databaseUrl, environment) || failed;
+    failed = !setVariable(project, "CRON_SECRET", cronSecret, environment) || failed;
+    if (receiptKeys) {
+      failed = !setVariable(project, "RECEIPT_PRIVATE_JWK", receiptKeys[project], environment) || failed;
+    }
   }
-  failed = !setVariable("riverbend-clinic", "CRON_SECRET", cronSecret, environment) || failed;
+  if (fundedKey) {
+    failed = !setVariable("careroute", "FUNDED_MODEL_KEY", fundedKey, environment) || failed;
+    failed = !setVariable("careroute", "DATABASE_URL", databaseUrl, environment) || failed;
+  }
 }
-console.log(failed ? "\nSome variables failed; see above." : "\nDone. Redeploy the three sites so they read the new values.");
+console.log(failed ? "\nSome variables failed; see above." : "\nDone. Redeploy the sites so they read the new values.");
 process.exit(failed ? 1 : 0);

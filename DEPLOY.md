@@ -6,10 +6,10 @@ Four Vercel projects, one per app, deploy from this GitHub repository on every p
 
 | Vercel project (suggested name) | Root Directory | Environment variables |
 | --- | --- | --- |
-| `careroute` | `apps/careroute` | none |
-| `riverbend-clinic` | `apps/clinic` | `DATABASE_URL`, `CRON_SECRET` |
-| `riverbend-rides` | `apps/transport` | `DATABASE_URL` |
-| `riverbend-pharmacy` | `apps/pharmacy` | `DATABASE_URL` |
+| `careroute` | `apps/careroute` | optional: `FUNDED_MODEL_KEY` and `DATABASE_URL` (visitors chat with no key) |
+| `riverbend-clinic` | `apps/clinic` | `DATABASE_URL`, `CRON_SECRET`, `RECEIPT_PRIVATE_JWK` |
+| `riverbend-rides` | `apps/transport` | `DATABASE_URL`, `CRON_SECRET`, `RECEIPT_PRIVATE_JWK` |
+| `riverbend-pharmacy` | `apps/pharmacy` | `DATABASE_URL`, `CRON_SECRET`, `RECEIPT_PRIVATE_JWK` |
 
 Never paste a password or connection string into a chat, an issue or a committed file.
 
@@ -58,8 +58,9 @@ to the Vercel CLI (`npx vercel login`), run from the repository root:
 node scripts/push-vercel-env.mjs
 ```
 
-It sets `DATABASE_URL` on the three partner projects and a random `CRON_SECRET` on the
-clinic, through stdin, without printing them. Supabase's pooler host depends on the
+The first time add `--receipt-keys`, and `--free-model` to pay for visitors' chats (put an
+Otari key with a low spending limit in `.env` as `FUNDED_MODEL_KEY`). It sets `DATABASE_URL`
+and a random `CRON_SECRET` on the three partner projects, through stdin, without printing them. Supabase's pooler host depends on the
 project (`aws-0`, `aws-1` or `aws-2`): copy it from **Connect**, don't guess it.
 
 ## 3. Link the sites to each other

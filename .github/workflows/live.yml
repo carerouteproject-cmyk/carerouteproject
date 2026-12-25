@@ -1,0 +1,32 @@
+# Every morning: do the four live sites still pass Cognizant's check, and are the other
+# teams' sites that CareRoute connects by default still up? A failure emails the team.
+name: Live sites
+on:
+  schedule:
+    - cron: "0 11 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  conformance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        site: [careroute-tau, riverbend-clinic, riverbend-rides, riverbend-pharmacy]
+    steps:
+      - uses: actions/checkout@v4
+        with: { submodules: recursive }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node vendor/agentic-web/conformance/check_site.mjs "https://${{ matrix.site }}.vercel.app/"
+  partners:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/check-partners.mjs

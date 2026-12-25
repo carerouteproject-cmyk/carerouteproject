@@ -280,6 +280,7 @@ export class ErrandWatch {
   add(node) {
     const messages = this.root.querySelector("#ns-msgs");
     messages.append(node);
-    messages.scrollTop = messages.scrollHeight;
+    // On the next frame, when the card has its full height.
+    requestAnimationFrame(() => (messages.scrollTop = messages.scrollHeight));
   }
 }

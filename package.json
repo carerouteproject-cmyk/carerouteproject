@@ -1,6 +1,7 @@
 {
   "name": "careroute",
   "private": true,
+  "license": "Apache-2.0",
   "description": "CareRoute: an accessible assistant that coordinates clinic, transport and pharmacy agentic websites on the Open Agentic Web.",
   "workspaces": [
     "apps/*",
@@ -15,7 +16,9 @@
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
-    "test": "turbo run test",
+    "test": "npm run test:unit",
+    "test:unit": "vitest run --root packages/domain && vitest run --root packages/agent-kit && vitest run --root tests/unit",
+    "test:e2e": "node --test --test-timeout=120000 tests/e2e/errand.test.mjs",
     "agents:sync": "node scripts/sync-runtime.mjs",
     "agents:build": "node scripts/build-agents.mjs",
     "agents:check": "node scripts/build-agents.mjs --check"

@@ -37,9 +37,12 @@ Open **https://careroute-tau.vercel.app** and ask for an errand. The partner sit
    the pharmacy for a home delivery. It shows a consent card before contacting each site.
 3. Each booking opens in that site's own window, where you type the patient's details.
    CareRoute and the AI never see them; the chat gets only the booking code.
-4. Open the **clinic staff view**, https://riverbend-clinic.vercel.app/staff, to see the
-   appointment arrive at the front desk (the other side of the errand).
-5. Try **🎧 Voice mode** (first Tab stop, or Alt+V): everything is read aloud, you answer by
+4. In **My errand**, press **See it at the clinic's front desk** and move the appointment to a
+   later time. Go back to CareRoute: it notices, says so, and offers to move the ride and the
+   delivery. Each move is confirmed on that service's own page.
+5. Open **https://careroute-tau.vercel.app/spec**: CareRoute runs the spec's seven
+   interoperability checks (§6) on itself, in your browser.
+6. Try **🎧 Voice mode** (first Tab stop, or Alt+V): everything is read aloud, you answer by
    voice, and you confirm a booking with Enter. It works with your eyes closed.
 
 ## What makes it agentic
@@ -49,6 +52,12 @@ Open **https://careroute-tau.vercel.app** and ask for an errand. The partner sit
 - CareRoute's network coordinates the others through link slots (health care, transport,
   pharmacy, medication safety, care support, benefits, documents, any other site). A
   visitor can bind any slot to **any** agentic website, not only Riverbend.
+- **The errand repairs itself.** Services change bookings. CareRoute asks each one about its own
+  booking, checks the signature on the answer, and works out in code, not with the model,
+  what no longer fits.
+- A second agent, `errand_checker`, explains whether the whole errand fits together.
+- **Every listed business can be found:** the Services panel searches Cognizant's public list
+  and connects any site on it.
 - Every agent runs in the visitor's browser. Our servers only serve pages, agent files and
   each business's own API.
 
@@ -63,6 +72,9 @@ Open **https://careroute-tau.vercel.app** and ask for an errand. The partner sit
   own, because the runtime still asks the visitor.
 - **Personal data never reaches the AI.** Agents plan with zones, ids, dates and times.
   Names and phone numbers are typed only in each site's window; results return codes.
+- **A booking cannot be made up.** Each Riverbend site signs its bookings (ES256); the plan shows
+  "Verified" only after CareRoute checked the signature with the site's published key.
+- **Personal details expire:** each site erases names, phones and addresses seven days after the visit.
 - **Keys:** the visitor's key goes from the browser straight to the provider or Otari,
   never to our servers.
 
@@ -75,11 +87,22 @@ Open **https://careroute-tau.vercel.app** and ask for an errand. The partner sit
   a site opens when another site's assistant books there. Personal details stay on the
   providing site, and the window is read aloud through the page that opened it.
 
+- **`careroute-bookings/v1`:** two public addresses that let any site's bookings be verified and
+  moved by an assistant. How to add them: [docs/join-careroute.md](docs/join-careroute.md).
+
+## Tests
+
+`npm run test:unit` runs the business rules, the write and model limits, the receipts and the
+repair rules. `npm run test:e2e` books, moves and repairs a whole errand in Chrome on the four
+sites, and fails if a name, phone or address reaches a model. The model's answers are
+scripted there, so it needs no key. GitHub Actions runs both on every push, and Cognizant's
+check on the live sites every morning.
+
 ## Run it
 
 See [AGENTS.md](AGENTS.md) §6 for setup, the local database and the checks.
 
 ## License
 
-Code in `apps/` and `packages/` is ours. `vendor/agentic-web` is Cognizant AI Lab's
-repository (Apache-2.0), included as a git submodule; files adapted from its templates say so.
+[Apache-2.0](LICENSE). `vendor/agentic-web` is Cognizant AI Lab's repository (Apache-2.0),
+included as a git submodule; files adapted from its templates say so.

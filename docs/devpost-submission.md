@@ -12,24 +12,39 @@ care errand across independent Open Agentic Web sites.
 
 ## Inspiration
 
-For an older person or someone with low vision, "see a heart doctor" is three websites:
-a clinic, an accessible ride and a pharmacy, each with its own forms. That is where people
-give up or ask a relative. The open agentic web lets each business keep its own site and
-rules while one assistant coordinates them.
+About 3.6 million people in the U.S. go without medical care in a year because of
+transportation, and they are more often older and poorer (Wallace et al., 2005,
+https://doi.org/10.3141/1924-10). The websites do not help: 95.9% of the million most
+visited home pages have accessibility errors a machine can find (WebAIM Million, 2026).
+
+"See a heart doctor" is three of those websites: a clinic, an accessible ride and a
+pharmacy. The open agentic web lets each business keep its own site and rules while one
+assistant coordinates them. No single company has to own the clinic, the van and the pharmacy.
 
 ## What it does
 
 - You ask once, by voice or chat: "a cardiology appointment next week, a wheelchair van to
   get there, and my blood pressure monitor delivered."
-- CareRoute asks the clinic for free times with a step-free room, books the one you pick,
-  asks the ride service for a wheelchair van that arrives 15 minutes early, and orders from
-  the pharmacy for home delivery.
-- Before contacting each site it shows a consent card. Each booking opens in that site's
-  own window, where you type your name and phone; CareRoute and the AI only get the code.
-- Voice mode is the first Tab stop: everything is read aloud, you answer by voice and
-  confirm with Enter. Choose by voice, confirm with a key.
-- The clinic staff view (/staff on the clinic) shows the appointment arriving at the front
-  desk, the other side of the errand.
+- CareRoute asks each business's own agent, after a consent card, and books in that
+  business's own window. You type your name there; CareRoute and the AI only get the code.
+- **When a service changes something, the errand repairs itself.** The clinic moves the
+  appointment; CareRoute notices, says so aloud, and offers to move the van and the
+  delivery. Each move is one key press on that service's page.
+- Voice mode is the first Tab stop. Everything is read aloud. You choose by voice and
+  confirm with a key.
+- Family get a read-only link, and the errand goes to any calendar.
+
+## Against the four criteria
+
+- **Technological implementation.** Four independent sites, two agents in the coordinator, all
+  seven §6 interoperability checks run live at /spec. Signed bookings, transactions with
+  locks, and a browser test of the whole errand on every push.
+- **Design.** A finished product, not a workbench: four designed sites, dark mode, large text,
+  phone layouts, and a voice layer made to be used without looking.
+- **Potential impact.** Older people and people with low vision or reduced mobility, on the errand
+  where missing one part loses the rest. (Add here what the people who tried it said, only if they did.)
+- **Quality of the idea.** Agents that keep an errand whole after the booking, when real life
+  moves one part of it.
 
 ## How we built it
 
@@ -75,6 +90,8 @@ rules while one assistant coordinates them.
 
 ## Built for the community
 
+- careroute-bookings/v1: two public addresses that let any site's bookings be verified and
+  moved by any assistant, with code to copy (docs/join-careroute.md). Everything is Apache-2.0.
 - A voice and keyboard accessibility layer any site on the runtime can add with one script.
 - An accessible partner booking window that keeps personal details on the providing site
   and is read aloud through the page that opened it.
@@ -94,16 +111,21 @@ publishing the voice layer as a package.
 ## Otari
 
 - Otari account email: **(fill in)**
-- A problem we faced with Otari and how it could improve: **(write in your own words)**.
-  Ideas from this project: the provider:model naming took trial and error to find which
-  models work with the runtime; a list of tested models for the browser runtime, and a
-  clearer note when free credits run out, would help.
+- A problem we faced with Otari and how it could improve **(check that it matches your own
+  experience, and put it in your own words)**: on December 20, 2026 sign-in moved from otari.ai to
+  api.otari.ai with no redirect, so "Connect with Otari" answered 404 on every site running the
+  runtime from before that day, ours included. A redirect for a few weeks, or a notice to
+  registered sites, would have avoided it.
 
 ## Video (under 2 minutes, your own voice)
 
-1. 0:00 The problem in one sentence, CareRoute's page.
-2. 0:15 Turn on Voice mode with Tab, ask for the errand by voice.
-3. 0:45 Consent card, the clinic's times read aloud, pick one by voice.
-4. 1:05 The clinic's booking window: type details, confirm with Enter.
-5. 1:25 Clinic staff view: the appointment arrives.
-6. 1:40 Ride and pharmacy (sped up, say so), the plan card, the closing line.
+1. 0:00 The figure and the problem in one sentence.
+2. 0:10 Voice mode with Tab. Ask for the errand by voice, eyes closed.
+3. 0:30 Consent card, the clinic's times read aloud, pick one by voice, confirm with Enter.
+4. 0:50 Ride and pharmacy (sped up, say so). The plan, with its Verified marks.
+5. 1:05 The clinic's front desk moves the appointment. CareRoute speaks: the van would be early.
+   One key moves the van, one moves the delivery.
+6. 1:30 The hostile service tries to make it order and ask for a card. Nothing happens.
+7. 1:42 /spec: seven of seven. "Any business can join." The closing line.
+
+The runtime's screens must be a real run. Do not film the scripted browser test as if a model answered.
