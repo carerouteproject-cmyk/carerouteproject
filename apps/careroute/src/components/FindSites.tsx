@@ -158,13 +158,15 @@ function Results({ page, services }: { page: CarePageObject; services: ServiceRo
           const check = checks[site.url];
           return (
             <li key={site.url}>
-              <h3>
-                <a href={site.url} target="_blank" rel="noreferrer">
-                  {site.name}
-                  <span className="visually-hidden"> (opens in a new tab)</span>
-                </a>
-              </h3>
-              {check ? <span className={check.ok ? "badge" : "badge badge-off"}>{check.ok ? "Works with CareRoute" : "Not compatible now"}</span> : null}
+              <div className="finder-name">
+                <h3>
+                  <a href={site.url} target="_blank" rel="noreferrer">
+                    {site.name}
+                    <span className="visually-hidden"> (opens in a new tab)</span>
+                  </a>
+                </h3>
+                {check ? <span className={check.ok ? "badge" : "badge badge-off"}>{check.ok ? "Works" : "Not now"}</span> : null}
+              </div>
               <p>{check && !check.ok ? check.reason : site.description}</p>
               {connected.has(new URL(site.url).origin) ? (
                 <p className="finder-connected">Already connected</p>

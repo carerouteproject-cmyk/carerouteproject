@@ -1566,12 +1566,14 @@
   font-size: 0.92rem;
 }
 
-/* About a row and a half: the cut one shows there is more below. */
+/* Three rows of equal cards, and the edge of a fourth, which shows there is more below. */
 .finder-cards {
+  --row: 9.4rem;
   display: grid;
+  grid-auto-rows: var(--row);
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
-  gap: 16px;
-  max-height: 400px;
+  gap: 14px;
+  max-height: calc(3 * var(--row) + 3 * 14px + 26px);
   margin: 0;
   padding: 2px 12px 2px 2px;
   overflow-y: auto;
@@ -1584,16 +1586,33 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-  padding: 20px 22px;
+  gap: 5px;
+  min-width: 0;
+  padding: 15px 20px;
   border: 1px solid var(--line);
-  border-radius: 26px;
+  border-radius: 24px;
   background: var(--surface);
 }
 
+.finder-cards .finder-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+}
+
+.finder-cards .badge {
+  flex: none;
+}
+
 .finder-cards h3 {
+  min-width: 0;
   margin: 0;
-  font-size: 1.1rem;
+  overflow: hidden;
+  font-size: 1.05rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Two lines: the site's own page tells the rest. */
@@ -1604,7 +1623,8 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   color: var(--muted);
-  font-size: 0.93rem;
+  font-size: 0.88rem;
+  line-height: 1.4;
 }
 
 .finder-cards form {
@@ -1612,13 +1632,18 @@
   gap: 8px;
   width: 100%;
   margin-top: auto;
-  padding-top: 6px;
+}
+
+.finder-cards :is(select, .btn) {
+  min-height: 44px;
+  padding-block: 4px;
+  font-size: 0.92rem;
 }
 
 .finder-cards select {
   flex: 1 1 0;
   min-width: 0;
-  padding: 6px 12px;
+  padding-inline: 12px;
   border-radius: 14px;
 }
 
