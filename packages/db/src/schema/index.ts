@@ -5,3 +5,4 @@
 export * from "./clinic";
 export * from "./transport";
 export * from "./pharmacy";
+export * from "./guard";

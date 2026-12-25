@@ -7,6 +7,9 @@
   "exports": {
     "./next": "./src/next.ts",
     "./http": "./src/http.ts",
+    "./bookings": "./src/bookings.ts",
+    "./change-booking": "./src/change-booking.tsx",
+    "./nightly": "./src/nightly.ts",
     "./react": "./src/react.tsx",
     "./display-boot": "./src/display-boot.ts",
     "./page-settings": "./src/page-settings.ts",

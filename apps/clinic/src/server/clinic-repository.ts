@@ -5,10 +5,11 @@
  * form, the assistant and partner sites all follow the same rules.
  */
 import "server-only";
-import { and, asc, desc, eq, gte, lte } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, lt, lte, ne } from "drizzle-orm";
+import type { BookingFacts } from "@careroute/agent-kit/bookings";
 import { getDb, type Database } from "@careroute/db";
 import { appointments, doctors, slots, specialties } from "@careroute/db/schema/clinic";
-import { addDays, createReferenceCode, describeMoment, serviceTime, succeed, type Result } from "@careroute/domain";
+import { addDays, createReferenceCode, describeMoment, refuse, serviceDate, serviceTime, succeed, type Result } from "@careroute/domain";
 import {
   ACCESS_NEEDS,
   ACCESS_NEED_NAMES,
@@ -16,6 +17,7 @@ import {
   CLINIC_FACTS,
   MIN_LEAD_MINUTES,
   checkBooking,
+  checkMove,
   checkSlotBookable,
   checkSlotSearch,
   type BookingInput,
@@ -183,12 +185,90 @@ async function describeBooking(
   };
 }
 
+/**
+ * An appointment's time, for whoever holds its code. Nothing personal.
+ *
+ * @param code - The appointment code.
+ */
+export async function findBooking(code: string): Promise<BookingFacts | null> {
+  const [row] = await getDb()
+    .select({ startsAt: slots.startsAt, durationMinutes: slots.durationMinutes })
+    .from(appointments)
+    .innerJoin(slots, eq(slots.id, appointments.slotId))
+    .where(eq(appointments.code, code))
+    .limit(1);
+  return row ? { code, kind: "appointment", startsAt: row.startsAt, endsAt: new Date(row.startsAt.getTime() + row.durationMinutes * 60_000) } : null;
+}
+
+/** The most times the front desk is offered when it moves an appointment. */
+const MOVE_OPTIONS = 12;
+
+/**
+ * An appointment and the next free times with the same doctor, for the front desk.
+ *
+ * @param code - The appointment code.
+ * @param now - The current instant; injectable for tests.
+ */
+export async function listMoveOptions(code: string, now: Date = new Date()): Promise<Result<{ options: Array<{ slotId: string; startsAt: string }> }>> {
+  const db = getDb();
+  const [current] = await db.select({ doctorId: slots.doctorId, startsAt: slots.startsAt }).from(appointments).innerJoin(slots, eq(slots.id, appointments.slotId)).where(eq(appointments.code, code)).limit(1);
+  if (!current) {
+    return refuse("No appointment has that code.", "code");
+  }
+  const lead = new Date(now.getTime() + MIN_LEAD_MINUTES * 60_000);
+  // From the start of the appointment's own day, so a delay of an hour or two is offered first.
+  const dayStart = serviceTime(serviceDate(current.startsAt), "00:00");
+  const rows = await db
+    .select({ slotId: slots.id, startsAt: slots.startsAt })
+    .from(slots)
+    .where(and(eq(slots.doctorId, current.doctorId), eq(slots.isBooked, false), gte(slots.startsAt, dayStart > lead ? dayStart : lead)))
+    .orderBy(asc(slots.startsAt))
+    .limit(MOVE_OPTIONS);
+  return succeed({ options: rows.map((row) => ({ slotId: row.slotId, startsAt: describeMoment(row.startsAt).label })) });
+}
+
+/**
+ * Move an appointment to another free time with the same doctor. Both slots are locked,
+ * so nobody can take the new one meanwhile.
+ *
+ * @param input - The appointment code and the new slot.
+ * @param now - The current instant; injectable for tests.
+ */
+export async function moveAppointment(input: { code: string; slotId: string }, now: Date = new Date()): Promise<Result<{ startsAt: string }>> {
+  return getDb().transaction(async (tx) => {
+    const [appointment] = await tx.select({ id: appointments.id, slotId: appointments.slotId }).from(appointments).where(eq(appointments.code, input.code)).for("update").limit(1);
+    const ids = [input.slotId, ...(appointment ? [appointment.slotId] : [])];
+    // One order for every transaction, so two moves can never wait for each other.
+    const locked = await tx.select().from(slots).where(inArray(slots.id, ids)).orderBy(asc(slots.id)).for("update");
+    const slotOf = (id: string | undefined) => locked.find((slot) => slot.id === id) ?? null;
+    const checked = checkMove(slotOf(appointment?.slotId), slotOf(input.slotId), now);
+    if (!checked.ok || !appointment) {
+      return checked.ok ? refuse("No appointment has that code.", "code") : checked;
+    }
+    await tx.update(slots).set({ isBooked: true }).where(eq(slots.id, checked.slot.id));
+    await tx.update(appointments).set({ slotId: checked.slot.id }).where(eq(appointments.id, appointment.id));
+    await tx.update(slots).set({ isBooked: false }).where(eq(slots.id, appointment.slotId));
+    return succeed({ startsAt: describeMoment(checked.slot.startsAt).label });
+  });
+}
+
+/**
+ * Erase the name, phone and note of appointments that are over.
+ *
+ * @param before - Appointments that started before this moment.
+ */
+export async function erasePersonalDetails(before: Date): Promise<void> {
+  const db = getDb();
+  const past = db.select({ id: slots.id }).from(slots).where(lt(slots.startsAt, before));
+  await db.update(appointments).set({ fullName: "", phone: "", note: "" }).where(and(ne(appointments.fullName, ""), inArray(appointments.slotId, past)));
+}
+
 /** The most bookings the staff view lists. */
 const STAFF_VIEW_LIMIT = 12;
 
 /**
  * The newest bookings, for the clinic staff view (/staff). It shows what the front desk
- * needs to prepare (time, doctor, access support) and the public code, never the
+ * needs to prepare (time, doctor, access support) and part of the code, never the
  * patient's name or phone: the view is public in this demo.
  */
 export async function listRecentAppointments(): Promise<StaffAppointment[]> {
@@ -207,7 +287,8 @@ export async function listRecentAppointments(): Promise<StaffAppointment[]> {
     .orderBy(desc(appointments.createdAt))
     .limit(STAFF_VIEW_LIMIT);
   return rows.map((row) => ({
-    code: row.code,
+    // Whoever has the code can move the appointment, so this public page shows part of it.
+    codeHint: `${row.code.slice(0, 4)}••••${row.code.slice(-1)}`,
     doctorName: row.doctorName,
     specialtyId: row.specialtyId,
     startsAt: describeMoment(row.startsAt),

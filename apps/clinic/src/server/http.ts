@@ -3,5 +3,9 @@
  */
 import "server-only";
 import { createRouteHelpers } from "@careroute/agent-kit/http";
+import { countInWindow } from "@careroute/db";
 
-export const { json, parseBody, parseQuery, guarded } = createRouteHelpers({ serviceName: "The clinic" });
+export const { json, parseBody, parseQuery, guarded } = createRouteHelpers({
+  serviceName: "The clinic",
+  countWrite: (address, seconds) => countInWindow("clinic-writes", address, seconds),
+});

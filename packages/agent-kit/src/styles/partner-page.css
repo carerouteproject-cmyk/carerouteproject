@@ -1023,3 +1023,73 @@ a[href^="tel:"] {
   align-items: center;
   min-height: 44px;
 }
+
+/* The page that moves a booking (/change). */
+.change-card {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+  max-width: 640px;
+  margin: 24px auto;
+  padding: clamp(20px, 4vw, 40px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg, 28px);
+  background: var(--surface);
+}
+.change-card h1 {
+  margin: 0;
+  font-size: clamp(1.7rem, 4vw, 2.4rem);
+}
+.change-card p {
+  margin: 0;
+}
+.change-times {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+}
+.change-times > div {
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: var(--mint);
+}
+.change-times dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.change-times dd {
+  margin: 2px 0 0;
+}
+.change-time {
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+.change-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.change-fields legend {
+  margin-bottom: 8px;
+  color: var(--muted);
+}
+.change-fields label {
+  display: grid;
+  flex: 1 1 150px;
+  gap: 6px;
+}
+.change-fields input,
+.change-fields select {
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--field);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}

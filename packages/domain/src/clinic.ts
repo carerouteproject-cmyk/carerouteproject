@@ -183,6 +183,32 @@ export function checkSlotBookable(slot: SlotRecord | null, now: Date = new Date(
   return succeed({ slot });
 }
 
+/** Input of a move: the appointment's code is what gives the right to move it. */
+export const appointmentMoveSchema = z.object({ code: z.string().min(4).max(24), slotId: z.string().uuid() });
+
+/**
+ * Check that the front desk can move an appointment to another time. Changes nothing.
+ *
+ * @param current - The appointment's slot, or null when no appointment has the code.
+ * @param next - The slot asked for, or null when the id matched none.
+ * @param now - The current instant; injectable for tests.
+ */
+export function checkMove(current: SlotRecord | null, next: SlotRecord | null, now: Date = new Date()): Result<{ slot: SlotRecord }> | Refusal {
+  if (current === null) {
+    return refuse("No appointment has that code.", "code");
+  }
+  if (current.startsAt <= now) {
+    return refuse("That appointment has already started, so it cannot be moved.", "code");
+  }
+  if (next && next.id === current.id) {
+    return refuse("The appointment is already at that time.", "slotId");
+  }
+  if (next && next.doctorId !== current.doctorId) {
+    return refuse("An appointment can only be moved to another time with the same doctor.", "slotId");
+  }
+  return checkSlotBookable(next, now);
+}
+
 /** The read-only slot check's input: no personal data, since it travels in a URL. */
 export const slotCheckSchema = bookingSchema.pick({ slotId: true, accessNeeds: true });
 

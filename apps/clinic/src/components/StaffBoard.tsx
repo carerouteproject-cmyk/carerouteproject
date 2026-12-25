@@ -4,6 +4,7 @@
  * few seconds and announces a new one politely, so a screen reader user hears it too.
  */
 import { useEffect, useState } from "react";
+import { MoveAppointment } from "./MoveAppointment";
 import type { StaffAppointment } from "@/server/clinic-types";
 
 /** How often the board asks for new bookings, in milliseconds. */
@@ -13,6 +14,8 @@ export function StaffBoard() {
   const [rows, setRows] = useState<StaffAppointment[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  /** Changes when an appointment is moved, so the board loads again at once. */
+  const [moves, setMoves] = useState(0);
 
   useEffect(() => {
     let newest = "";
@@ -25,10 +28,10 @@ export function StaffBoard() {
           return;
         }
         const first = body.appointments[0];
-        if (first && newest && first.code !== newest) {
-          setAnnouncement(`New booking ${first.code}: ${first.doctorName}, ${first.startsAt.label}.`);
+        if (first && newest && first.bookedAt !== newest) {
+          setAnnouncement(`New booking ${first.codeHint}: ${first.doctorName}, ${first.startsAt.label}.`);
         }
-        newest = first?.code ?? newest;
+        newest = first?.bookedAt ?? newest;
         setRows(body.appointments);
         setFailed(false);
       } catch {
@@ -41,10 +44,11 @@ export function StaffBoard() {
       stopped = true;
       clearInterval(timer);
     };
-  }, []);
+  }, [moves]);
 
   return (
     <>
+      <MoveAppointment onMoved={() => setMoves((count) => count + 1)} />
       <p className="visually-hidden" role="status" aria-live="polite">
         {announcement}
       </p>
@@ -67,8 +71,8 @@ export function StaffBoard() {
           </thead>
           <tbody>
             {rows.map((row) => (
-              <tr key={row.code}>
-                <td>{row.code}</td>
+              <tr key={row.bookedAt}>
+                <td>{row.codeHint}</td>
                 <td>{row.startsAt.label}</td>
                 <td>{row.doctorName}</td>
                 <td>{row.accessSupport.length ? row.accessSupport.join(", ") : "Nothing special"}</td>

@@ -1,7 +1,7 @@
 /**
  * GET /api/appointments/recent — the newest bookings for the clinic staff view (/staff).
  *
- * Public in this demo, so it returns codes, times, doctors and access support only: never
+ * Public in this demo, so it returns times, doctors, access support and part of each code: never
  * a patient's name or phone.
  */
 import { guarded, json } from "@/server/http";

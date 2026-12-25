@@ -5,10 +5,11 @@
  * own form, its assistant and partner sites all follow the same rules.
  */
 import "server-only";
-import { and, asc, count, eq, gte, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, count, eq, gte, ilike, inArray, lt, ne, or, sql, type SQL } from "drizzle-orm";
+import type { BookingFacts } from "@careroute/agent-kit/bookings";
 import { getDb, type Database } from "@careroute/db";
 import { orderItems, orders, products } from "@careroute/db/schema/pharmacy";
-import { ZONE_NAMES, createReferenceCode, describeAmount, describeDay, describeMoment, listZones, succeed, type Result } from "@careroute/domain";
+import { ZONE_NAMES, createReferenceCode, describeAmount, describeDay, describeMoment, listZones, refuse, serviceTime, succeed, type Result } from "@careroute/domain";
 import {
   DELIVERY_FEE_CENTS,
   DELIVERY_WINDOWS,
@@ -16,9 +17,13 @@ import {
   FREE_DELIVERY_FROM_CENTS,
   ORDER_CODE_PREFIX,
   PHARMACY_FACTS,
+  STORE_CLOSES,
   checkDeliveryCapacity,
   checkOrder,
+  planDeliveryChange,
   planOrder,
+  type DeliveryChangeInput,
+  type DeliveryWindowId,
   type OrderInput,
   type OrderPlan,
   type OrderQuoteInput,
@@ -121,15 +126,20 @@ async function loadProducts(input: OrderQuoteInput, executor: Executor = getDb()
  *
  * @param plan - The planned order.
  * @param executor - The database or an open transaction.
+ * @param exceptCode - An order to leave out: the one being changed.
  */
-async function deliveriesBooked(plan: OrderPlan, executor: Executor = getDb()): Promise<number> {
+async function deliveriesBooked(
+  plan: Pick<OrderPlan, "fulfillment" | "deliveryZone" | "deliveryWindow" | "date">,
+  executor: Executor = getDb(),
+  exceptCode = "",
+): Promise<number> {
   if (plan.fulfillment !== "delivery" || !plan.deliveryZone || !plan.deliveryWindow) {
     return 0;
   }
   const [row] = await executor
     .select({ total: count() })
     .from(orders)
-    .where(and(eq(orders.deliveryZone, plan.deliveryZone), eq(orders.serviceDate, plan.date), eq(orders.deliveryWindow, plan.deliveryWindow)));
+    .where(and(eq(orders.deliveryZone, plan.deliveryZone), eq(orders.serviceDate, plan.date), eq(orders.deliveryWindow, plan.deliveryWindow), ne(orders.code, exceptCode)));
   return row?.total ?? 0;
 }
 
@@ -241,4 +251,101 @@ export async function placeOrder(input: OrderInput, now: Date = new Date()): Pro
       },
     });
   });
+}
+
+/** The words for a delivery's day and window. */
+function deliveryLabel(date: string, window: DeliveryWindowId): string {
+  return `${describeDay(date).label}, ${DELIVERY_WINDOWS[window].label}`;
+}
+
+/** Whether a stored window id is one the pharmacy still uses. */
+function isWindow(value: string | null): value is DeliveryWindowId {
+  return DELIVERY_WINDOW_IDS.includes(value as DeliveryWindowId);
+}
+
+/**
+ * An order's time, for whoever holds its code. Nothing personal.
+ *
+ * @param code - The order code.
+ */
+export async function findBooking(code: string): Promise<BookingFacts | null> {
+  const [row] = await getDb()
+    .select({ fulfillment: orders.fulfillment, date: orders.serviceDate, startsAt: orders.readyAt, window: orders.deliveryWindow })
+    .from(orders)
+    .where(eq(orders.code, code))
+    .limit(1);
+  if (!row) {
+    return null;
+  }
+  const delivery = row.fulfillment === "delivery" && isWindow(row.window);
+  const ends = delivery ? DELIVERY_WINDOWS[row.window as DeliveryWindowId].end : STORE_CLOSES;
+  return { code, kind: delivery ? "delivery" : "pickup", startsAt: row.startsAt, endsAt: serviceTime(row.date, ends) };
+}
+
+/**
+ * Check a delivery's new time: the rules, then the window's room.
+ *
+ * @param input - The order's code, new day and window.
+ * @param now - The current instant.
+ * @param executor - The database or an open transaction.
+ */
+async function planChange(input: DeliveryChangeInput, now: Date, executor: Executor): Promise<Result<{ readyAt: Date; current: string; next: string }>> {
+  const [order] = await executor.select().from(orders).where(eq(orders.code, input.code)).limit(1);
+  const planned = planDeliveryChange(input, order ?? null, now);
+  if (!planned.ok || !order) {
+    return planned.ok ? refuse("No order has that code.", "code") : planned;
+  }
+  const place = { fulfillment: "delivery", deliveryZone: order.deliveryZone as OrderPlan["deliveryZone"], deliveryWindow: input.deliveryWindow, date: input.date } as const;
+  const room = checkDeliveryCapacity(place, await deliveriesBooked(place, executor, input.code));
+  if (!room.ok) {
+    return room;
+  }
+  return succeed({
+    readyAt: planned.readyAt,
+    current: isWindow(order.deliveryWindow) ? deliveryLabel(order.serviceDate, order.deliveryWindow) : "",
+    next: deliveryLabel(input.date, input.deliveryWindow),
+  });
+}
+
+/**
+ * Show a delivery as it is and as it would be. Changes nothing.
+ *
+ * @param input - The order's code, new day and window.
+ * @param now - The current instant; injectable for tests.
+ */
+export async function previewChange(input: DeliveryChangeInput, now: Date = new Date()): Promise<Result<{ current: string; next: string }>> {
+  const planned = await planChange(input, now, getDb());
+  return planned.ok ? succeed({ current: planned.current, next: planned.next }) : planned;
+}
+
+/**
+ * Move a delivery to another day or window, with the same lock as an order.
+ *
+ * @param input - The order's code, new day and window.
+ * @param now - The current instant; injectable for tests.
+ */
+export async function changeDelivery(input: DeliveryChangeInput, now: Date = new Date()): Promise<Result<{ next: string }>> {
+  return getDb().transaction(async (tx) => {
+    const [order] = await tx.select({ zone: orders.deliveryZone }).from(orders).where(eq(orders.code, input.code)).limit(1);
+    const key = `pharmacy:${order?.zone}:${input.date}:${input.deliveryWindow}`;
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${key}))`);
+    const planned = await planChange(input, now, tx);
+    if (!planned.ok) {
+      return planned;
+    }
+    await tx
+      .update(orders)
+      .set({ serviceDate: input.date, deliveryWindow: input.deliveryWindow, readyAt: planned.readyAt })
+      .where(eq(orders.code, input.code));
+    return succeed({ next: planned.next });
+  });
+}
+
+/**
+ * Erase the name, phone, address and note of orders that are over.
+ *
+ * @param before - Orders that were ready before this moment.
+ */
+export async function erasePersonalDetails(before: Date): Promise<void> {
+  await getDb().update(orders).set({ fullName: "", phone: "", address: "", note: "" }).where(and(ne(orders.fullName, ""), lt(orders.readyAt, before)));
 }

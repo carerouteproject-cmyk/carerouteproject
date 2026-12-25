@@ -10,7 +10,7 @@
  */
 import { NextResponse } from "next/server";
 import type { z } from "zod";
-import { WriteLimiter, addressOf, isFromOtherSite } from "./write-guard";
+import { MAX_WRITES, WINDOW_MS, WriteLimiter, addressOf, isFromOtherSite } from "./write-guard";
 
 /** The largest body a write accepts, in characters. The longest real form is under 2,000. */
 const MAX_BODY_LENGTH = 10_000;
@@ -19,6 +19,12 @@ const MAX_BODY_LENGTH = 10_000;
 export interface RouteHelperOptions {
   /** Used in the generic failure message, such as "The clinic". */
   serviceName: string;
+  /**
+   * Counts one write from an address across every server instance and returns the total in
+   * the window, or null when it cannot (countInWindow in @careroute/db). Without it only
+   * this instance's own count applies.
+   */
+  countWrite?: (address: string, windowSeconds: number) => Promise<number | null>;
 }
 
 /**
@@ -26,7 +32,7 @@ export interface RouteHelperOptions {
  *
  * @param options - The site's name for messages.
  */
-export function createRouteHelpers({ serviceName }: RouteHelperOptions) {
+export function createRouteHelpers({ serviceName, countWrite }: RouteHelperOptions) {
   /**
    * Answer with JSON and no caching: availability changes with every booking.
    *
@@ -62,7 +68,9 @@ export function createRouteHelpers({ serviceName }: RouteHelperOptions) {
     if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_LENGTH) {
       return refuse("That request is too large.", 413);
     }
-    if (!limiter.allow(addressOf(request))) {
+    const address = addressOf(request);
+    // This instance's own count first: it is free, and it holds if the database is down.
+    if (!limiter.allow(address) || ((await countWrite?.(address, WINDOW_MS / 1000)) ?? 0) > MAX_WRITES) {
       return refuse("Too many requests from your connection. Please wait ten minutes and try again.", 429);
     }
     let raw: unknown;

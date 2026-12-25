@@ -25,7 +25,7 @@ export default defineConfig({
   schema: "./src/schema/index.ts",
   out: "../../supabase/migrations",
   // Each service owns its own Postgres schema; drizzle-kit manages only these.
-  schemaFilter: ["clinic", "transport", "pharmacy"],
+  schemaFilter: ["clinic", "transport", "pharmacy", "guard"],
   dbCredentials: { url: migrationUrl },
   strict: true,
   verbose: true,

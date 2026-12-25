@@ -279,3 +279,38 @@ export function checkRideBooking(
     plan: planned.plan,
   });
 }
+
+/** Input of a ride change: the ride's code, and when the passenger now needs it. */
+export const rideChangeSchema = rideQuoteSchema.pick({ date: true, time: true, timeMeans: true }).extend({ code: z.string().min(4).max(24) });
+
+/** A parsed ride change. */
+export type RideChangeInput = z.infer<typeof rideChangeSchema>;
+
+/** The booked ride's fields a change needs. */
+export interface BookedRide {
+  fromZone: ZoneId;
+  toZone: ZoneId;
+  passengers: number;
+  pickupAt: Date;
+}
+
+/**
+ * Work out a booked ride at another time, with the same trip, vehicle and people.
+ * Changes nothing; the fleet's capacity is checked separately.
+ *
+ * @param input - When the passenger now needs the ride.
+ * @param ride - The booked ride, or null when no ride has the code.
+ * @param rideType - Its ride type.
+ * @param now - The current instant; injectable for tests.
+ */
+export function planRideChange(input: RideChangeInput, ride: BookedRide | null, rideType: RideTypeRecord | null, now: Date = new Date()): Result<{ plan: RidePlan }> {
+  if (ride === null) {
+    return refuse("No ride has that code.", "code");
+  }
+  if (ride.pickupAt <= now) {
+    return refuse("That ride has already started, so it cannot be changed.", "code");
+  }
+  const { fromZone, toZone, passengers } = ride;
+  const { date, time, timeMeans } = input;
+  return planRide({ rideTypeId: rideType?.id ?? "", fromZone, toZone, passengers, date, time, timeMeans }, rideType, now);
+}

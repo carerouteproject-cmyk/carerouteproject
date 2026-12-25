@@ -141,6 +141,49 @@ export interface OrderPlan {
 const SUNDAY = 0;
 
 /**
+ * Check that the pharmacy serves on a day: a real date, soon enough, and not a Sunday.
+ *
+ * @param date - The day, YYYY-MM-DD.
+ * @param now - The current instant.
+ */
+function checkServiceDay(date: string, now: Date): Result<object> {
+  if (!isIsoDate(date)) {
+    return refuse("The date must be a real date in the form YYYY-MM-DD.", "date");
+  }
+  const first = today(now).date;
+  if (date < first) {
+    return refuse(`The date must be today (${first}) or later.`, "date");
+  }
+  if (date > addDays(first, ORDER_HORIZON_DAYS)) {
+    return refuse(`Orders can be scheduled up to ${addDays(first, ORDER_HORIZON_DAYS)}.`, "date");
+  }
+  if (new Date(`${date}T12:00:00Z`).getUTCDay() === SUNDAY) {
+    return refuse("The pharmacy is closed on Sundays, so there are no pickups or deliveries. Choose another day.", "date");
+  }
+  return succeed({});
+}
+
+/**
+ * Check a delivery's day and window, and work out when it starts and ends.
+ *
+ * @param date - The day, YYYY-MM-DD.
+ * @param deliveryWindow - The window's id.
+ * @param now - The current instant.
+ */
+function checkDeliveryTime(date: string, deliveryWindow: DeliveryWindowId, now: Date): Result<{ startsAt: Date; endsAt: Date }> {
+  const day = checkServiceDay(date, now);
+  if (!day.ok) {
+    return day;
+  }
+  const window = DELIVERY_WINDOWS[deliveryWindow];
+  const startsAt = serviceTime(date, window.start);
+  if (startsAt.getTime() < now.getTime() + DELIVERY_LEAD_MINUTES * 60_000) {
+    return refuse(`Delivery windows must start at least ${DELIVERY_LEAD_MINUTES / 60} hours from now. Choose a later window or day.`, "deliveryWindow");
+  }
+  return succeed({ startsAt, endsAt: serviceTime(date, window.end) });
+}
+
+/**
  * Work out an order's lines, price and schedule, and check them against the rules and
  * the stock. Changes nothing; delivery capacity is checked separately, against orders.
  *
@@ -173,18 +216,9 @@ export function planOrder(input: OrderQuoteInput, products: ReadonlyMap<string, 
     lines.push({ productId, name: product.name, quantity, unitPriceCents: product.priceCents, requiresPrescription: product.requiresPrescription });
   }
 
-  if (!isIsoDate(input.date)) {
-    return refuse("The date must be a real date in the form YYYY-MM-DD.", "date");
-  }
-  const first = today(now).date;
-  if (input.date < first) {
-    return refuse(`The date must be today (${first}) or later.`, "date");
-  }
-  if (input.date > addDays(first, ORDER_HORIZON_DAYS)) {
-    return refuse(`Orders can be scheduled up to ${addDays(first, ORDER_HORIZON_DAYS)}.`, "date");
-  }
-  if (new Date(`${input.date}T12:00:00Z`).getUTCDay() === SUNDAY) {
-    return refuse("The pharmacy is closed on Sundays, so there are no pickups or deliveries. Choose another day.", "date");
+  const day = checkServiceDay(input.date, now);
+  if (!day.ok) {
+    return day;
   }
 
   const itemsCents = lines.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
@@ -210,10 +244,9 @@ export function planOrder(input: OrderQuoteInput, products: ReadonlyMap<string, 
   if (!input.deliveryWindow) {
     return refuse("Choose a delivery window: morning, midday or afternoon.", "deliveryWindow");
   }
-  const window = DELIVERY_WINDOWS[input.deliveryWindow];
-  const startsAt = serviceTime(input.date, window.start);
-  if (startsAt.getTime() < now.getTime() + DELIVERY_LEAD_MINUTES * 60_000) {
-    return refuse(`Delivery windows must start at least ${DELIVERY_LEAD_MINUTES / 60} hours from now. Choose a later window or day.`, "deliveryWindow");
+  const when = checkDeliveryTime(input.date, input.deliveryWindow, now);
+  if (!when.ok) {
+    return when;
   }
   const feeCents = itemsCents >= FREE_DELIVERY_FROM_CENTS ? 0 : DELIVERY_FEE_CENTS;
   return succeed({
@@ -222,8 +255,8 @@ export function planOrder(input: OrderQuoteInput, products: ReadonlyMap<string, 
       feeCents,
       totalCents: itemsCents + feeCents,
       fulfillment: "delivery",
-      readyAt: startsAt,
-      windowEndsAt: serviceTime(input.date, window.end),
+      readyAt: when.startsAt,
+      windowEndsAt: when.endsAt,
       deliveryZone: input.deliveryZone,
       deliveryWindow: input.deliveryWindow,
     },
@@ -236,7 +269,7 @@ export function planOrder(input: OrderQuoteInput, products: ReadonlyMap<string, 
  * @param plan - The planned order.
  * @param deliveriesBooked - Orders already booked for the plan's zone, date and window.
  */
-export function checkDeliveryCapacity(plan: OrderPlan, deliveriesBooked: number): Result<object> {
+export function checkDeliveryCapacity(plan: Pick<OrderPlan, "fulfillment">, deliveriesBooked: number): Result<object> {
   if (plan.fulfillment === "delivery" && deliveriesBooked >= DELIVERIES_PER_WINDOW) {
     return refuse("That delivery window is full in this zone. Choose another window or day, or pick up at the store.", "deliveryWindow");
   }
@@ -282,4 +315,40 @@ export function checkOrder(
     order: { ...input, fullName: name.value, phone: phone.value, address, note: input.note.trim() },
     plan: planned.plan,
   });
+}
+
+/** Input of a delivery change: the order's code, and its new day and window. */
+export const deliveryChangeSchema = z.object({
+  code: z.string().min(4).max(24),
+  date: z.string(),
+  deliveryWindow: z.enum(DELIVERY_WINDOW_IDS),
+});
+
+/** A parsed delivery change. */
+export type DeliveryChangeInput = z.infer<typeof deliveryChangeSchema>;
+
+/**
+ * Check a placed order's new delivery time. Changes nothing; the window's room is checked
+ * separately, against orders. The products and the price stay as they were ordered.
+ *
+ * @param input - The new day and window.
+ * @param order - The order, or null when no order has the code.
+ * @param now - The current instant; injectable for tests.
+ */
+export function planDeliveryChange(
+  input: DeliveryChangeInput,
+  order: { fulfillment: string; readyAt: Date } | null,
+  now: Date = new Date(),
+): Result<{ readyAt: Date; windowEndsAt: Date }> {
+  if (order === null) {
+    return refuse("No order has that code.", "code");
+  }
+  if (order.fulfillment !== "delivery") {
+    return refuse("That order is a pickup: collect it any time the store is open.", "code");
+  }
+  if (order.readyAt <= now) {
+    return refuse("That delivery is already on its way, so it cannot be changed.", "code");
+  }
+  const when = checkDeliveryTime(input.date, input.deliveryWindow, now);
+  return when.ok ? succeed({ readyAt: when.startsAt, windowEndsAt: when.endsAt }) : when;
 }

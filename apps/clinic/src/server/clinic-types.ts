@@ -48,7 +48,8 @@ export interface BookingReceipt {
 
 /** One booking as the clinic staff view shows it: no patient name or phone. */
 export interface StaffAppointment {
-  code: string;
+  /** Part of the code: whoever has all of it can move the appointment. */
+  codeHint: string;
   doctorName: string;
   specialtyId: string;
   startsAt: MomentInfo;

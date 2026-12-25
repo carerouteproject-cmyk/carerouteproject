@@ -8,11 +8,12 @@
 import { drizzle, type PostgresJsDatabase } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import * as clinicTables from "./schema/clinic";
+import * as guardTables from "./schema/guard";
 import * as pharmacyTables from "./schema/pharmacy";
 import * as transportTables from "./schema/transport";
 
 /** Every table, flattened, as Drizzle's relational API expects. */
-const schema = { ...clinicTables, ...transportTables, ...pharmacyTables };
+const schema = { ...clinicTables, ...transportTables, ...pharmacyTables, ...guardTables };
 
 /** The typed database handle. */
 export type Database = PostgresJsDatabase<typeof schema>;

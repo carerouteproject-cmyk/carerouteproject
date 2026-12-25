@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { serviceClock } from "./dates";
-import { checkCapacity, checkRideBooking, planRide, type RideQuoteInput, type RideTypeRecord } from "./transport";
+import { checkCapacity, checkRideBooking, planRide, planRideChange, type RideQuoteInput, type RideTypeRecord } from "./transport";
 
 /** Fri, Dec 18, 2026, 10:00 AM in Riverbend (UTC-5 in December). */
 const NOW = new Date("2026-12-18T15:00:00Z");
@@ -95,5 +95,25 @@ describe("checkRideBooking", () => {
     expect(checkRideBooking({ ...booking, pickupAddress: "x" }, VAN, NOW)).toMatchObject({ ok: false, field: "pickupAddress" });
     expect(checkRideBooking({ ...booking, fullName: " " }, VAN, NOW)).toMatchObject({ ok: false, field: "fullName" });
     expect(checkRideBooking({ ...booking, phone: "12" }, VAN, NOW)).toMatchObject({ ok: false, field: "phone" });
+  });
+});
+
+describe("planRideChange", () => {
+  const ride = { fromZone: "lakeshore", toZone: "downtown", passengers: 1, pickupAt: new Date("2026-12-21T14:00:00Z") } as const;
+  const change = { code: "RR-TEST22", date: "2026-12-21", time: "13:45", timeMeans: "arrive-by" } as const;
+
+  it("keeps the trip and moves its times", () => {
+    const result = planRideChange(change, ride, VAN, NOW);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(serviceClock(result.plan.pickupAt)).toBe("13:15");
+      expect(result.plan.fareCents).toBe(900 + 60 * 18);
+    }
+  });
+
+  it("refuses an unknown code, a ride under way and a time outside the service's hours", () => {
+    expect(planRideChange(change, null, VAN, NOW)).toMatchObject({ ok: false, field: "code" });
+    expect(planRideChange(change, { ...ride, pickupAt: new Date("2026-12-18T14:00:00Z") }, VAN, NOW).ok).toBe(false);
+    expect(planRideChange({ ...change, time: "05:00" }, ride, VAN, NOW)).toMatchObject({ ok: false, field: "time" });
   });
 });

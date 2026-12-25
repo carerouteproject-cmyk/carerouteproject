@@ -5,10 +5,11 @@
  * own form, its assistant and partner sites all follow the same rules.
  */
 import "server-only";
-import { and, asc, count, eq, gt, lt, sql } from "drizzle-orm";
+import { and, asc, count, eq, gt, lt, ne, sql } from "drizzle-orm";
+import type { BookingFacts } from "@careroute/agent-kit/bookings";
 import { getDb, type Database } from "@careroute/db";
 import { rideTypes, rides } from "@careroute/db/schema/transport";
-import { ZONE_NAMES, createReferenceCode, describeAmount, describeMoment, listZones, succeed, type Result } from "@careroute/domain";
+import { ZONE_NAMES, createReferenceCode, describeAmount, describeMoment, isZoneId, listZones, succeed, type Result } from "@careroute/domain";
 import {
   ASSISTANCE_NAMES,
   ASSISTANCE_OPTIONS,
@@ -17,6 +18,8 @@ import {
   checkCapacity,
   checkRideBooking,
   planRide,
+  planRideChange,
+  type RideChangeInput,
   type RideBookingInput,
   type RidePlan,
   type RideQuoteInput,
@@ -55,12 +58,13 @@ async function findRideType(id: string, executor: Executor = getDb()): Promise<R
  *
  * @param plan - The planned ride.
  * @param executor - The database or an open transaction.
+ * @param exceptCode - A ride to leave out: the one being changed.
  */
-async function overlappingRides(plan: RidePlan, executor: Executor = getDb()): Promise<number> {
+async function overlappingRides(plan: RidePlan, executor: Executor = getDb(), exceptCode = ""): Promise<number> {
   const [row] = await executor
     .select({ total: count() })
     .from(rides)
-    .where(and(eq(rides.rideTypeId, plan.rideTypeId), lt(rides.pickupAt, plan.busyUntil), gt(rides.busyUntil, plan.pickupAt)));
+    .where(and(eq(rides.rideTypeId, plan.rideTypeId), lt(rides.pickupAt, plan.busyUntil), gt(rides.busyUntil, plan.pickupAt), ne(rides.code, exceptCode)));
   return row?.total ?? 0;
 }
 
@@ -150,4 +154,88 @@ export async function bookRide(input: RideBookingInput, now: Date = new Date()):
       },
     });
   });
+}
+
+/**
+ * A ride's times, for whoever holds its code. Nothing personal.
+ *
+ * @param code - The ride code.
+ */
+export async function findBooking(code: string): Promise<BookingFacts | null> {
+  const [row] = await getDb().select({ startsAt: rides.pickupAt, endsAt: rides.arrivalAt }).from(rides).where(eq(rides.code, code)).limit(1);
+  return row ? { code, kind: "ride", ...row } : null;
+}
+
+/**
+ * Plan a booked ride at another time, and check a vehicle is free.
+ *
+ * @param input - The ride's code and when it is needed now.
+ * @param now - The current instant.
+ * @param executor - The database or an open transaction.
+ */
+async function planChange(input: RideChangeInput, now: Date, executor: Executor): Promise<Result<{ plan: RidePlan; current: RideQuote; next: RideQuote }>> {
+  const [ride] = await executor.select().from(rides).where(eq(rides.code, input.code)).limit(1);
+  const rideType = ride ? await findRideType(ride.rideTypeId, executor) : null;
+  const { fromZone, toZone } = ride ?? {};
+  const booked = ride && fromZone && toZone && isZoneId(fromZone) && isZoneId(toZone) ? { ...ride, fromZone, toZone } : null;
+  const planned = planRideChange(input, booked, rideType, now);
+  if (!planned.ok) {
+    return planned;
+  }
+  const { plan } = planned;
+  const capacity = checkCapacity(rideType as RideTypeRecord, await overlappingRides(plan, executor, input.code));
+  if (!capacity.ok) {
+    return capacity;
+  }
+  // The fare was fixed when the ride was booked, and the trip is the same.
+  const fareCents = booked?.fareCents ?? plan.fareCents;
+  const next = { ...plan, fareCents };
+  return succeed({
+    plan: next,
+    current: describePlan({ ...next, pickupAt: booked?.pickupAt ?? plan.pickupAt, arrivalAt: booked?.arrivalAt ?? plan.arrivalAt }, rideType as RideTypeRecord),
+    next: describePlan(next, rideType as RideTypeRecord),
+  });
+}
+
+/**
+ * Show a ride as it is and as it would be. Changes nothing.
+ *
+ * @param input - The ride's code and when it is needed now.
+ * @param now - The current instant; injectable for tests.
+ */
+export async function previewChange(input: RideChangeInput, now: Date = new Date()): Promise<Result<{ current: RideQuote; next: RideQuote }>> {
+  const planned = await planChange(input, now, getDb());
+  return planned.ok ? succeed({ current: planned.current, next: planned.next }) : planned;
+}
+
+/**
+ * Move a ride to another time, with the same lock as a booking.
+ *
+ * @param input - The ride's code and when it is needed now.
+ * @param now - The current instant; injectable for tests.
+ */
+export async function changeRide(input: RideChangeInput, now: Date = new Date()): Promise<Result<{ next: RideQuote }>> {
+  return getDb().transaction(async (tx) => {
+    const [ride] = await tx.select({ rideTypeId: rides.rideTypeId }).from(rides).where(eq(rides.code, input.code)).limit(1);
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`transport:${ride?.rideTypeId ?? ""}`}))`);
+    const planned = await planChange(input, now, tx);
+    if (!planned.ok) {
+      return planned;
+    }
+    const { pickupAt, arrivalAt, busyUntil } = planned.plan;
+    await tx.update(rides).set({ pickupAt, arrivalAt, busyUntil }).where(eq(rides.code, input.code));
+    return succeed({ next: planned.next });
+  });
+}
+
+/**
+ * Erase the name, phone, addresses and note of rides that are over.
+ *
+ * @param before - Rides that ended before this moment.
+ */
+export async function erasePersonalDetails(before: Date): Promise<void> {
+  await getDb()
+    .update(rides)
+    .set({ fullName: "", phone: "", pickupAddress: "", dropoffAddress: "", note: "" })
+    .where(and(ne(rides.fullName, ""), lt(rides.arrivalAt, before)));
 }
