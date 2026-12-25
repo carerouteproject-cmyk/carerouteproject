@@ -8,6 +8,7 @@ import type { Metadata } from "next";
 import { CarePanel } from "@/components/CarePanel";
 import { CityHero } from "@/components/city/CityHero";
 import { AccessTiles } from "@/components/AccessTiles";
+import { FindSites } from "@/components/FindSites";
 import { ForBusinesses } from "@/components/ForBusinesses";
 import { HowItWorks } from "@/components/HowItWorks";
 import { Icon } from "@/components/Icon";
@@ -103,7 +104,7 @@ export default function HomePage() {
           <HowItWorks />
         </section>
 
-        <section id="any-site" aria-labelledby="any-heading">
+        <section id="find-sites" aria-labelledby="any-heading">
           <div className="tape" data-reveal="up">
             <div className="tape-track">
               {[false, true].map((copy) => (
@@ -115,13 +116,16 @@ export default function HomePage() {
               ))}
             </div>
           </div>
-          <div className="wrap join">
-            <h2 id="any-heading" data-reveal="left">
-              Any website with an open agent can join your route.
+          <div className="wrap section finder-section">
+            <p className="label" data-reveal="left">Find care sites</p>
+            <h2 id="any-heading">
+              <RevealWords>Any website with an open agent can join your route.</RevealWords>
             </h2>
-            <a className="btn btn-light" href="#services" data-reveal="right">
-              Connect a website
-            </a>
+            <p className="biz-lead">
+              See the care sites other teams have published, and connect the ones you want. You can also{" "}
+              <a href="#services">paste a site&apos;s address</a>.
+            </p>
+            <FindSites />
           </div>
         </section>
 

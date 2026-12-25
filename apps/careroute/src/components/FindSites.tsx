@@ -1,13 +1,15 @@
 "use client";
 /**
- * "Find a site": the care sites on Cognizant's public list of agentic websites, a search in
- * the whole list, and a check of which ones work with CareRoute now
- * (public/js/directory-search.js). The list is read when the visitor opens this, so new
- * sites appear by themselves.
+ * "Find care sites": the page's section, one click away in the navigation, that shows the
+ * care sites on Cognizant's public list of agentic websites, checks which ones work with
+ * CareRoute now and connects them (public/js/directory-search.js).
+ *
+ * Nothing is read until the visitor comes here through a link, searches or presses the
+ * button: checking a site reads its public files, and just opening the page is not a yes.
  */
-import { useRef, useState, type FormEvent } from "react";
-import { importPublicModule } from "@careroute/agent-kit/react";
-import type { CarePageObject, ServiceRole } from "@/lib/careroute-page-types";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { importPublicModule, usePageObject, usePageSnapshot } from "@careroute/agent-kit/react";
+import type { CarePageModule, CarePageObject, ServiceRole } from "@/lib/careroute-page-types";
 
 /** A site on the public list, with the role it fits. */
 interface ListedSite {
@@ -25,10 +27,28 @@ interface DirectoryModule {
   checkSite(url: string): Promise<Check>;
 }
 
-export function FindSites({ page, services }: { page: CarePageObject; services: ServiceRole[] }) {
+/** The section's id: links to it start the search. */
+const SECTION = "find-sites";
+
+/** Cards shown before "Show more". */
+const FIRST_CARDS = 6;
+
+export function FindSites() {
+  const { page } = usePageObject(async () => (await importPublicModule<CarePageModule>("/js/careroute-page.js")).App.ready());
+  return page ? <Finder page={page} /> : <p role="status">Loading…</p>;
+}
+
+/** The search, once the page object is there. */
+function Finder({ page }: { page: CarePageObject }) {
+  return <Results page={page} services={usePageSnapshot(page).services} />;
+}
+
+/** The search form and the sites it finds. */
+function Results({ page, services }: { page: CarePageObject; services: ServiceRole[] }) {
   const [found, setFound] = useState<ListedSite[]>([]);
   const [checks, setChecks] = useState<Record<string, Check>>({});
   const [message, setMessage] = useState("");
+  const [all, setAll] = useState(false);
   /** The newest search: an older one that answers late is dropped. */
   const latest = useRef(0);
 
@@ -45,6 +65,7 @@ export function FindSites({ page, services }: { page: CarePageObject; services: 
       return;
     }
     setFound(result.sites);
+    setAll(false);
     setMessage(
       words
         ? result.sites.length
@@ -67,46 +88,74 @@ export function FindSites({ page, services }: { page: CarePageObject; services: 
     const slot = String(new FormData(event.currentTarget).get("slot"));
     setMessage(`Reading ${site.name}'s agent files…`);
     const result = await page.connections.connect(slot, site.url);
-    setMessage(result.ok ? `${site.name} is connected. CareRoute asks you before it contacts it.` : result.reason);
+    const role = services.find((service) => service.slot === slot)?.title ?? "another service";
+    setMessage(result.ok ? `${site.name} is connected for “${role}”. Ask the assistant about it: CareRoute checks with you before it contacts the site.` : result.reason);
   }
 
   const connected = new Set(services.flatMap(({ connection }) => (connection ? [new URL(connection.siteUrl).origin] : [])));
   // Sites that work first; the rest keep their order.
   const sites = [...found].sort((a, b) => Number(checks[a.url]?.ok === false) - Number(checks[b.url]?.ok === false));
+  const shown = all ? sites : sites.slice(0, FIRST_CARDS);
+
+  // A link to the section (the navigation's, or the one in Services) is the visitor's request.
+  useEffect(() => {
+    const start = () => location.hash === `#${SECTION}` && !latest.current && void show("");
+    const onClick = (event: MouseEvent) => {
+      const link = event.target instanceof Element ? event.target.closest(`a[href$="#${SECTION}"]`) : null;
+      if (link && !latest.current) void show("");
+    };
+    start();
+    window.addEventListener("hashchange", start);
+    document.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("hashchange", start);
+      document.removeEventListener("click", onClick);
+    };
+    // Listening starts once; show() only sets state.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
-    <details className="find-sites" onToggle={(event) => event.currentTarget.open && !found.length && void show("")}>
-      <summary>Find more care sites</summary>
-      <form className="connect-form" role="search" onSubmit={search}>
-        <label htmlFor="find-words">Search every agentic site</label>
-        <div className="row">
-          <input id="find-words" name="words" type="search" placeholder="medicine recalls" />
-          <button type="submit" className="btn btn-dark btn-small">
-            Search
-          </button>
-        </div>
+    <div className="finder">
+      <form className="finder-search" role="search" onSubmit={search}>
+        <label className="visually-hidden" htmlFor="find-words">
+          Search every agentic site
+        </label>
+        <input id="find-words" name="words" type="search" placeholder="What do you need? Try “medical bills”" />
+        <button type="submit" className="btn btn-dark">
+          Search
+        </button>
+        <button
+          type="button"
+          className="btn btn-light"
+          onClick={(event) => {
+            event.currentTarget.form?.reset();
+            void show("");
+          }}
+        >
+          Show all care sites
+        </button>
       </form>
-      <p role="status" className="card-sub">
+      <p role="status" className="finder-status">
         {message}
       </p>
-      <ul className="list">
-        {sites.map((site) => {
+      <ul className="finder-cards">
+        {shown.map((site) => {
           const check = checks[site.url];
           return (
-            <li key={site.url} className="service">
-              <p className="service-name">
+            <li key={site.url}>
+              <span className={check?.ok ? "badge" : "badge badge-off"}>{check ? (check.ok ? "Works with CareRoute" : "Not compatible now") : "Checking…"}</span>
+              <h3>
                 <a href={site.url} target="_blank" rel="noreferrer">
                   {site.name}
                   <span className="visually-hidden"> (opens in a new tab)</span>
                 </a>
-              </p>
-              <p>
-                <span className={check?.ok ? "badge" : "badge badge-off"}>{check ? (check.ok ? "Works with CareRoute" : "Not compatible now") : "Checking…"}</span>
-              </p>
-              <p className="service-desc">{check && !check.ok ? check.reason : site.description}</p>
+              </h3>
+              <p>{check && !check.ok ? check.reason : site.description}</p>
               {connected.has(new URL(site.url).origin) ? (
-                <p className="card-sub">Already connected.</p>
+                <p className="finder-connected">Already connected</p>
               ) : check?.ok ? (
-                <form className="row" onSubmit={(event) => connect(event, site)}>
+                <form onSubmit={(event) => connect(event, site)}>
                   <select key={site.slot} name="slot" aria-label={`Use ${site.name} for`} defaultValue={site.slot}>
                     {services.map((service) => (
                       <option key={service.slot} value={service.slot}>
@@ -114,7 +163,7 @@ export function FindSites({ page, services }: { page: CarePageObject; services: 
                       </option>
                     ))}
                   </select>
-                  <button type="submit" className="btn btn-light btn-small">
+                  <button type="submit" className="btn btn-dark btn-small">
                     Connect<span className="visually-hidden"> {site.name}</span>
                   </button>
                 </form>
@@ -123,7 +172,12 @@ export function FindSites({ page, services }: { page: CarePageObject; services: 
           );
         })}
       </ul>
-      <p className="card-sub">From Cognizant&apos;s public list, built by many teams. CareRoute has not reviewed what they say.</p>
-    </details>
+      {sites.length > shown.length ? (
+        <button type="button" className="btn btn-light" onClick={() => setAll(true)}>
+          Show {sites.length - shown.length} more
+        </button>
+      ) : null}
+      <p className="finder-status">From Cognizant&apos;s public list, read each time you look, so new sites appear here. CareRoute has not reviewed what they say.</p>
+    </div>
   );
 }

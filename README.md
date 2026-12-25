@@ -56,7 +56,7 @@ Open **https://careroute-tau.vercel.app** and ask for an errand. The partner sit
   booking, checks the signature on the answer, and works out in code, not with the model,
   what no longer fits.
 - A second agent, `errand_checker`, explains whether the whole errand fits together.
-- **Every listed business can be found:** the Services panel searches Cognizant's public list
+- **Every listed business can be found:** "Find care sites" reads Cognizant's public list
   shows the sites about care, checks which ones work now, and connects them.
 - Every agent runs in the visitor's browser. Our servers only serve pages, agent files and
   each business's own API.
