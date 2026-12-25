@@ -3,8 +3,9 @@
 # plays the AI model's answers from a script.
 name: Check
 on:
+  workflow_dispatch:
   push:
-    branches: [dev, main]
+    branches: [dev, main, "ci-**"]
   pull_request:
 permissions:
   contents: read
