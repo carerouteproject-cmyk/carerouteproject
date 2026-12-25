@@ -104,7 +104,7 @@ export default function HomePage() {
           <HowItWorks />
         </section>
 
-        <section id="find-sites" aria-labelledby="any-heading">
+        <section id="any-site" aria-labelledby="any-heading">
           <div className="tape" data-reveal="up">
             <div className="tape-track">
               {[false, true].map((copy) => (
@@ -116,17 +116,15 @@ export default function HomePage() {
               ))}
             </div>
           </div>
-          <div className="wrap section finder-section">
-            <p className="label" data-reveal="left">Find care sites</p>
-            <h2 id="any-heading">
-              <RevealWords>Any website with an open agent can join your route.</RevealWords>
+          <div className="wrap join">
+            <h2 id="any-heading" data-reveal="left">
+              Any website with an open agent can join your route.
             </h2>
-            <p className="biz-lead">
-              See the care sites other teams have published, and connect the ones you want. You can also{" "}
-              <a href="#services">paste a site&apos;s address</a>.
-            </p>
-            <FindSites />
+            <a className="btn btn-light" href="#find-sites" data-reveal="right">
+              Find care sites
+            </a>
           </div>
+          <FindSites />
         </section>
 
         <section id="access" className="section wrap" aria-labelledby="access-heading">

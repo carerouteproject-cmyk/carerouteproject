@@ -8,7 +8,7 @@
 const LIST_URL = "https://raw.githubusercontent.com/cognizant-ai-labs/agentic-web/main/docs/agentic_websites.md";
 
 /** The most results shown. */
-const MAX_RESULTS = 6;
+const MAX_RESULTS = 10;
 
 /** Words in a search that say nothing about a site. */
 const SMALL_WORDS = new Set(["a", "an", "and", "the", "for", "of", "to", "in", "my", "with", "or"]);
@@ -87,7 +87,9 @@ export function roleOf({ name, description }) {
  * @returns {ListedSite[]}
  */
 export function rank(sites, words) {
-  const wanted = words.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 1 && !SMALL_WORDS.has(word));
+  const wanted = words.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((word) => word.length > 1 && !SMALL_WORDS.has(word))
+    // "bills" also finds "bill".
+    .map((word) => (word.length > 3 ? word.replace(/s$/, "") : word));
   const score = ({ name, description }) =>
     wanted.reduce((total, word) => total + (name.toLowerCase().includes(word) ? 3 : 0) + (description.toLowerCase().includes(word) ? 1 : 0), 0);
   return sites

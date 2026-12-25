@@ -1,14 +1,16 @@
 "use client";
 /**
- * "Find care sites": the page's section, one click away in the navigation, that shows the
- * care sites on Cognizant's public list of agentic websites, checks which ones work with
- * CareRoute now and connects them (public/js/directory-search.js).
+ * "Find care sites": a window over the page that shows the care sites on Cognizant's public
+ * list of agentic websites, checks which ones work with CareRoute now and connects them
+ * (public/js/directory-search.js). Any link to #find-sites opens it: the navigation's, the
+ * one in Services and the page's button.
  *
- * Nothing is read until the visitor comes here through a link, searches or presses the
- * button: checking a site reads its public files, and just opening the page is not a yes.
+ * Nothing is read until it opens: checking a site reads its public files, and just opening
+ * the page is not a yes.
  */
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { importPublicModule, usePageObject, usePageSnapshot } from "@careroute/agent-kit/react";
+import { Icon } from "./Icon";
 import type { CarePageModule, CarePageObject, ServiceRole } from "@/lib/careroute-page-types";
 
 /** A site on the public list, with the role it fits. */
@@ -27,15 +29,12 @@ interface DirectoryModule {
   checkSite(url: string): Promise<Check>;
 }
 
-/** The section's id: links to it start the search. */
-const SECTION = "find-sites";
-
-/** Cards shown before "Show more". */
-const FIRST_CARDS = 6;
+/** Links to this address open the window. */
+const ADDRESS = "#find-sites";
 
 export function FindSites() {
   const { page } = usePageObject(async () => (await importPublicModule<CarePageModule>("/js/careroute-page.js")).App.ready());
-  return page ? <Finder page={page} /> : <p role="status">Loading…</p>;
+  return page ? <Finder page={page} /> : null;
 }
 
 /** The search, once the page object is there. */
@@ -43,12 +42,12 @@ function Finder({ page }: { page: CarePageObject }) {
   return <Results page={page} services={usePageSnapshot(page).services} />;
 }
 
-/** The search form and the sites it finds. */
+/** The window: the search form and the sites it finds. */
 function Results({ page, services }: { page: CarePageObject; services: ServiceRole[] }) {
   const [found, setFound] = useState<ListedSite[]>([]);
   const [checks, setChecks] = useState<Record<string, Check>>({});
   const [message, setMessage] = useState("");
-  const [all, setAll] = useState(false);
+  const dialog = useRef<HTMLDialogElement>(null);
   /** The newest search: an older one that answers late is dropped. */
   const latest = useRef(0);
 
@@ -65,13 +64,18 @@ function Results({ page, services }: { page: CarePageObject; services: ServiceRo
       return;
     }
     setFound(result.sites);
-    setAll(false);
     setMessage(
       words
         ? result.sites.length
           ? `${result.sites.length} of ${result.total} listed sites fit best.`
           : `None of the ${result.total} listed sites fits. Try other words.`
         : `${result.sites.length} of ${result.total} listed sites are about care.`,
+    );
+    // Voice mode reads this, when it is on.
+    window.dispatchEvent(
+      new CustomEvent("careroute:say", {
+        detail: { text: `Find care sites. ${result.sites.length} found. Press Tab to go through them, or Escape to close.` },
+      }),
     );
     for (const { url } of result.sites) {
       directory.checkSite(url).then((check) => setChecks((known) => ({ ...known, [url]: check })));
@@ -89,69 +93,83 @@ function Results({ page, services }: { page: CarePageObject; services: ServiceRo
     setMessage(`Reading ${site.name}'s agent files…`);
     const result = await page.connections.connect(slot, site.url);
     const role = services.find((service) => service.slot === slot)?.title ?? "another service";
-    setMessage(result.ok ? `${site.name} is connected for “${role}”. Ask the assistant about it: CareRoute checks with you before it contacts the site.` : result.reason);
+    setMessage(
+      result.ok ? `${site.name} is connected for “${role}”. Ask the assistant about it: CareRoute checks with you before it contacts the site.` : result.reason,
+    );
   }
 
   const connected = new Set(services.flatMap(({ connection }) => (connection ? [new URL(connection.siteUrl).origin] : [])));
   // Sites that work first; the rest keep their order.
   const sites = [...found].sort((a, b) => Number(checks[a.url]?.ok === false) - Number(checks[b.url]?.ok === false));
-  const shown = all ? sites : sites.slice(0, FIRST_CARDS);
 
-  // A link to the section (the navigation's, or the one in Services) is the visitor's request.
   useEffect(() => {
-    const start = () => location.hash === `#${SECTION}` && !latest.current && void show("");
+    const open = () => {
+      if (dialog.current && !dialog.current.open) dialog.current.showModal();
+      if (!latest.current) void show("");
+    };
     const onClick = (event: MouseEvent) => {
-      const link = event.target instanceof Element ? event.target.closest(`a[href$="#${SECTION}"]`) : null;
-      if (link && !latest.current) void show("");
+      const link = event.target instanceof Element ? event.target.closest(`a[href$="${ADDRESS}"]`) : null;
+      if (!link) return;
+      // The page stays where it is: the window opens over it.
+      event.preventDefault();
+      open();
     };
-    start();
-    window.addEventListener("hashchange", start);
+    // The same address in a link from elsewhere.
+    if (location.hash === ADDRESS) open();
     document.addEventListener("click", onClick);
-    return () => {
-      window.removeEventListener("hashchange", start);
-      document.removeEventListener("click", onClick);
-    };
+    return () => document.removeEventListener("click", onClick);
     // Listening starts once; show() only sets state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const close = () => dialog.current?.close();
   return (
-    <div className="finder">
-      <form className="finder-search" role="search" onSubmit={search}>
-        <label className="visually-hidden" htmlFor="find-words">
-          Search every agentic site
-        </label>
-        <input id="find-words" name="words" type="search" placeholder="What do you need? Try “medical bills”" />
-        <button type="submit" className="btn btn-dark">
-          Search
-        </button>
-        <button
-          type="button"
-          className="btn btn-light"
-          onClick={(event) => {
-            event.currentTarget.form?.reset();
-            void show("");
-          }}
-        >
-          Show all care sites
-        </button>
-      </form>
-      <p role="status" className="finder-status">
-        {message}
-      </p>
-      <ul className="finder-cards">
-        {shown.map((site) => {
+    <dialog ref={dialog} className="finder" aria-labelledby="finder-heading" onClick={(event) => event.target === event.currentTarget && close()}>
+      <div className="finder-top">
+        <div className="finder-title">
+          <h2 id="finder-heading">Find care sites</h2>
+          <button type="button" className="round-toggle" aria-label="Close" onClick={close}>
+            <Icon name="close" />
+          </button>
+        </div>
+        <form className="finder-search" role="search" onSubmit={search}>
+          <label className="visually-hidden" htmlFor="find-words">
+            Search every agentic site
+          </label>
+          <input id="find-words" name="words" type="search" placeholder="What do you need? Try “medical bills”" />
+          <button type="submit" className="btn btn-dark">
+            Search
+          </button>
+          <button
+            type="button"
+            className="btn btn-light"
+            onClick={(event) => {
+              event.currentTarget.form?.reset();
+              void show("");
+            }}
+          >
+            All care sites
+          </button>
+        </form>
+        <p role="status" className="finder-status">
+          {message}
+        </p>
+      </div>
+      <ul className="finder-list">
+        {sites.map((site) => {
           const check = checks[site.url];
           return (
             <li key={site.url}>
-              <span className={check?.ok ? "badge" : "badge badge-off"}>{check ? (check.ok ? "Works with CareRoute" : "Not compatible now") : "Checking…"}</span>
-              <h3>
-                <a href={site.url} target="_blank" rel="noreferrer">
-                  {site.name}
-                  <span className="visually-hidden"> (opens in a new tab)</span>
-                </a>
-              </h3>
-              <p>{check && !check.ok ? check.reason : site.description}</p>
+              <div>
+                <h3>
+                  <a href={site.url} target="_blank" rel="noreferrer">
+                    {site.name}
+                    <span className="visually-hidden"> (opens in a new tab)</span>
+                  </a>
+                  <span className={check?.ok ? "badge" : "badge badge-off"}>{check ? (check.ok ? "Works" : "Not compatible now") : "Checking…"}</span>
+                </h3>
+                <p>{check && !check.ok ? check.reason : site.description}</p>
+              </div>
               {connected.has(new URL(site.url).origin) ? (
                 <p className="finder-connected">Already connected</p>
               ) : check?.ok ? (
@@ -172,12 +190,12 @@ function Results({ page, services }: { page: CarePageObject; services: ServiceRo
           );
         })}
       </ul>
-      {sites.length > shown.length ? (
-        <button type="button" className="btn btn-light" onClick={() => setAll(true)}>
-          Show {sites.length - shown.length} more
-        </button>
-      ) : null}
-      <p className="finder-status">From Cognizant&apos;s public list, read each time you look, so new sites appear here. CareRoute has not reviewed what they say.</p>
-    </div>
+      <p className="finder-foot">
+        From Cognizant&apos;s public list, read each time, so new sites appear here. CareRoute has not reviewed what they say.{" "}
+        <a href="#services" onClick={close}>
+          Paste a site&apos;s address instead
+        </a>
+      </p>
+    </dialog>
   );
 }

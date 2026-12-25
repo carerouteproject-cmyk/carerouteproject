@@ -20,6 +20,7 @@ describe("the public list", () => {
   it("finds sites by what they do, and nothing for small words", () => {
     const sites = parseList(LIST);
     expect(rank(sites, "a wheelchair ride")[0].name).toBe("Van Desk");
+    expect(rank(sites, "vans")[0].name).toBe("Van Desk");
     expect(rank(sites, "the and of")).toEqual([]);
   });
 });
