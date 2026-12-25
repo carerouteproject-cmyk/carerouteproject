@@ -503,7 +503,7 @@ set only by BookingKeeper. The code gives access, so `/staff` shows only part of
 `/spec` runs the seven §6 checks with the runtime's own functions (`public/js/spec-check.js`).
 
 **Peer policy is open** in CareRoute's manifest: since upstream #63 the runtime refuses a saved link that the policy leaves out. The build
-warns about it; that is expected. Only the Services panel can bind a site. "Find care sites" (a window over the page, `FindSites.tsx`; any link to `#find-sites` opens it) reads Cognizant's public list
+warns about it; that is expected. Only the Services panel can bind a site. "Find care sites" (a box in the page that scrolls inside, `FindSites.tsx`; it contacts the listed sites only once the visitor uses it) reads Cognizant's public list
 each time, shows the ones about care, checks which ones work with CareRoute and suggests a role (`public/js/directory-search.js`).
 
 **The model we pay for** (optional). With `FUNDED_MODEL_KEY` set at build time, `sync-runtime.mjs` writes `agent-manifest.funded.json`,

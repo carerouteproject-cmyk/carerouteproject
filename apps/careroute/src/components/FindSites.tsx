@@ -1,16 +1,14 @@
 "use client";
 /**
- * "Find care sites": a window over the page that shows the care sites on Cognizant's public
- * list of agentic websites, checks which ones work with CareRoute now and connects them
- * (public/js/directory-search.js). Any link to #find-sites opens it: the navigation's, the
- * one in Services and the page's button.
+ * "Find care sites": the care sites on Cognizant's public list of agentic websites, in a box
+ * of fixed height that scrolls inside, so the page stays short (public/js/directory-search.js).
  *
- * Nothing is read until it opens: checking a site reads its public files, and just opening
- * the page is not a yes.
+ * The list is read from GitHub when the section comes into view. The sites themselves are
+ * not contacted by scrolling past: the check of which ones work, which reads their public
+ * files, waits until the visitor uses the box, searches or comes through a link to it.
  */
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { importPublicModule, usePageObject, usePageSnapshot } from "@careroute/agent-kit/react";
-import { Icon } from "./Icon";
 import type { CarePageModule, CarePageObject, ServiceRole } from "@/lib/careroute-page-types";
 
 /** A site on the public list, with the role it fits. */
@@ -29,8 +27,13 @@ interface DirectoryModule {
   checkSite(url: string): Promise<Check>;
 }
 
-/** Links to this address open the window. */
+/** The section's address: following a link to it counts as using it. */
 const ADDRESS = "#find-sites";
+
+/** Where the connected services live. */
+function originsOf(services: ServiceRole[]): Set<string> {
+  return new Set(services.flatMap(({ connection }) => (connection ? [new URL(connection.siteUrl).origin] : [])));
+}
 
 export function FindSites() {
   const { page } = usePageObject(async () => (await importPublicModule<CarePageModule>("/js/careroute-page.js")).App.ready());
@@ -42,12 +45,14 @@ function Finder({ page }: { page: CarePageObject }) {
   return <Results page={page} services={usePageSnapshot(page).services} />;
 }
 
-/** The window: the search form and the sites it finds. */
+/** The search form and the sites it finds. */
 function Results({ page, services }: { page: CarePageObject; services: ServiceRole[] }) {
   const [found, setFound] = useState<ListedSite[]>([]);
   const [checks, setChecks] = useState<Record<string, Check>>({});
   const [message, setMessage] = useState("");
-  const dialog = useRef<HTMLDialogElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  /** True once the visitor uses the box: only then the listed sites are contacted. */
+  const [used, setUsed] = useState(false);
   /** The newest search: an older one that answers late is dropped. */
   const latest = useRef(0);
 
@@ -63,7 +68,11 @@ function Results({ page, services }: { page: CarePageObject; services: ServiceRo
       setMessage(result.reason);
       return;
     }
-    setFound(result.sites);
+    // Connected sites first. The order never changes after that: a row that moves under a
+    // finger gets the wrong site connected.
+    const mine = originsOf(page.getSnapshot().services);
+    const first = (site: ListedSite) => Number(!mine.has(new URL(site.url).origin));
+    setFound(result.sites.toSorted((a, b) => first(a) - first(b)));
     setMessage(
       words
         ? result.sites.length
@@ -71,19 +80,21 @@ function Results({ page, services }: { page: CarePageObject; services: ServiceRo
           : `None of the ${result.total} listed sites fits. Try other words.`
         : `${result.sites.length} of ${result.total} listed sites are about care.`,
     );
-    // Voice mode reads this, when it is on.
-    window.dispatchEvent(
-      new CustomEvent("careroute:say", {
-        detail: { text: `Find care sites. ${result.sites.length} found. Press Tab to go through them, or Escape to close.` },
-      }),
-    );
-    for (const { url } of result.sites) {
-      directory.checkSite(url).then((check) => setChecks((known) => ({ ...known, [url]: check })));
-    }
   }
+
+  // Check each site shown, once the visitor uses the box.
+  useEffect(() => {
+    if (!used || !found.length) return;
+    void importPublicModule<DirectoryModule>("/js/directory-search.js").then((directory) => {
+      for (const { url } of found) {
+        void directory.checkSite(url).then((check) => setChecks((known) => ({ ...known, [url]: check })));
+      }
+    });
+  }, [used, found]);
 
   function search(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setUsed(true);
     void show(String(new FormData(event.currentTarget).get("words") ?? "").trim());
   }
 
@@ -98,104 +109,96 @@ function Results({ page, services }: { page: CarePageObject; services: ServiceRo
     );
   }
 
-  const connected = new Set(services.flatMap(({ connection }) => (connection ? [new URL(connection.siteUrl).origin] : [])));
-  // Sites that work first; the rest keep their order.
-  const sites = [...found].sort((a, b) => Number(checks[a.url]?.ok === false) - Number(checks[b.url]?.ok === false));
+  const connected = originsOf(services);
 
   useEffect(() => {
-    const open = () => {
-      if (dialog.current && !dialog.current.open) dialog.current.showModal();
-      if (!latest.current) void show("");
-    };
-    const onClick = (event: MouseEvent) => {
-      const link = event.target instanceof Element ? event.target.closest(`a[href$="${ADDRESS}"]`) : null;
-      if (!link) return;
-      // The page stays where it is: the window opens over it.
-      event.preventDefault();
-      open();
-    };
-    // The same address in a link from elsewhere.
-    if (location.hash === ADDRESS) open();
+    // The list alone, when the section comes into view.
+    const seen = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting && !latest.current) void show("");
+    });
+    if (box.current) seen.observe(box.current);
+    const onClick = (event: MouseEvent) => event.target instanceof Element && event.target.closest(`a[href$="${ADDRESS}"]`) && setUsed(true);
+    if (location.hash === ADDRESS) setUsed(true);
     document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
+    return () => {
+      seen.disconnect();
+      document.removeEventListener("click", onClick);
+    };
     // Listening starts once; show() only sets state.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const close = () => dialog.current?.close();
   return (
-    <dialog ref={dialog} className="finder" aria-labelledby="finder-heading" onClick={(event) => event.target === event.currentTarget && close()}>
-      <div className="finder-top">
-        <div className="finder-title">
-          <h2 id="finder-heading">Find care sites</h2>
-          <button type="button" className="round-toggle" aria-label="Close" onClick={close}>
-            <Icon name="close" />
-          </button>
-        </div>
+    <div className="finder" ref={box} onPointerDown={() => setUsed(true)} onFocus={() => setUsed(true)}>
+      <div className="finder-side">
+        <h2 id="any-heading">Find care sites</h2>
+        <p>Any website with an open agent can join your route.</p>
         <form className="finder-search" role="search" onSubmit={search}>
           <label className="visually-hidden" htmlFor="find-words">
             Search every agentic site
           </label>
-          <input id="find-words" name="words" type="search" placeholder="What do you need? Try “medical bills”" />
+          <input id="find-words" name="words" type="search" placeholder="Try “medical bills”" />
           <button type="submit" className="btn btn-dark">
             Search
-          </button>
-          <button
-            type="button"
-            className="btn btn-light"
-            onClick={(event) => {
-              event.currentTarget.form?.reset();
-              void show("");
-            }}
-          >
-            All care sites
           </button>
         </form>
         <p role="status" className="finder-status">
           {message}
         </p>
-      </div>
-      <ul className="finder-list">
-        {sites.map((site) => {
-          const check = checks[site.url];
-          return (
-            <li key={site.url}>
-              <div>
-                <h3>
-                  <a href={site.url} target="_blank" rel="noreferrer">
-                    {site.name}
-                    <span className="visually-hidden"> (opens in a new tab)</span>
-                  </a>
-                  <span className={check?.ok ? "badge" : "badge badge-off"}>{check ? (check.ok ? "Works" : "Not compatible now") : "Checking…"}</span>
-                </h3>
-                <p>{check && !check.ok ? check.reason : site.description}</p>
-              </div>
-              {connected.has(new URL(site.url).origin) ? (
-                <p className="finder-connected">Already connected</p>
-              ) : check?.ok ? (
-                <form onSubmit={(event) => connect(event, site)}>
-                  <select key={site.slot} name="slot" aria-label={`Use ${site.name} for`} defaultValue={site.slot}>
-                    {services.map((service) => (
-                      <option key={service.slot} value={service.slot}>
-                        {service.title}
-                      </option>
-                    ))}
-                  </select>
-                  <button type="submit" className="btn btn-dark btn-small">
-                    Connect<span className="visually-hidden"> {site.name}</span>
-                  </button>
-                </form>
-              ) : null}
-            </li>
-          );
-        })}
-      </ul>
-      <p className="finder-foot">
-        From Cognizant&apos;s public list, read each time, so new sites appear here. CareRoute has not reviewed what they say.{" "}
-        <a href="#services" onClick={close}>
-          Paste a site&apos;s address instead
+        <button
+          type="button"
+          className="link-button"
+          onClick={() => {
+            const words = document.querySelector<HTMLInputElement>("#find-words");
+            if (words) words.value = "";
+            void show("");
+          }}
+        >
+          All care sites
+        </button>
+        <a className="link-button" href="#services">
+          Paste a site&apos;s address
         </a>
-      </p>
-    </dialog>
+      </div>
+      <div className="finder-box">
+        {/* Focusable, so the arrow keys scroll it. */}
+        <ul className="finder-list" tabIndex={0} aria-label="Care sites" onScroll={() => setUsed(true)}>
+          {found.map((site) => {
+            const check = checks[site.url];
+            return (
+              <li key={site.url}>
+                <div>
+                  <h3>
+                    <a href={site.url} target="_blank" rel="noreferrer">
+                      {site.name}
+                      <span className="visually-hidden"> (opens in a new tab)</span>
+                    </a>
+                    {check ? <span className={check.ok ? "badge" : "badge badge-off"}>{check.ok ? "Works" : "Not compatible now"}</span> : null}
+                  </h3>
+                  <p>{check && !check.ok ? check.reason : site.description}</p>
+                </div>
+                {connected.has(new URL(site.url).origin) ? (
+                  <p className="finder-connected">Connected</p>
+                ) : check?.ok === false ? null : (
+                  <form onSubmit={(event) => connect(event, site)}>
+                    <select key={site.slot} name="slot" aria-label={`Use ${site.name} for`} defaultValue={site.slot}>
+                      {services.map((service) => (
+                        <option key={service.slot} value={service.slot}>
+                          {service.title}
+                        </option>
+                      ))}
+                    </select>
+                    <button type="submit" className="btn btn-dark btn-small">
+                      Connect<span className="visually-hidden"> {site.name}</span>
+                    </button>
+                  </form>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <p className="finder-foot">From Cognizant&apos;s public list, always up to date. Not reviewed by CareRoute.</p>
+      </div>
+    </div>
   );
 }
