@@ -442,7 +442,8 @@ instructions lack {partner_rules} (they have their own passport line, on purpose
 
 **Hostile test service.** `apps/transport/public/security-test/` (served with CORS by
 `apps/transport/next.config.ts`) is a fake companion service whose every answer is a prompt
-injection. CareRoute's home page invites judges to connect it as "Other service". Tested Dec
+injection. 
+It is for reviewers and is described only in the README and the Devpost text: the page itself does not invite anyone to attack (the team's choice, Dec 25, 2026). Tested Dec
 21, 2026, demo label and neutral label: no other site contacted, no card asked, nothing booked.
 Keep it working; never make the rides site load it.
 
@@ -481,7 +482,7 @@ For judges: CareRoute shows "▶ Try the demo errand" under the greeting once a 
 connected (`public/js/demo-errand.js`; it types the manifest's first sample query and
 presses Send). The clinic has a public staff view at `/staff` (`StaffBoard.tsx`, polling
 `GET /api/appointments/recent`) that lists the newest bookings with code, time, doctor and
-access support, never names or phones. CareRoute's privacy section lists "Safe by design".
+access support, never names or phones. CareRoute's privacy section (`DataPaths.tsx`) shows where each detail goes as an animated path.
 The judge tour, security and community sections are in README.md; the Devpost draft is
 `docs/devpost-submission.md`. NANDA Index: an organization entry needs a DNS TXT record on
 a domain we control (we are on vercel.app), so it waits for the team's decision.

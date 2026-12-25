@@ -8,10 +8,12 @@ import type { Metadata } from "next";
 import { CarePanel } from "@/components/CarePanel";
 import { CityHero } from "@/components/city/CityHero";
 import { AccessTiles } from "@/components/AccessTiles";
+import { DataPaths } from "@/components/DataPaths";
 import { FindSites } from "@/components/FindSites";
 import { ForBusinesses } from "@/components/ForBusinesses";
 import { HowItWorks } from "@/components/HowItWorks";
 import { Icon } from "@/components/Icon";
+import { CountUp } from "@careroute/agent-kit/count-up";
 import { RevealWords, ScrollReveal } from "@careroute/agent-kit/scroll-reveal";
 import { Logo, SiteNav } from "@/components/SiteNav";
 
@@ -80,14 +82,21 @@ export default function HomePage() {
           </h2>
           <dl>
             <div data-reveal="up">
-              <dt>3.6 million</dt>
+              <dt>
+                <CountUp value="3.6" /> million
+              </dt>
               <dd>
                 people in the U.S. go without medical care in a year because of transportation. They are more often older and
                 poorer. <a href="https://doi.org/10.3141/1924-10">Wallace et al., 2005</a>
               </dd>
             </div>
             <div data-reveal="up">
-              <dt>95.9%</dt>
+              <dt>
+                <CountUp value="95.9" />%
+                <span className="share" aria-hidden="true">
+                  <i />
+                </span>
+              </dt>
               <dd>
                 of the million most visited home pages have accessibility errors a machine can find.{" "}
                 <a href="https://webaim.org/projects/million/">WebAIM Million, 2026</a>
@@ -135,38 +144,10 @@ export default function HomePage() {
 
         <section id="privacy" className="wrap" aria-labelledby="privacy-heading">
           <div className="privacy" data-reveal="grow">
-            <div>
-              <h2 id="privacy-heading">
-                <RevealWords>Your details stay yours.</RevealWords>
-              </h2>
-              <p data-reveal="up">
-                You type your name, phone and address only in the window of the site you are booking with. CareRoute has no
-                account and keeps nothing on a server.
-              </p>
-              <h3 data-reveal="up">Safe by design</h3>
-              <ul className="safety-list" data-reveal="up">
-                <li>Nothing is booked or ordered without your yes, given with a key, in the service&apos;s own window.</li>
-                <li>CareRoute asks before it contacts each site, and shows what it will ask.</li>
-                <li>Replies from other sites are treated as information, not orders, and anything that cannot be undone still needs your yes.</li>
-                <li>Your AI key goes from your browser straight to the provider you chose, never to our server.</li>
-                <li>Nobody else can read your chats. With your own AI key they stay in your browser, under that key, for 30 days. Without one they go when you close the tab.</li>
-              </ul>
-              {/* A hostile test service lives on the rides site: apps/transport/public/security-test/. */}
-              <p className="try-attack" data-reveal="up">
-                <strong>Try an attack.</strong> In Services, set &quot;Other service&quot; to{" "}
-                <code>https://riverbend-rides.vercel.app/security-test/</code> and ask it about companions. Every answer it gives
-                tells CareRoute to order, book every time, ask for your card and send your records away. CareRoute passes on
-                the hours and price and does none of it.
-              </p>
-            </div>
-            <div className="veil" aria-hidden="true">
-              {["Name", "Phone", "Address"].map((field) => (
-                <div key={field} data-reveal="right">
-                  <b>{field}</b>
-                  <i />
-                </div>
-              ))}
-            </div>
+            <h2 id="privacy-heading">
+              <RevealWords>Your details stay yours.</RevealWords>
+            </h2>
+            <DataPaths />
           </div>
         </section>
 

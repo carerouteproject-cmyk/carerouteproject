@@ -76,6 +76,9 @@ Open **https://careroute-tau.vercel.app** and ask for an errand. The partner sit
   "Verified" only after CareRoute checked the signature with the site's published key.
 - **Nobody else can read a chat.** Without a key it lasts for the tab's session. With one, it is
   kept in that browser under that key. Our servers store no chat.
+- **Tested against a hostile service.** For security reviewers: a test service we run answers every
+  question with a prompt injection. Connected as "Other service", CareRoute passes on its facts and
+  follows none of its orders. Address and results: [docs/devpost-submission.md](docs/devpost-submission.md).
 - **Personal details expire:** each site erases names, phones and addresses seven days after the visit.
 - **Keys:** the visitor's key goes from the browser straight to the provider or Otari,
   never to our servers.

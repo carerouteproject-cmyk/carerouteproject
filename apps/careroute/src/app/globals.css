@@ -1146,46 +1146,166 @@
 /* ---------- Privacy ---------- */
 
 .privacy {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  gap: clamp(30px, 6vw, 80px);
-  align-items: center;
-  padding: clamp(32px, 6vw, 76px);
+  padding: clamp(28px, 5vw, 64px);
   border-radius: 32px;
   background: var(--deep);
   color: #ffffff;
 }
 
-.privacy p {
-  max-width: 27em;
-  margin-top: 20px;
-  color: #e0f1e8;
-  font-size: 1.1rem;
+.privacy h2 {
+  max-width: none;
+  text-align: center;
 }
 
-.veil {
+.paths {
   display: grid;
-  gap: 12px;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.8fr) minmax(0, 1.15fr) minmax(0, 0.8fr) minmax(0, 1.15fr);
+  margin-top: 44px;
 }
 
-.veil div {
+.path-card {
+  padding: 22px;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 24px;
+  background: rgb(255 255 255 / 8%);
+}
+
+.path-you {
+  display: grid;
+  gap: 10px;
+  align-content: center;
+}
+
+.path-field {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 16px 20px;
-  border-radius: 16px;
+  padding: 11px 14px;
+  border-radius: 12px;
   background: rgb(255 255 255 / 9%);
 }
 
-.veil b {
-  font-weight: 500;
+.path-field i {
+  width: 46%;
+  height: 0.7em;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgb(255 255 255 / 25%) 30%, rgb(255 255 255 / 60%) 50%, rgb(255 255 255 / 25%) 70%) 0 / 300% 100%;
+  animation: shine 4s linear infinite;
 }
 
-.veil i {
-  width: 42%;
-  border-radius: 6px;
-  background: linear-gradient(90deg, rgb(255 255 255 / 19%) 30%, rgb(255 255 255 / 46%) 50%, rgb(255 255 255 / 19%) 70%) 0 / 300% 100%;
-  animation: shine 4s linear infinite;
+/* A line, and the labels that travel along it. */
+.lane {
+  position: relative;
+  container-type: inline-size;
+  min-height: 44px;
+}
+
+.lane::before {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  border-top: 2px dashed rgb(255 255 255 / 28%);
+}
+
+.lane span {
+  position: absolute;
+  top: calc(50% - 1em);
+  left: 0;
+  padding: 0.2em 0.9em;
+  border-radius: var(--pill);
+  background: #bfe8d4;
+  color: #0f4c3f;
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+  opacity: 0;
+  animation: travel 8s linear infinite;
+}
+
+/* A quarter of the time on the way, then the others' turn. */
+@keyframes travel {
+  0% {
+    opacity: 0;
+  }
+  4%,
+  20% {
+    opacity: 1;
+  }
+  25%,
+  100% {
+    opacity: 0;
+    transform: translateX(calc(100cqw - 100%));
+  }
+}
+
+.path-end {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+}
+
+.path-end .icon-box {
+  margin-bottom: 8px;
+}
+
+.path-end p {
+  margin: 0;
+  color: #cfe6db;
+  font-size: 0.93rem;
+}
+
+.promises {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 28px;
+  margin: 44px 0 0;
+  padding: 32px 0 0;
+  border-top: 1px solid rgb(255 255 255 / 16%);
+  list-style: none;
+}
+
+.promises .icon {
+  width: 26px;
+  height: 26px;
+  color: #bfe8d4;
+}
+
+.promises h3 {
+  margin: 10px 0 4px;
+  font-size: 1.05rem;
+}
+
+.promises p {
+  margin: 0;
+  color: #cfe6db;
+  font-size: 0.93rem;
+}
+
+@media (max-width: 860px) {
+  .paths {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lane {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .lane span {
+    position: relative;
+    top: 0;
+    opacity: 1;
+  }
 }
 
 .footer {
@@ -1208,8 +1328,7 @@
 
 @media (max-width: 900px) {
   .steps,
-  .tiles,
-  .privacy {
+  .tiles {
     grid-template-columns: minmax(0, 1fr);
   }
   .tile {
@@ -1266,7 +1385,8 @@
 .still .agent::before,
 .still .wave i,
 .still .tape-track,
-.still .veil i {
+.still .path-field i,
+.still .lane span {
   animation-play-state: paused;
 }
 
@@ -1391,28 +1511,6 @@
   opacity: 0.8;
 }
 
-/* "Safe by design" in the privacy section: src/app/page.tsx. */
-.privacy h3 {
-  margin: 24px 0 8px;
-}
-.safety-list {
-  margin: 0;
-  padding-left: 1.2em;
-  display: grid;
-  gap: 6px;
-}
-
-/* "Try an attack": the hostile test service note under the safety list. */
-.try-attack {
-  margin-top: 14px;
-  padding: 12px 14px;
-  border: 1px dashed currentColor;
-  border-radius: 12px;
-}
-.try-attack code {
-  overflow-wrap: anywhere;
-}
-
 /* An unconfirmed booking claim: public/js/booking-check.js. */
 .board #agent-app .booking-unconfirmed {
   background: #fff4d6;
@@ -1516,6 +1614,38 @@
   font-size: clamp(2.2rem, 5vw, 3.4rem);
   font-weight: 600;
   letter-spacing: -0.03em;
+}
+
+/* How much of the whole 95.9% is. */
+.share {
+  display: block;
+  height: 8px;
+  margin: 14px 0 16px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--mint);
+}
+
+.share i {
+  display: block;
+  width: 95.9%;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--green);
+  transform-origin: left;
+  animation: fill-share 2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* It waits, empty, until its card comes into view (ScrollReveal). */
+[data-waiting] .share i {
+  transform: scaleX(0);
+  animation: none;
+}
+
+@keyframes fill-share {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 .why dd {
