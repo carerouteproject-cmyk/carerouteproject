@@ -113,6 +113,14 @@ export default function HomePage() {
           <HowItWorks />
         </section>
 
+        <section id="access" className="section wrap" aria-labelledby="access-heading">
+          <p className="label" data-reveal="left">Accessibility</p>
+          <h2 id="access-heading">
+            <RevealWords>Easy to hear, see and use.</RevealWords>
+          </h2>
+          <AccessTiles />
+        </section>
+
         <section id="find-sites" aria-labelledby="any-heading">
           <div className="tape" data-reveal="up">
             <div className="tape-track">
@@ -132,14 +140,6 @@ export default function HomePage() {
             </h2>
             <FindSites />
           </div>
-        </section>
-
-        <section id="access" className="section wrap" aria-labelledby="access-heading">
-          <p className="label" data-reveal="left">Accessibility</p>
-          <h2 id="access-heading">
-            <RevealWords>Easy to hear, see and use.</RevealWords>
-          </h2>
-          <AccessTiles />
         </section>
 
         <section id="privacy" className="wrap" aria-labelledby="privacy-heading">

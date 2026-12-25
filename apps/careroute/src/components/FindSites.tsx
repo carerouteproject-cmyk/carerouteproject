@@ -18,6 +18,8 @@ interface ListedSite {
   url: string;
   description: string;
   slot: string;
+  /** One of the Riverbend demo sites, which this team made. */
+  own?: boolean;
 }
 
 type Search = { ok: true; total: number; sites: ListedSite[] } | { ok: false; reason: string };
@@ -63,23 +65,24 @@ function Results({ page, services }: { page: CarePageObject; services: ServiceRo
     setMessage("Reading the public list…");
     const directory = await importPublicModule<DirectoryModule>("/js/directory-search.js");
     const result = await directory.searchSites(words);
+    const listed = result.ok ? result.sites.filter((site) => !site.own).length : 0;
     if (turn !== latest.current) return;
     if (!result.ok) {
       setFound([]);
       setMessage(result.reason);
       return;
     }
-    // Connected sites first. The order never changes after that: a row that moves under a
+    // Our demo sites first, then the connected ones, or in a search the best match. The order never changes after that: a row that moves under a
     // finger gets the wrong site connected.
     const mine = originsOf(page.getSnapshot().services);
-    const first = (site: ListedSite) => Number(!mine.has(new URL(site.url).origin));
+    const first = (site: ListedSite) => (site.own ? 0 : !words && mine.has(new URL(site.url).origin) ? 1 : 2);
     setFound(result.sites.toSorted((a, b) => first(a) - first(b)));
     setMessage(
       words
         ? result.sites.length
-          ? `${result.sites.length} of ${result.total} listed sites fit best.`
+          ? `${result.sites.length} sites fit best, from our demo and ${result.total} listed by other teams.`
           : `None of the ${result.total} listed sites fits. Try other words.`
-        : `${result.sites.length} of ${result.total} listed sites are about care.`,
+        : `Our three demo sites, and ${listed} of the ${result.total} that other teams have listed.`,
     );
   }
 
@@ -161,7 +164,11 @@ function Results({ page, services }: { page: CarePageObject; services: ServiceRo
             <li key={site.url}>
               <div className="finder-top">
                 <Icon name={roleIcon(site.slot)} boxed />
-                {check ? <span className={check.ok ? "badge" : "badge badge-off"}>{check.ok ? "Works with CareRoute" : "Not available now"}</span> : null}
+                {site.own ? (
+                  <span className="badge">Our demo site</span>
+                ) : check ? (
+                  <span className={check.ok ? "badge" : "badge badge-off"}>{check.ok ? "Works with CareRoute" : "Not available now"}</span>
+                ) : null}
               </div>
               <h3>
                 <a href={site.url} target="_blank" rel="noreferrer">
@@ -192,7 +199,9 @@ function Results({ page, services }: { page: CarePageObject; services: ServiceRo
           );
         })}
       </ul>
-      <p className="finder-status">From Cognizant&apos;s public list, always up to date. Not reviewed by CareRoute.</p>
+      <p className="finder-status">
+        Riverbend is our fictional demo. The others come from Cognizant&apos;s public list, always up to date, and CareRoute has not reviewed them.
+      </p>
     </div>
   );
 }

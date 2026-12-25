@@ -8,8 +8,8 @@ import { SiteNav as SharedNav } from "@careroute/agent-kit/site-nav";
 /** The page's sections, in order. */
 const SECTIONS = [
   { href: "#how", label: "How it works" },
-  { href: "#find-sites", label: "Find care sites" },
   { href: "#access", label: "Accessibility" },
+  { href: "#find-sites", label: "Find care sites" },
   { href: "#privacy", label: "Privacy" },
   { href: "#businesses", label: "Businesses" },
 ];

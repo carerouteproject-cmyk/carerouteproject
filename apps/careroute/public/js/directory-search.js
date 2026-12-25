@@ -5,6 +5,8 @@
 // list is read and searched here. A result is only a suggestion. Connecting one is the
 // visitor's click, and CareRoute still asks before it contacts the site.
 
+import { demoServices } from "./directory.js";
+
 const LIST_URL = "https://raw.githubusercontent.com/cognizant-ai-labs/agentic-web/main/docs/agentic_websites.md";
 
 /** The most results shown. */
@@ -22,7 +24,7 @@ const MAX_CARE_SITES = 15;
 /** How long a site may take to answer the compatibility check. */
 const CHECK_MS = 10_000;
 
-/** Our own sites: they are connected already. */
+/** Our own sites. They come from directory.js, first, so their rows on the list are skipped. */
 const OWN_SITES = /careroute-tau|riverbend-(clinic|rides|pharmacy)/;
 
 /**
@@ -106,6 +108,13 @@ function shorten(text) {
   return plain.length <= 170 ? plain : `${plain.slice(0, 170).replace(/[\s,;:(]+\S*$/, "")}…`;
 }
 
+/** The Riverbend demo sites, which come before the other teams' sites. */
+function ownSites() {
+  return Object.entries(demoServices())
+    .filter(([, service]) => !service.external)
+    .map(([slot, { label, siteUrl, description }]) => ({ name: label, url: siteUrl, description, slot, own: true }));
+}
+
 /** Read the list, or use it again while it is fresh. */
 function readList() {
   if (!list || Date.now() - list.readAt > FRESH_MS) {
@@ -122,7 +131,7 @@ function readList() {
  * Search the public list, or show its sites about care when there are no words.
  *
  * @param {string} words - What the visitor is looking for, or "".
- * @returns {Promise<{ok: true, total: number, sites: Array<ListedSite & {slot: string}>} | {ok: false, reason: string}>}
+ * @returns {Promise<{ok: true, total: number, sites: Array<ListedSite & {slot: string, own?: boolean}>} | {ok: false, reason: string}>}
  */
 export async function searchSites(words) {
   try {
@@ -135,10 +144,11 @@ export async function searchSites(words) {
           .sort((a, b) => b.points - a.points)
           .slice(0, MAX_CARE_SITES)
           .map(({ site }) => site);
+    const ours = words.trim() ? rank(ownSites(), words) : ownSites();
     return {
       ok: true,
       total: sites.length,
-      sites: found.map((site) => ({ ...site, description: shorten(site.description), slot: roleOf(site)?.slot ?? "other_service" })),
+      sites: [...ours, ...found.map((site) => ({ ...site, description: shorten(site.description), slot: roleOf(site)?.slot ?? "other_service" }))],
     };
   } catch {
     list = null;
