@@ -9,6 +9,7 @@
  */
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { importPublicModule, usePageObject, usePageSnapshot } from "@careroute/agent-kit/react";
+import { Icon, roleIcon } from "./Icon";
 import type { CarePageModule, CarePageObject, ServiceRole } from "@/lib/careroute-page-types";
 
 /** A site on the public list, with the role it fits. */
@@ -158,18 +159,21 @@ function Results({ page, services }: { page: CarePageObject; services: ServiceRo
           const check = checks[site.url];
           return (
             <li key={site.url}>
-              <div className="finder-name">
-                <h3>
-                  <a href={site.url} target="_blank" rel="noreferrer">
-                    {site.name}
-                    <span className="visually-hidden"> (opens in a new tab)</span>
-                  </a>
-                </h3>
-                {check ? <span className={check.ok ? "badge" : "badge badge-off"}>{check.ok ? "Works" : "Not now"}</span> : null}
+              <div className="finder-top">
+                <Icon name={roleIcon(site.slot)} boxed />
+                {check ? <span className={check.ok ? "badge" : "badge badge-off"}>{check.ok ? "Works with CareRoute" : "Not available now"}</span> : null}
               </div>
+              <h3>
+                <a href={site.url} target="_blank" rel="noreferrer">
+                  {site.name}
+                  <span className="visually-hidden"> (opens in a new tab)</span>
+                </a>
+              </h3>
               <p>{check && !check.ok ? check.reason : site.description}</p>
               {connected.has(new URL(site.url).origin) ? (
-                <p className="finder-connected">Already connected</p>
+                <p className="finder-connected">
+                  <Icon name="link" /> Connected
+                </p>
               ) : check?.ok === false ? null : (
                 <form onSubmit={(event) => connect(event, site)}>
                   <select key={site.slot} name="slot" aria-label={`Use ${site.name} for`} defaultValue={site.slot}>
