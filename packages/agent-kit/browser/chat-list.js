@@ -188,7 +188,9 @@ export class ChatList {
       }),
     );
     clear.append(all);
-    this.panel.replaceChildren(make("h3", "", "Your chats"), make("p", "chat-list-note", "Kept only in this browser, for 30 days."), list, clear);
+    this.panel.replaceChildren(make("h3", "", "Your chats"), make("p", "chat-list-note", ChatStore.lasts
+      ? "Kept only in this browser, under your own AI key, for 30 days."
+      : "Only you see these, and only until you close this tab. Connect your own AI key to keep your chats."), list, clear);
   }
 
   /**

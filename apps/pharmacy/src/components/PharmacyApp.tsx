@@ -75,7 +75,7 @@ export function PharmacyApp({ info, catalog }: Props) {
           <AssistantSection
             heading="Ask the pharmacy"
             intro="Find a product or fill your basket by asking. Type or speak."
-            note="Your messages go to the AI provider you choose. Nothing is ordered without your yes. It gives no medical advice: for that, call the pharmacist. Your chats are kept only in this browser, for 30 days; you can delete them under Chats."
+            note="Your messages go to an AI provider: the one you connect, or the one this site pays for. Nothing is ordered without your yes. It gives no medical advice: for that, call the pharmacist. Only you can read your chats: they go when you close this tab, or stay in this browser under your own AI key."
             ready={page !== null}
           />
         </section>

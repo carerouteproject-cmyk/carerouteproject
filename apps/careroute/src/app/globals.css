@@ -1547,9 +1547,28 @@
   font-weight: 600;
 }
 
+.find-sites .list {
+  margin-top: 10px;
+}
+
+.find-sites .service {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.find-sites .row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+.find-sites input,
 .find-sites select {
+  flex: 1 1 0;
+  min-width: 0;
   min-height: 44px;
-  padding: 6px 10px;
+  padding: 6px 12px;
   border: 1px solid var(--field);
   border-radius: 12px;
   background: var(--surface);

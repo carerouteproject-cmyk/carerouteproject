@@ -36,12 +36,12 @@ function mirror(source, target) {
 }
 
 /**
- * Write CareRoute's manifest for a build whose model the site pays for: the same one, with
- * CareRoute's own address as the default router. Without FUNDED_MODEL_KEY there is none,
+ * Write a site's manifest for a build whose model the site pays for: the same one, with
+ * the site's own address as the default router. Without FUNDED_MODEL_KEY there is none,
  * and visitors bring their own key, as the committed manifest says. next.config.ts serves
  * it in place of agent-manifest.json. Generated (git-ignored).
  *
- * @param {(typeof SITES)[number]} site - CareRoute's entry.
+ * @param {(typeof SITES)[number]} site - The site's entry.
  * @param {string} target - Its public folder.
  */
 function writeFundedManifest(site, target) {
@@ -89,8 +89,6 @@ for (const site of selectSites(process.argv[2])) {
   mirror(RUNTIME_SOURCE, path.join(target, "runtime"));
   mirror(KIT_SOURCE, path.join(target, "kit"));
   mirror(A11Y_SOURCE, path.join(target, "a11y"));
-  if (site.app === "careroute") {
-    writeFundedManifest(site, target);
-  }
+  writeFundedManifest(site, target);
   console.log(`synced runtime, kit, a11y and site URLs (${isProductionBuild() ? "production" : "local"}) into apps/${site.app}/public`);
 }

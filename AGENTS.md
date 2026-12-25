@@ -239,9 +239,10 @@ something before adding more.
 **CareRoute keeps no server data.** Care profile (zone, needs, language), errand plan and
 connections live in `localStorage`. We never ask for or write down names, phones or addresses there.
 
-**The chats survive closing the page** on every site, and the visitor can go back to any of them.
-`packages/agent-kit/browser/chat-history.js` wraps the engine's turns and draws a kept chat again; `chat-store.js` keeps the list in that
-site's own `localStorage` (`careroute.chats.v2`: what was said, word for word, and the model's memory; 20 chats, 30 days each);
+**Nobody else can read a chat.** The visitor's own AI key is their only account: with one, chats survive closing the page and are listed only
+while that key is connected; with none (the site pays), they last for the tab's session.
+`packages/agent-kit/browser/chat-history.js` wraps the engine's turns and draws a kept chat again; `chat-store.js` keeps the list (`ChatStore.use(key)`:
+`localStorage` under `careroute.chats.v3.<part of the key's hash>`, or `sessionStorage` without a key; what was said, word for word, and the model's memory; 20 chats, 30 days each);
 `chat-list.js` draws the bar on top of the chat: "Chats" (the list), the open chat's title, "New chat" (keeps the last one) and a bin that
 deletes the open chat; each chat in the list has its own bin. Deleting asks first, with the keyboard on Cancel, and never touches the errand plan.
 It is locked while the assistant works. It never keeps the runtime's private `sly_data` or approvals, never offers an old action twice,
@@ -502,12 +503,12 @@ set only by BookingKeeper. The code gives access, so `/staff` shows only part of
 `/spec` runs the seven §6 checks with the runtime's own functions (`public/js/spec-check.js`).
 
 **Peer policy is open** in CareRoute's manifest: since upstream #63 the runtime refuses a saved link that the policy leaves out. The build
-warns about it; that is expected. Only the Services panel can bind a site. "Find a site" there searches Cognizant's public list
-(`public/js/directory-search.js`).
+warns about it; that is expected. Only the Services panel can bind a site. "Find more care sites" there reads Cognizant's public list
+each time, shows the ones about care, checks which ones work with CareRoute and suggests a role (`public/js/directory-search.js`).
 
 **The model we pay for** (optional). With `FUNDED_MODEL_KEY` set at build time, `sync-runtime.mjs` writes `agent-manifest.funded.json`,
-`next.config.ts` serves it as the manifest, and `/api/model/v1` (`agent-kit/funded-model`) passes requests on with daily limits.
-Without it visitors bring a key, as before. Always give that key a spending limit at the provider. The partner sites' own chats still need a key.
+`next.config.ts` serves it as the manifest, and `/api/model/v1` (`agent-kit/funded-model`) passes requests on with daily limits, on all four sites and counted together.
+Without it visitors bring a key, as before. Always give that key a spending limit at the provider.
 
 **Nightly jobs** on the three partner sites (`CRON_SECRET`): the pharmacy restocks, the clinic adds days, and all erase personal
 details seven days after the visit. **Shared limits** are counted in `guard.counters` (migration 0003); without that table they fall back to memory.

@@ -29,9 +29,9 @@ Open **https://careroute-tau.vercel.app** and ask for an errand. The partner sit
 
 ## For judges: a five-minute tour
 
-1. Open **https://careroute-tau.vercel.app**. Connect a model with **Connect with Otari**, or
-   paste your own key (OpenAI, Anthropic, Google, Groq or any OpenAI-compatible endpoint)
-   under "AI model settings". The key stays in your browser.
+1. Open **https://careroute-tau.vercel.app**. No key and no account: the site pays for a daily
+   allowance. To use your own model instead, press **Connect with Otari** or paste a key (OpenAI,
+   Anthropic, Google, Groq or any OpenAI-compatible endpoint) under "AI model settings".
 2. Press **▶ Try the demo errand** under the greeting. CareRoute asks the clinic for free
    times with a step-free room, then a wheelchair van that arrives 15 minutes early, then
    the pharmacy for a home delivery. It shows a consent card before contacting each site.
@@ -57,7 +57,7 @@ Open **https://careroute-tau.vercel.app** and ask for an errand. The partner sit
   what no longer fits.
 - A second agent, `errand_checker`, explains whether the whole errand fits together.
 - **Every listed business can be found:** the Services panel searches Cognizant's public list
-  and connects any site on it.
+  shows the sites about care, checks which ones work now, and connects them.
 - Every agent runs in the visitor's browser. Our servers only serve pages, agent files and
   each business's own API.
 
@@ -74,6 +74,8 @@ Open **https://careroute-tau.vercel.app** and ask for an errand. The partner sit
   Names and phone numbers are typed only in each site's window; results return codes.
 - **A booking cannot be made up.** Each Riverbend site signs its bookings (ES256); the plan shows
   "Verified" only after CareRoute checked the signature with the site's published key.
+- **Nobody else can read a chat.** Without a key it lasts for the tab's session. With one, it is
+  kept in that browser under that key. Our servers store no chat.
 - **Personal details expire:** each site erases names, phones and addresses seven days after the visit.
 - **Keys:** the visitor's key goes from the browser straight to the provider or Otari,
   never to our servers.

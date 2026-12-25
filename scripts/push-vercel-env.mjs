@@ -5,8 +5,8 @@
 //   - CRON_SECRET (generated here at random) on the same three, for their nightly jobs;
 //   - RECEIPT_PRIVATE_JWK (generated here) on the same three, only with --receipt-keys: a new
 //     key makes receipts signed with the old one fail their check until they are read again;
-//   - with --free-model, FUNDED_MODEL_KEY from .env (an Otari key with a spending limit) and
-//     DATABASE_URL on CareRoute, so visitors can chat with no key of their own.
+//   - with --free-model, FUNDED_MODEL_KEY from .env (an Otari key with a spending limit)
+//     on all four sites, and DATABASE_URL on CareRoute, so visitors can chat with no key of their own.
 //
 // Run it yourself, once you are logged in to the Vercel CLI (npx vercel login):
 //   node scripts/push-vercel-env.mjs
@@ -21,6 +21,9 @@ import { newReceiptKey } from "./make-receipt-key.mjs";
 
 /** Vercel project names of the sites that use the database. */
 const DATABASE_PROJECTS = ["riverbend-clinic", "riverbend-rides", "riverbend-pharmacy"];
+
+/** CareRoute's own project. */
+const COORDINATOR_PROJECT = "careroute";
 
 /** The environments each variable is set for. */
 const ENVIRONMENTS = ["production", "preview"];
@@ -79,8 +82,10 @@ for (const environment of ENVIRONMENTS) {
     }
   }
   if (fundedKey) {
-    failed = !setVariable("careroute", "FUNDED_MODEL_KEY", fundedKey, environment) || failed;
-    failed = !setVariable("careroute", "DATABASE_URL", databaseUrl, environment) || failed;
+    for (const project of [COORDINATOR_PROJECT, ...DATABASE_PROJECTS]) {
+      failed = !setVariable(project, "FUNDED_MODEL_KEY", fundedKey, environment) || failed;
+    }
+    failed = !setVariable(COORDINATOR_PROJECT, "DATABASE_URL", databaseUrl, environment) || failed;
   }
 }
 console.log(failed ? "\nSome variables failed; see above." : "\nDone. Redeploy the sites so they read the new values.");

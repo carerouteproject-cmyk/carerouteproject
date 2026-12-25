@@ -95,7 +95,9 @@ export class AssistantMount {
    */
   static async bringBackChat(engine, needsKey) {
     try {
-      const { ChatHistory } = await import("./chat-history.js");
+      const [{ ChatHistory }, { ChatStore }] = await Promise.all([import("./chat-history.js"), import("./chat-store.js")]);
+      // The visitor's own key is their only account: their chats are kept under it.
+      await ChatStore.use(needsKey || engine.publisherFundedLLM || engine.mockLLM ? "" : engine.byokKey);
       new ChatHistory(engine, document.querySelector("#agent-app"), needsKey).start();
     } catch (error) {
       console.error("The conversation will not be kept", error);

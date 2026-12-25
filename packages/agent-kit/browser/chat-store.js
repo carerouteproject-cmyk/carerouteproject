@@ -1,11 +1,22 @@
-// Where the visitor's chats are kept: this browser's localStorage, one list per site.
+// Where the visitor's chats are kept: in this browser, one list per site and per AI key.
 // chat-history.js writes the open chat here and chat-list.js shows them all.
 //
-// Nothing goes to a server. A chat is forgotten 30 days after its last message, and only
-// the newest chats are kept, so the list stays short and the storage never fills up.
+// Nothing goes to a server, and nobody else can read a chat:
+// - with no key of their own (the site pays for the model), a visitor's chats last for this
+//   tab's session. The next person on a shared computer finds nothing;
+// - with their own key, their chats are kept in this browser under that key, and only shown
+//   while it is connected. Another key has another list.
+// The key is the visitor's only account. A chat kept under a key is forgotten 30 days after
+// its last message, and only the newest are kept, so the storage never fills up.
 
-/** Where the chats are kept. */
-const STORAGE_KEY = "careroute.chats.v2";
+/** Where a key's chats are kept: this, then part of the key's SHA-256, never the key. */
+const KEY_PREFIX = "careroute.chats.v3.";
+
+/** Where the chats of a visitor without a key are kept, in this tab's session. */
+const SESSION_KEY = "careroute.chats.session";
+
+/** Where every chat was kept before each key had its own. They go to the key connected then. */
+const SHARED_KEY = "careroute.chats.v2";
 
 /** Where the only chat was kept before there was a list. It becomes the list's first one. */
 const OLD_KEY = "careroute.chat.v1";
@@ -33,6 +44,50 @@ const TITLE_LENGTH = 80;
 
 /** Reads and writes the list of chats. Every call reads it again, so two tabs can share it. */
 export class ChatStore {
+  /** The list in use: a key's own name, or "" for this tab's session. */
+  static owner = "";
+
+  /**
+   * Choose whose chats to read and write. Call it once the AI key in use is known.
+   *
+   * @param {string} key - The visitor's own AI key, or "" when they have none.
+   */
+  static async use(key) {
+    if (!key) {
+      ChatStore.owner = "";
+      try {
+        // Whoever wrote the old shared list has disconnected their key: it is not this person's.
+        localStorage.removeItem(SHARED_KEY);
+        localStorage.removeItem(OLD_KEY);
+      } catch {
+        // Storage is blocked, so there is no list.
+      }
+      return;
+    }
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key)));
+    ChatStore.owner = KEY_PREFIX + [...digest.slice(0, 8)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    try {
+      const before = localStorage.getItem(SHARED_KEY) ?? JSON.stringify(ChatStore.readOld());
+      if (!localStorage.getItem(ChatStore.owner) && JSON.parse(before).chats.length) {
+        localStorage.setItem(ChatStore.owner, before);
+      }
+      localStorage.removeItem(SHARED_KEY);
+      localStorage.removeItem(OLD_KEY);
+    } catch {
+      // Storage is blocked, or the old list is malformed: start with an empty one.
+    }
+  }
+
+  /** Whether the chats are kept after this tab closes. */
+  static get lasts() {
+    return ChatStore.owner !== "";
+  }
+
+  /** The browser storage and the name of the list in use. */
+  static place() {
+    return ChatStore.lasts ? { storage: localStorage, name: ChatStore.owner } : { storage: sessionStorage, name: SESSION_KEY };
+  }
+
   /**
    * Every chat that is still kept, the newest first.
    *
@@ -116,7 +171,8 @@ export class ChatStore {
    */
   static read() {
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") ?? ChatStore.readOld();
+      const { storage, name } = ChatStore.place();
+      const saved = JSON.parse(storage.getItem(name) ?? "null") ?? { open: null, chats: [] };
       const chats = saved.chats.map(ChatStore.clean).filter((chat) => chat !== null);
       return { open: saved.open ?? null, chats: chats.sort((a, b) => b.savedAt - a.savedAt) };
     } catch {
@@ -156,8 +212,8 @@ export class ChatStore {
     const kept = chats.slice(0, MAX_CHATS);
     for (;;) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({ open, chats: kept }));
-        localStorage.removeItem(OLD_KEY);
+        const { storage, name } = ChatStore.place();
+        storage.setItem(name, JSON.stringify({ open, chats: kept }));
         return;
       } catch {
         if (kept.length <= 1) {

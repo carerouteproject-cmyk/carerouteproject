@@ -4,7 +4,8 @@
   "tasks": {
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": ["FUNDED_MODEL_KEY", "FUNDED_MODEL_URL"]
     },
     "build": {
       "dependsOn": ["^build"],

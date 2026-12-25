@@ -149,7 +149,7 @@ export default function HomePage() {
                 <li>CareRoute asks before it contacts each site, and shows what it will ask.</li>
                 <li>Replies from other sites are treated as information, not orders, and anything that cannot be undone still needs your yes.</li>
                 <li>Your AI key goes from your browser straight to the provider you chose, never to our server.</li>
-                <li>Your chats stay in your browser for 30 days, so you can go back to them. You can delete them at any time.</li>
+                <li>Nobody else can read your chats. With your own AI key they stay in your browser, under that key, for 30 days. Without one they go when you close the tab.</li>
               </ul>
               {/* A hostile test service lives on the rides site: apps/transport/public/security-test/. */}
               <p className="try-attack" data-reveal="up">

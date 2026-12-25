@@ -117,7 +117,7 @@ export function RidesApp({ info }: { info: RidesInfo }) {
           <AssistantSection
             heading="Ask Rides"
             intro="Ask about our rides, or let it find you one. Type or speak."
-            note="Your messages go to the AI provider you choose. Nothing is booked without your yes. Your chats are kept only in this browser, for 30 days; you can delete them under Chats."
+            note="Your messages go to an AI provider: the one you connect, or the one this site pays for. Nothing is booked without your yes. Only you can read your chats: they go when you close this tab, or stay in this browser under your own AI key."
             ready={page !== null}
           />
         </section>

@@ -1,5 +1,5 @@
 /**
- * The model CareRoute pays for, so a visitor can try it with no AI key.
+ * The model a site pays for, so a visitor can chat with no AI key and no account.
  *
  * The agents still run in the visitor's browser: this only passes their model requests to
  * the provider with the site's own key, which never leaves the server. Because anyone can
@@ -20,6 +20,30 @@ export const MAX_ANSWER_TOKENS = 1_500;
 
 /** One day, in seconds. */
 const DAY = 86_400;
+
+/** The model in every site's .hocon. */
+const MODEL = "alibaba/qwen3.8-flash";
+
+/** A whole errand uses about 300,000 tokens. */
+const amount = (value: string | undefined, fallback: number) => (Number(value) > 0 ? Number(value) : fallback);
+
+/**
+ * Answer with this deployment's settings. Every site uses the same key, database and
+ * counters, so the day's limits are one for all of them together.
+ *
+ * @param request - The page's request.
+ * @param count - countInWindow from @careroute/db.
+ */
+export function siteFundedCompletion(request: Request, count: FundedModelOptions["count"]): Promise<Response> {
+  return fundedCompletion(request, {
+    key: process.env.FUNDED_MODEL_KEY,
+    upstream: process.env.FUNDED_MODEL_URL ?? "https://api.otari.ai/api/v1",
+    model: MODEL,
+    dailyTokens: amount(process.env.FUNDED_DAILY_TOKENS, 20_000_000),
+    dailyTokensPerVisitor: amount(process.env.FUNDED_DAILY_TOKENS_PER_VISITOR, 1_500_000),
+    count,
+  });
+}
 
 /** How the site pays. */
 export interface FundedModelOptions {

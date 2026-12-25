@@ -86,7 +86,8 @@ assistant coordinates them. No single company has to own the clinic, the van and
 - Care passport: the clinic and rides assistants can ask CareRoute whether the visitor has
   some care needs. CareRoute answers only in its own window, where the visitor sees each
   yes or no and unticks what stays private; only those answers leave the browser.
-- No sign-in, no account, nothing stored on our servers.
+- No sign-in and no account: judges can use it with no AI key. CareRoute stores no chat; without a
+  key it lasts for the tab's session, and with one it stays in the browser under that key.
 
 ## Built for the community
 

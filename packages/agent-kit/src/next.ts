@@ -15,6 +15,8 @@
  * bridge frame and its booking window (all on this origin) call them.
  */
 
+import { existsSync } from "node:fs";
+
 /** One entry of Next.js `headers()`. */
 interface HeaderRule {
   source: string;
@@ -115,4 +117,19 @@ export function agentFileHeaders({ networkName, protocolName = "nsdeploy" }: Age
       headers: [{ key: "Content-Security-Policy", value: SANDBOX_WORKER_CSP }],
     },
   ];
+}
+
+/**
+ * On a build that pays for its visitors' model, serve the manifest that says so in place
+ * of the committed one. scripts/sync-runtime.mjs writes it when FUNDED_MODEL_KEY is set.
+ *
+ * @returns Rules to return from `rewrites()` in next.config.ts.
+ */
+export function fundedManifestRewrites() {
+  const funded = existsSync("public/agent-manifest.funded.json");
+  return {
+    beforeFiles: funded ? [{ source: "/agent-manifest.json", destination: "/agent-manifest.funded.json" }] : [],
+    afterFiles: [],
+    fallback: [],
+  };
 }
