@@ -17,16 +17,16 @@ jobs:
       matrix:
         site: [careroute-tau, riverbend-clinic, riverbend-rides, riverbend-pharmacy]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { submodules: recursive }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: node vendor/agentic-web/conformance/check_site.mjs "https://${{ matrix.site }}.vercel.app/"
   partners:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: node scripts/check-partners.mjs

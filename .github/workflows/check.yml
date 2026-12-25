@@ -17,23 +17,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { submodules: recursive }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm run test:unit
-      - run: npm run agents:check
+      # The networks are checked with the files the sync writes.
       - run: npm run agents:sync
+      - run: npm run agents:check
       - run: npm run typecheck
       - run: npm audit --omit=dev --audit-level=high
   errand:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with: { submodules: recursive }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - name: Start a throwaway database
@@ -47,6 +48,8 @@ jobs:
       - run: npm run build
       - name: Run the whole errand
         run: |
+          # Chrome knows *.localhost by itself; Node on Linux does not.
+          echo "127.0.0.1 careroute.localhost clinic.localhost rides.localhost pharmacy.localhost" | sudo tee -a /etc/hosts
           for app in careroute clinic transport pharmacy; do npm run start -w "@careroute/$app" & done
           for port in 3000 3001 3002 3003; do timeout 60 bash -c "until curl -sf -o /dev/null http://localhost:$port/; do sleep 1; done"; done
           npm run test:e2e
