@@ -8,7 +8,7 @@
     },
     "build": {
       "dependsOn": ["^build"],
-      "env": ["DATABASE_URL", "NEXT_PUBLIC_*"],
+      "env": ["DATABASE_URL", "FUNDED_MODEL_KEY", "NEXT_PUBLIC_*"],
       "outputs": [".next/**", "!.next/cache/**"]
     },
     "lint": {},

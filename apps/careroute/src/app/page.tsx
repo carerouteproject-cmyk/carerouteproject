@@ -73,6 +73,28 @@ export default function HomePage() {
 
         <CarePanel />
 
+        <section id="why" className="section wrap why" aria-labelledby="why-heading">
+          <h2 id="why-heading">
+            <RevealWords>One doctor visit takes several websites. Most are hard to use.</RevealWords>
+          </h2>
+          <dl>
+            <div data-reveal="up">
+              <dt>3.6 million</dt>
+              <dd>
+                people in the U.S. go without medical care in a year because of transportation. They are more often older and
+                poorer. <a href="https://doi.org/10.3141/1924-10">Wallace et al., 2005</a>
+              </dd>
+            </div>
+            <div data-reveal="up">
+              <dt>95.9%</dt>
+              <dd>
+                of the million most visited home pages have accessibility errors a machine can find.{" "}
+                <a href="https://webaim.org/projects/million/">WebAIM Million, 2026</a>
+              </dd>
+            </div>
+          </dl>
+        </section>
+
         <section id="how" className="section wrap" aria-labelledby="how-heading">
           <p className="label" data-reveal="left">How it works</p>
           <h2 id="how-heading">
@@ -155,7 +177,7 @@ export default function HomePage() {
           <Logo />
           <p>
             Built for the Cognizant Open Agentic Web Challenge. Riverbend and its services are fictional: no real
-            appointments, rides or orders are made.
+            appointments, rides or orders are made. <a href="/spec">Check CareRoute against the spec</a>.
           </p>
         </div>
       </footer>

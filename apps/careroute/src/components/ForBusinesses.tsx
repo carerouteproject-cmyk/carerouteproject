@@ -28,7 +28,7 @@ const STEPS = [
   },
   {
     title: "Be found",
-    text: "Visitors paste your address under “Connected services”, and CareRoute asks them before it contacts you. Add your site to Cognizant's public list so others find it too.",
+    text: "Get on Cognizant's public list: visitors search it under “Connected services”, or paste your address, and CareRoute asks them before it contacts you.",
   },
 ];
 
@@ -67,6 +67,9 @@ export function ForBusinesses() {
         </a>
         <a className="btn btn-light" href={EXAMPLE_SITE} target="_blank" rel="noreferrer">
           See an example: Riverbend Clinic <span className="visually-hidden">(opens in a new tab)</span>
+        </a>
+        <a className="btn btn-light" href={`${REPOSITORY}/blob/main/docs/join-careroute.md`} target="_blank" rel="noreferrer">
+          Signed receipts and moves: add two addresses <span className="visually-hidden">(opens in a new tab)</span>
         </a>
       </div>
 

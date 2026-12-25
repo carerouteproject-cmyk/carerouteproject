@@ -8,6 +8,7 @@
     "./next": "./src/next.ts",
     "./http": "./src/http.ts",
     "./bookings": "./src/bookings.ts",
+    "./funded-model": "./src/funded-model.ts",
     "./change-booking": "./src/change-booking.tsx",
     "./nightly": "./src/nightly.ts",
     "./react": "./src/react.tsx",

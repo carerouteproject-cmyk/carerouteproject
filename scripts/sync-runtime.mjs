@@ -8,7 +8,7 @@
 // The copies are build artifacts (git-ignored): the sources of truth are the submodule
 // and the packages/ folders. Each app runs this before `dev` and `build`.
 
-import { cpSync, existsSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { ROOT, SITES, SKILL_DIR, isProductionBuild, publicDir, selectSites } from "./agent-sites.mjs";
 
@@ -33,6 +33,34 @@ function mirror(source, target) {
   }
   rmSync(target, { recursive: true, force: true });
   cpSync(source, target, { recursive: true });
+}
+
+/**
+ * Write CareRoute's manifest for a build whose model the site pays for: the same one, with
+ * CareRoute's own address as the default router. Without FUNDED_MODEL_KEY there is none,
+ * and visitors bring their own key, as the committed manifest says. next.config.ts serves
+ * it in place of agent-manifest.json. Generated (git-ignored).
+ *
+ * @param {(typeof SITES)[number]} site - CareRoute's entry.
+ * @param {string} target - Its public folder.
+ */
+function writeFundedManifest(site, target) {
+  const file = path.join(target, "agent-manifest.funded.json");
+  let key = process.env.FUNDED_MODEL_KEY;
+  try {
+    // next dev reads .env.local by itself; this script must too.
+    key ??= /^FUNDED_MODEL_KEY=(.+)$/m.exec(readFileSync(path.join(target, "..", ".env.local"), "utf8"))?.[1];
+  } catch {
+    // No local settings.
+  }
+  if (!key) {
+    rmSync(file, { force: true });
+    return;
+  }
+  const manifest = JSON.parse(readFileSync(path.join(target, "agent-manifest.json"), "utf8"));
+  const origin = isProductionBuild() ? site.productionUrl : site.localUrl;
+  manifest.llm_router = { ...manifest.llm_router, base_url: `${origin}/api/model/v1`, publisher_funded: true };
+  writeFileSync(file, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
 /**
@@ -61,5 +89,8 @@ for (const site of selectSites(process.argv[2])) {
   mirror(RUNTIME_SOURCE, path.join(target, "runtime"));
   mirror(KIT_SOURCE, path.join(target, "kit"));
   mirror(A11Y_SOURCE, path.join(target, "a11y"));
+  if (site.app === "careroute") {
+    writeFundedManifest(site, target);
+  }
   console.log(`synced runtime, kit, a11y and site URLs (${isProductionBuild() ? "production" : "local"}) into apps/${site.app}/public`);
 }

@@ -1,0 +1,126 @@
+/**
+ * The model CareRoute pays for, so a visitor can try it with no AI key.
+ *
+ * The agents still run in the visitor's browser: this only passes their model requests to
+ * the provider with the site's own key, which never leaves the server. Because anyone can
+ * call the address, it takes one model, short answers and a limited amount a day, for each
+ * visitor and for everyone together. The key itself also has a spending limit at the
+ * provider, which is the last wall.
+ *
+ * Nothing of a chat is stored or logged: only how much was used, under a keyed hash.
+ */
+import { z } from "zod";
+import { addressOf, isFromOtherSite } from "./write-guard";
+
+/** The largest request accepted, in characters. A long errand's is about 90,000. */
+const MAX_REQUEST_LENGTH = 300_000;
+
+/** The longest answer the model may write, in tokens. */
+export const MAX_ANSWER_TOKENS = 1_500;
+
+/** One day, in seconds. */
+const DAY = 86_400;
+
+/** How the site pays. */
+export interface FundedModelOptions {
+  /** The provider's key, from a server secret. Missing: the address answers 503. */
+  key: string | undefined;
+  /** The provider's OpenAI-compatible API. */
+  upstream: string;
+  /** The only model it runs: the one in the network file. */
+  model: string;
+  /** Tokens a day for everyone together, and for one address. */
+  dailyTokens: number;
+  dailyTokensPerVisitor: number;
+  /** Adds to a counter and returns its total, or null (countInWindow in @careroute/db). */
+  count: (limit: string, who: string, windowSeconds: number, amount: number) => Promise<number | null>;
+}
+
+/** The parts of a model request that are passed on. Anything else is dropped. */
+const requestSchema = z.object({
+  model: z.string().max(120).optional(),
+  messages: z.array(z.record(z.string(), z.unknown())).min(1).max(400),
+  tools: z.array(z.record(z.string(), z.unknown())).max(64).optional(),
+  tool_choice: z.unknown().optional(),
+  temperature: z.number().optional(),
+});
+
+/** Plain text, which the runtime shows to the visitor as it is. */
+function tell(status: number, text: string): Response {
+  return new Response(text, { status, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+}
+
+const USE_YOUR_OWN = "You can go on with your own key in AI model settings.";
+
+/** What this server instance counted, for when the shared counter is not there. */
+const ownCounts = new Map<string, number>();
+
+/** Add to this instance's own count for the day. */
+function countHere(name: string, amount: number): number {
+  const today = Math.floor(Date.now() / (DAY * 1000));
+  const key = `${today}:${name}`;
+  if (!ownCounts.has(key) && ownCounts.size > 5_000) {
+    ownCounts.clear();
+  }
+  const total = (ownCounts.get(key) ?? 0) + amount;
+  ownCounts.set(key, total);
+  return total;
+}
+
+/**
+ * Answer POST /chat/completions.
+ *
+ * @param request - The page's request.
+ * @param options - How the site pays.
+ */
+export async function fundedCompletion(request: Request, options: FundedModelOptions): Promise<Response> {
+  if (!options.key) {
+    return tell(503, `This site's free AI is not available now. ${USE_YOUR_OWN}`);
+  }
+  if (isFromOtherSite(request)) {
+    return tell(403, "This model only answers this site's own page.");
+  }
+  if (Number(request.headers.get("content-length") ?? 0) > MAX_REQUEST_LENGTH) {
+    return tell(413, "This chat is too long for the free AI. Start a new chat to go on.");
+  }
+  const text = await request.text();
+  if (text.length > MAX_REQUEST_LENGTH) {
+    return tell(413, "This chat is too long for the free AI. Start a new chat to go on.");
+  }
+  let body: z.infer<typeof requestSchema>;
+  try {
+    body = requestSchema.parse(JSON.parse(text));
+  } catch {
+    return tell(400, "That is not a chat request.");
+  }
+  // About four characters a token, and the longest answer: counted before it is spent.
+  const tokens = Math.ceil(text.length / 4) + MAX_ANSWER_TOKENS;
+  const address = addressOf(request);
+  const visitor = Math.max(countHere(`visitor:${address}`, tokens), (await options.count("model-visitor", address, DAY, tokens)) ?? 0);
+  if (visitor > options.dailyTokensPerVisitor) {
+    return tell(429, `You have used today's free AI on this site. ${USE_YOUR_OWN}`);
+  }
+  const everyone = Math.max(countHere("everyone", tokens), (await options.count("model-everyone", "all", DAY, tokens)) ?? 0);
+  if (everyone > options.dailyTokens) {
+    return tell(429, `Today's free AI on this site is used up. ${USE_YOUR_OWN}`);
+  }
+  let answer: Response;
+  try {
+    answer = await fetch(`${options.upstream}/chat/completions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${options.key}` },
+      body: JSON.stringify({ ...body, model: options.model, stream: true, max_tokens: MAX_ANSWER_TOKENS }),
+      signal: request.signal,
+    });
+  } catch {
+    return tell(502, `The free AI did not answer. Please try again. ${USE_YOUR_OWN}`);
+  }
+  if (!answer.ok || !answer.body) {
+    // The provider's words may name the account, so only the status is kept.
+    console.error(`The model provider answered ${answer.status}.`);
+    return tell(answer.status === 429 ? 429 : 502, `The free AI is busy now. Please try again in a minute. ${USE_YOUR_OWN}`);
+  }
+  return new Response(answer.body, {
+    headers: { "Content-Type": answer.headers.get("content-type") ?? "text/event-stream", "Cache-Control": "no-store" },
+  });
+}

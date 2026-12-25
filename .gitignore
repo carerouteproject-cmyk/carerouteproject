@@ -19,6 +19,7 @@ apps/*/public/runtime/
 apps/*/public/kit/
 apps/*/public/a11y/
 apps/*/public/js/site-urls.js
+apps/careroute/public/agent-manifest.funded.json
 
 # Local tooling
 .vercel/

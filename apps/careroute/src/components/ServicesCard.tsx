@@ -5,6 +5,7 @@
  */
 import { useId, useState, type FormEvent } from "react";
 import type { CarePageObject, ServiceRole } from "@/lib/careroute-page-types";
+import { FindSites } from "./FindSites";
 import { Icon, roleIcon } from "./Icon";
 
 /** Props of {@link ServicesCard}. */
@@ -20,6 +21,7 @@ export function ServicesCard({ page, services }: ServicesCardProps) {
       <p className="card-sub">
         Use any agentic website. CareRoute asks you before it contacts each one.
       </p>
+      <FindSites page={page} services={services} />
       <ul className="list">
         {services.map((service) => (
           <ServiceItem key={service.slot} page={page} service={service} />
