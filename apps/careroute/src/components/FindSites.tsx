@@ -130,75 +130,63 @@ function Results({ page, services }: { page: CarePageObject; services: ServiceRo
 
   return (
     <div className="finder" ref={box} onPointerDown={() => setUsed(true)} onFocus={() => setUsed(true)}>
-      <div className="finder-side">
-        <h2 id="any-heading">Find care sites</h2>
-        <p>Any website with an open agent can join your route.</p>
-        <form className="finder-search" role="search" onSubmit={search}>
-          <label className="visually-hidden" htmlFor="find-words">
-            Search every agentic site
-          </label>
-          <input id="find-words" name="words" type="search" placeholder="Try “medical bills”" />
-          <button type="submit" className="btn btn-dark">
-            Search
-          </button>
-        </form>
-        <p role="status" className="finder-status">
-          {message}
-        </p>
+      <form className="finder-search" role="search" onSubmit={search}>
+        <label className="visually-hidden" htmlFor="find-words">
+          Search every agentic site
+        </label>
+        <input id="find-words" name="words" type="search" placeholder="What do you need? Try “medical bills”" />
+        <button type="submit" className="btn btn-dark">
+          Search
+        </button>
         <button
           type="button"
-          className="link-button"
-          onClick={() => {
-            const words = document.querySelector<HTMLInputElement>("#find-words");
-            if (words) words.value = "";
+          className="btn btn-light"
+          onClick={(event) => {
+            event.currentTarget.form?.reset();
             void show("");
           }}
         >
           All care sites
         </button>
-        <a className="link-button" href="#services">
-          Paste a site&apos;s address
-        </a>
-      </div>
-      <div className="finder-box">
-        {/* Focusable, so the arrow keys scroll it. */}
-        <ul className="finder-list" tabIndex={0} aria-label="Care sites" onScroll={() => setUsed(true)}>
-          {found.map((site) => {
-            const check = checks[site.url];
-            return (
-              <li key={site.url}>
-                <div>
-                  <h3>
-                    <a href={site.url} target="_blank" rel="noreferrer">
-                      {site.name}
-                      <span className="visually-hidden"> (opens in a new tab)</span>
-                    </a>
-                    {check ? <span className={check.ok ? "badge" : "badge badge-off"}>{check.ok ? "Works" : "Not compatible now"}</span> : null}
-                  </h3>
-                  <p>{check && !check.ok ? check.reason : site.description}</p>
-                </div>
-                {connected.has(new URL(site.url).origin) ? (
-                  <p className="finder-connected">Connected</p>
-                ) : check?.ok === false ? null : (
-                  <form onSubmit={(event) => connect(event, site)}>
-                    <select key={site.slot} name="slot" aria-label={`Use ${site.name} for`} defaultValue={site.slot}>
-                      {services.map((service) => (
-                        <option key={service.slot} value={service.slot}>
-                          {service.title}
-                        </option>
-                      ))}
-                    </select>
-                    <button type="submit" className="btn btn-dark btn-small">
-                      Connect<span className="visually-hidden"> {site.name}</span>
-                    </button>
-                  </form>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        <p className="finder-foot">From Cognizant&apos;s public list, always up to date. Not reviewed by CareRoute.</p>
-      </div>
+      </form>
+      <p role="status" className="finder-status">
+        {message}
+      </p>
+      {/* Focusable, so the arrow keys scroll it. */}
+      <ul className="finder-cards" tabIndex={0} aria-label="Care sites" onScroll={() => setUsed(true)}>
+        {found.map((site) => {
+          const check = checks[site.url];
+          return (
+            <li key={site.url}>
+              <h3>
+                <a href={site.url} target="_blank" rel="noreferrer">
+                  {site.name}
+                  <span className="visually-hidden"> (opens in a new tab)</span>
+                </a>
+              </h3>
+              {check ? <span className={check.ok ? "badge" : "badge badge-off"}>{check.ok ? "Works with CareRoute" : "Not compatible now"}</span> : null}
+              <p>{check && !check.ok ? check.reason : site.description}</p>
+              {connected.has(new URL(site.url).origin) ? (
+                <p className="finder-connected">Already connected</p>
+              ) : check?.ok === false ? null : (
+                <form onSubmit={(event) => connect(event, site)}>
+                  <select key={site.slot} name="slot" aria-label={`Use ${site.name} for`} defaultValue={site.slot}>
+                    {services.map((service) => (
+                      <option key={service.slot} value={service.slot}>
+                        {service.title}
+                      </option>
+                    ))}
+                  </select>
+                  <button type="submit" className="btn btn-dark btn-small">
+                    Connect<span className="visually-hidden"> {site.name}</span>
+                  </button>
+                </form>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="finder-status">From Cognizant&apos;s public list, always up to date. Not reviewed by CareRoute.</p>
     </div>
   );
 }

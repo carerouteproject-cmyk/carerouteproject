@@ -104,7 +104,7 @@ export default function HomePage() {
           <HowItWorks />
         </section>
 
-        <section id="find-sites" aria-label="Find care sites">
+        <section id="find-sites" aria-labelledby="any-heading">
           <div className="tape" data-reveal="up">
             <div className="tape-track">
               {[false, true].map((copy) => (
@@ -117,6 +117,10 @@ export default function HomePage() {
             </div>
           </div>
           <div className="wrap finder-section">
+            <p className="label" data-reveal="left">Find care sites</p>
+            <h2 id="any-heading">
+              <RevealWords>Any website with an open agent can join your route.</RevealWords>
+            </h2>
             <FindSites />
           </div>
         </section>

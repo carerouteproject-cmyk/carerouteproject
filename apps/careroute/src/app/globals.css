@@ -1522,166 +1522,110 @@
   margin: 8px 0 0;
 }
 
-/* ---------- Find care sites: the search beside a box that scrolls ---------- */
+/* ---------- Find care sites: cards in a box that scrolls ---------- */
 
 .finder-section {
-  padding-top: 48px;
+  padding-top: 64px;
+}
+
+/* On one line on a wide screen, so the cards are in sight sooner. */
+.finder-section h2 {
+  max-width: none;
+  font-size: clamp(1.9rem, 3.6vw, 2.75rem);
 }
 
 .finder {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr);
-  gap: 48px;
-  align-items: center;
-}
-
-.finder-side > * {
-  margin: 0 0 14px;
-}
-
-.finder-side h2 {
-  font-size: clamp(1.7rem, 3vw, 2.3rem);
-}
-
-.finder-side > p {
-  color: var(--muted);
-}
-
-.finder-side .link-button {
-  margin-right: 18px;
+  margin-top: 28px;
 }
 
 .finder-search {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .finder-search input {
-  flex: 1 1 0;
+  flex: 1 1 18rem;
   min-width: 0;
-  padding: 10px 18px;
+  padding: 12px 22px;
   border-radius: var(--pill);
 }
 
 .finder input,
 .finder select {
-  min-height: 46px;
+  min-height: 48px;
   border: 1px solid var(--field);
   background: var(--surface);
   color: var(--ink);
   font: inherit;
-  font-size: 0.95rem;
 }
 
-.finder-search .btn {
-  min-height: 46px;
-  padding-block: 8px;
+.finder-status {
+  margin: 12px 4px;
+  color: var(--muted);
+  font-size: 0.92rem;
 }
 
-.finder-side .finder-status {
-  min-height: 1.5em;
-  font-size: 0.88rem;
-}
-
-/* The box clips its corners; the list inside it scrolls. */
-.finder-box {
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 28px;
-  background: var(--surface);
-}
-
-.finder-list {
-  /* Not a whole number of rows: the cut one shows there is more below. */
-  height: 362px;
-  margin: 10px 8px 0 0;
-  padding: 0 16px 0 24px;
+/* About a row and a half: the cut one shows there is more below. */
+.finder-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+  gap: 16px;
+  max-height: 400px;
+  margin: 0;
+  padding: 2px 12px 2px 2px;
   overflow-y: auto;
   list-style: none;
   scrollbar-color: var(--field) transparent;
   scrollbar-width: thin;
 }
 
-.finder-list li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px 18px;
-  align-items: center;
-  min-height: 76px;
-  padding: 12px 0;
-}
-
-.finder-list li + li {
-  border-top: 1px solid var(--line);
-}
-
-.finder-list h3 {
+.finder-cards li {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 10px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 20px 22px;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: var(--surface);
+}
+
+.finder-cards h3 {
   margin: 0;
-  font-size: 1.02rem;
+  font-size: 1.1rem;
 }
 
-/* One line: the site's own page tells the rest. */
-.finder-list div > p {
-  margin: 2px 0 0;
+/* Two lines: the site's own page tells the rest. */
+.finder-cards li > p {
+  display: -webkit-box;
+  margin: 0;
   overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   color: var(--muted);
-  font-size: 0.9rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 0.93rem;
 }
 
-.finder-list form {
+.finder-cards form {
   display: flex;
   gap: 8px;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 6px;
 }
 
-.finder-list select {
-  width: 9.5rem;
+.finder-cards select {
+  flex: 1 1 0;
   min-width: 0;
   padding: 6px 12px;
   border-radius: 14px;
 }
 
-.finder-list .finder-connected {
-  margin: 0;
+.finder-cards li > .finder-connected {
+  margin-top: auto;
   color: var(--green);
-  font-size: 0.92rem;
   font-weight: 600;
-}
-
-.finder-foot {
-  margin: 0;
-  padding: 10px 24px 12px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-
-@media (max-width: 960px) {
-  .finder {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 18px;
-  }
-}
-
-@media (max-width: 600px) {
-  .finder-list {
-    padding-left: 16px;
-    padding-right: 8px;
-  }
-
-  .finder-list li {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .finder-list select {
-    flex: 1 1 0;
-    width: auto;
-  }
 }
 
 /* The spec self-check (/spec). */
