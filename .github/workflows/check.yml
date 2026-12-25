@@ -26,7 +26,11 @@ jobs:
       # The networks are checked with the files the sync writes.
       - run: npm run agents:sync
       - run: npm run agents:check
-      - run: npm run typecheck
+      - name: Check the types
+        run: |
+          # Next.js writes the types of images and styles; they are not committed.
+          for app in careroute clinic transport pharmacy; do (cd "apps/$app" && npx next typegen); done
+          npm run typecheck
       - run: npm audit --omit=dev --audit-level=high
   errand:
     runs-on: ubuntu-latest
@@ -52,4 +56,10 @@ jobs:
           echo "127.0.0.1 careroute.localhost clinic.localhost rides.localhost pharmacy.localhost" | sudo tee -a /etc/hosts
           for app in careroute clinic transport pharmacy; do npm run start -w "@careroute/$app" & done
           for port in 3000 3001 3002 3003; do timeout 60 bash -c "until curl -sf -o /dev/null http://localhost:$port/; do sleep 1; done"; done
-          npm run test:e2e
+          npm run test:e2e > e2e.txt 2>&1 || {
+            cat e2e.txt
+            # Shown on the run's page, without opening the log.
+            echo "::error::$(grep -A14 'failing tests' e2e.txt | sed 's/$/%0A/' | tr -d '\n')"
+            exit 1
+          }
+          cat e2e.txt
