@@ -79,7 +79,9 @@
       "update_care_profile",
       "save_plan_step",
       "unlist_plan_step",
-      "offer_move"
+      "offer_move",
+      "get_careroute_info",
+      "check_times_fit"
     ]
   }
 }

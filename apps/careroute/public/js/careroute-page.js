@@ -11,7 +11,7 @@
 
 import { Connections } from "./connections.js";
 import { ROLES, ROLE_SLOTS } from "./directory.js";
-import { learnWants, missingParts, PART_WORDS } from "./errand-needs.js";
+import { notAskedFor, learnWants, missingParts, PART_WORDS } from "./errand-needs.js";
 import { conflictsIn, linkRides, repairsFor } from "./errand-rules.js";
 
 const PROFILE_KEY = "careroute.profile.v1";
@@ -212,6 +212,11 @@ export class CarePage {
     this.changed();
   }
 
+  /** Whether the visitor asked for other parts and never for this one, by role. */
+  isNotAskedFor(role) {
+    return notAskedFor(this.wants, this.plan).includes(PART_WORDS[role]?.name);
+  }
+
   /** The parts asked for that no service has booked, by role. */
   missing() {
     return missingParts(this.wants, this.plan);
@@ -270,6 +275,7 @@ export class CarePage {
       conflicts: snapshot.conflicts,
       // Asked for, and no service has booked it: never say these are done.
       notBookedYet: snapshot.missing.map(({ name }) => name),
+      notAskedFor: notAskedFor(this.wants, this.plan),
     };
   }
 

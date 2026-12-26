@@ -7,7 +7,7 @@ CareRoute arranges it with each business's own website, and keeps it together af
 
 **Try it: https://careroute-tau.vercel.app** (no account, no key)
 
-![CareRoute's page: the assistant and the errand it booked](docs/images/errand.png)
+![CareRoute's front page: a doctor, a van and a medicine delivery booked across a small city](docs/images/home.png)
 
 Built for the [Cognizant Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/)
 on the [Open Agentic Web](https://github.com/cognizant-ai-labs/agentic-web) runtime: every agent
@@ -31,17 +31,28 @@ runs in the visitor's browser.
 
 ### When one booking moves, the rest follows
 
-Most assistants stop at "booked". In real life the clinic calls and moves the appointment, and
+Booking is the easy part. In real life the clinic calls and moves the appointment, and
 the van and the delivery are now wrong. CareRoute asks each service about its own booking, sees
 the change, says it aloud and offers the moves that make the errand fit again. You confirm each
 one on that service's page. This is plain, tested code, not the model's judgment, so it does not
 depend on the AI being right.
 
-![After the clinic moves the visit, CareRoute offers to move the ride and the delivery](docs/images/repair.png)
+| The errand, booked on three sites | The clinic moves the visit |
+| --- | --- |
+| ![My errand: a van, an appointment and a delivery, each with its code and a verified mark](docs/images/errand.png) | ![CareRoute offers to move the ride and the delivery to times that fit](docs/images/repair.png) |
 
 ## Measured, not promised
 
-@@RESULTS@@
+We sent twenty differently worded requests to the real assistant with a real model, on December 26,
+2026, and checked every booking against what was asked.
+
+- **19 of 20** errands were booked right, start to finish.
+- **18 of 18** times the clinic then moved the visit, the ride and the delivery were moved to fit.
+- **83 seconds** is the median time, with about one cent of AI for each errand. A script did the clicking,
+  so a person takes longer.
+
+The one mistake: "my daughter drives me", and it booked a van. Code now stops a part nobody asked for,
+and that errand was right when we ran it again.
 
 Every request, time and mistake is in [docs/errand-runs.md](docs/errand-runs.md), and
 `node scripts/measure-errands.mjs` runs them again.

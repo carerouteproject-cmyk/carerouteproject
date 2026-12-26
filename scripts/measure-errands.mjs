@@ -68,7 +68,7 @@ const MESSAGE_LIMIT = 8;
 /** One visitor, in a clean browser, with one errand. */
 class Visitor {
   constructor(context, page, errand, number) {
-    Object.assign(this, { context, page, errand, number, calls: 0, messages: 0, refused: 0, tokensIn: 0, tokensOut: 0, asked: {}, problems: [] });
+    Object.assign(this, { context, page, errand, number, calls: 0, messages: 0, refused: 0, limited: false, tokensIn: 0, tokensOut: 0, asked: {}, problems: [] });
     page.on("requestfinished", (request) => this.countCall(request));
     this.confirming = (popup) => this.confirm(popup);
     context.on("page", this.confirming);
@@ -80,6 +80,8 @@ class Visitor {
     this.calls += 1;
     const response = await request.response();
     if (!response?.ok()) this.refused += 1;
+    // A spending limit ends the run; one failed call does not, the runtime tries again.
+    if ([402, 403, 429].includes(response?.status())) this.limited = true;
     const pieces = [];
     for (const line of ((await response?.text().catch(() => "")) ?? "").split("\n")) {
       if (!line.startsWith("data: {")) continue;
@@ -162,7 +164,7 @@ class Visitor {
     const { page, errand } = this;
     const until = Date.now() + ERRAND_LIMIT;
     await this.type(errand.says);
-    while (!(await this.done()) && this.messages < MESSAGE_LIMIT && !this.refused && Date.now() < until) {
+    while (!(await this.done()) && this.messages < MESSAGE_LIMIT && !this.limited && Date.now() < until) {
       const options = page.locator("#ns-msgs .ns-widget:not(.not-booked, .about-you, .errand-repair, .done)").last().locator(".ns-w-choice:enabled");
       const choices = await options.count();
       // People do not all take the first time offered.
@@ -184,14 +186,17 @@ class Visitor {
     const zone = errand.zone.toLowerCase().replace(" ", "-");
     if (!visit) wrong.push("no appointment");
     else {
-      if (specialties[visit.title.replace("Appointment with ", "")] !== errand.visit) wrong.push(`doctor: ${visit.title}`);
+      if (specialties[/Dr\. .+$/.exec(visit.title)?.[0]] !== errand.visit) wrong.push(`doctor: ${visit.title}`);
       const [from, to] = nextWeek();
       if (visit.startsAt.slice(0, 10) < from || visit.startsAt.slice(0, 10) > to) wrong.push(`not next week: ${visit.startsAt}`);
     }
     if (errand.ride && !ride) wrong.push("no ride");
     if (ride) {
       if (!errand.ride) wrong.push("a ride nobody asked for");
-      else if (!errand.ride.includes(asked.ride?.rideTypeId)) wrong.push(`vehicle: ${asked.ride?.rideTypeId}`);
+      // Riverbend Rides gives help to the door in any vehicle, when it is asked for.
+      else if (!errand.ride.includes(asked.ride?.rideTypeId) && !(errand.ride === HELP && asked.ride?.assistance?.includes("door-to-door"))) {
+        wrong.push(`vehicle: ${asked.ride?.rideTypeId}`);
+      }
       if (asked.ride?.fromZone !== zone || asked.ride?.toZone !== "downtown") wrong.push(`route: ${asked.ride?.fromZone} to ${asked.ride?.toZone}`);
     }
     if (errand.product && !order) wrong.push("no order");
@@ -199,6 +204,10 @@ class Visitor {
       const items = asked.order?.items?.map((item) => `${item.quantity} ${item.productId}`).join(", ");
       if (items !== `1 ${errand.product}`) wrong.push(`order: ${items}`);
       if (asked.order?.fulfillment !== "delivery" || asked.order?.deliveryZone !== zone) wrong.push(`delivery: ${asked.order?.deliveryZone ?? asked.order?.fulfillment}`);
+    }
+    for (const role of ["health_care", "transport", "pharmacy"]) {
+      const times = (await this.plan()).filter((step) => step.role === role && step.code).length;
+      if (times > 1) wrong.push(`${role} booked ${times} times`);
     }
     if (await this.page.locator(".conflicts").count()) wrong.push(`times: ${(await this.page.locator(".conflicts li").allInnerTexts()).join(" ")}`);
     return wrong;
@@ -213,7 +222,7 @@ class Visitor {
   /**
    * The clinic moves the appointment by two hours or more; CareRoute's repairs are accepted.
    *
-   * @returns {Promise<{moved: number, fits: boolean}>}
+   * @returns {Promise<{from: string, to: string, moved: number, fits: boolean}>}
    */
   async repair() {
     this.context.off("page", this.confirming);
@@ -227,9 +236,10 @@ class Visitor {
       const [, hour, minute, half] = /(\d+):(\d+) (AM|PM)/.exec(label) ?? [];
       return hour ? ((hour % 12) + (half === "PM" ? 12 : 0)) * 60 + Number(minute) : NaN;
     };
-    const was = minutes(visit.whenLabel ?? (await staff.locator("body").innerText()));
+    const was = Number(visit.startsAt.slice(11, 13)) * 60 + Number(visit.startsAt.slice(14, 16));
     const labels = await times.locator("option").allInnerTexts();
-    const label = labels.find((text) => Math.abs(minutes(text) - was) >= 120) ?? labels.at(-1);
+    // Two hours later when there is one that day, else as far from the old time as the day allows.
+    const label = labels.find((text) => minutes(text) - was >= 120) ?? labels.reduce((far, text) => (Math.abs(minutes(text) - was) > Math.abs(minutes(far) - was) ? text : far), labels[0]);
     await times.selectOption({ label });
     await staff.getByRole("button", { name: "Move the appointment" }).click();
     await staff.getByText("The patient's assistant will see it.").waitFor();
@@ -252,7 +262,7 @@ class Visitor {
       await this.page.waitForFunction((old) => JSON.stringify(JSON.parse(localStorage.getItem("careroute.plan.v1")).map((step) => step.startsAt)) !== old, before, { timeout: 25_000, polling: 250 });
       await this.page.waitForTimeout(500);
     }
-    return { moved, fits: (await this.page.locator(".conflicts").count()) === 0 };
+    return { from: visit.startsAt, to: (await this.booked("health_care")).startsAt, moved, fits: (await this.page.locator(".conflicts").count()) === 0 };
   }
 }
 
@@ -292,7 +302,7 @@ async function measure(browser, number, specialties) {
   } catch (error) {
     result.wrong = [...(result.wrong ?? []), error.message.split("\n")[0].slice(0, 160)];
   }
-  Object.assign(result, { messages: visitor.messages, calls: visitor.calls, tokensIn: visitor.tokensIn, tokensOut: visitor.tokensOut, refused: visitor.refused, problems: visitor.problems });
+  Object.assign(result, { messages: visitor.messages, calls: visitor.calls, tokensIn: visitor.tokensIn, tokensOut: visitor.tokensOut, failedCalls: visitor.refused, limited: visitor.limited, problems: visitor.problems });
   result.plan = await visitor.plan().then((steps) => steps.map(({ role, title, startsAt, status, verified }) => ({ role, title, startsAt, status, verified: Boolean(verified) })), () => []);
   await context.close();
   return result;
@@ -332,7 +342,9 @@ for (let number = from; number <= to; number += 1) {
   const all = [...runs.filter((run) => run.number !== number), result].sort((a, b) => a.number - b.number);
   writeFileSync(RESULTS, `${JSON.stringify(all, null, 2)}\n`);
   if (existsSync(REPORT)) writeReport(all);
-  console.log(`${number}: ${result.booked ?? 0}/${result.parts} booked, ${result.seconds}s, ${result.calls} calls, wrong: ${result.wrong.join("; ") || "nothing"}, repair: ${JSON.stringify(result.repair) ?? "none"}, refused ${result.refused}, tokens ${result.tokensIn}+${result.tokensOut}, ${result.problems.join("; ")}`);
-  if (result.refused) break;
+  console.log(`${number}: ${result.booked ?? 0}/${result.parts} booked, ${result.seconds}s, ${result.calls} calls, wrong: ${result.wrong.join("; ") || "nothing"}, repair: ${JSON.stringify(result.repair) ?? "none"}, failed calls ${result.failedCalls}, tokens ${result.tokensIn}+${result.tokensOut}, ${result.problems.join("; ")}`);
+  if (result.limited) break;
 }
 await browser.close();
+// `1 0` runs nothing and writes the table again.
+if (to === 0) writeReport(JSON.parse(readFileSync(RESULTS, "utf8")));

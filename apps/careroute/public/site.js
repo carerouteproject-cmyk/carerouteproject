@@ -74,7 +74,7 @@ if (mount.engine) {
   };
   page.isRealCode = (code, role) => bookings.wasGiven(code, isActionRole(role));
   // What a service confirms goes into the plan even when the model forgets to save it.
-  new BookingKeeper(mount.engine.actions, page, (code) => bookings.learnCodes(code)).watch();
+  new BookingKeeper(mount.engine.actions, page, (code) => bookings.learnCodes(code), () => root.querySelectorAll("#ns-msgs .ns-msg.user").length).watch();
   // When a service moves its booking, the rest of the errand is offered a new time.
   const errand = new ErrandWatch(root, page);
   errand.watch();

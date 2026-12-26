@@ -11,7 +11,7 @@ export const EARLY_MINUTES = 15;
 const RIDE_NEAR_MINUTES = 180;
 
 /** Before and after an appointment the visitor is on the way, when no ride says otherwise. */
-const TRAVEL_MINUTES = 60;
+export const TRAVEL_MINUTES = 60;
 
 /** Pickup times are on this grid, in minutes. */
 const PICKUP_GRID = 15;

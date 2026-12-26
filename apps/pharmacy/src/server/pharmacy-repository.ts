@@ -324,12 +324,14 @@ export async function previewChange(
   if (planned.field !== "deliveryWindow") {
     return planned;
   }
-  // The next window with room, so the page can offer it.
+  // The next days' windows come first: later the same day the visitor may still be out, and
+  // this site does not know. Never the window the delivery already has.
+  const [booked] = await getDb().select({ date: orders.serviceDate, window: orders.deliveryWindow }).from(orders).where(eq(orders.code, input.code)).limit(1);
   const noon = new Date(`${input.date}T12:00:00Z`).getTime();
-  for (let day = 0; day <= 3; day += 1) {
+  for (const day of [1, 2, 3, 0]) {
     const date = new Date(noon + day * 86_400_000).toISOString().slice(0, 10);
     for (const deliveryWindow of day ? DELIVERY_WINDOW_IDS : DELIVERY_WINDOW_IDS.slice(DELIVERY_WINDOW_IDS.indexOf(input.deliveryWindow) + 1)) {
-      if ((await planChange({ ...input, date, deliveryWindow }, now, getDb())).ok) {
+      if ((date !== booked?.date || deliveryWindow !== booked.window) && (await planChange({ ...input, date, deliveryWindow }, now, getDb())).ok) {
         return { ...planned, instead: { date, deliveryWindow } };
       }
     }

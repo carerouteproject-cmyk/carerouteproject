@@ -19,6 +19,9 @@ describe("wantsIn", () => {
   it("does not take a destination, a question or something the visitor has for a request", () => {
     expect(wantsIn("I need a ride to my cardiology appointment on Monday").add).toEqual(["transport"]);
     expect(wantsIn("I have an appointment on Tuesday, I need a van").add).toEqual(["transport"]);
+    expect(wantsIn("I need a driver who walks me to the door").add).toEqual(["transport"]);
+    expect(wantsIn("I need a standard car to take me there").add).toEqual(["transport"]);
+    expect(wantsIn("I need a doctor for my heart. My daughter drives me.").add).toEqual(["health_care"]);
     expect(wantsIn("Is my ride booked?").add).toEqual([]);
     expect(wantsIn("What time does the pharmacy open?").add).toEqual([]);
     expect(wantsIn("Yes, book it").add).toEqual([]);

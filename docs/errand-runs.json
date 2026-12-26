@@ -1,0 +1,857 @@
+[
+  {
+    "number": 1,
+    "says": "I live in Lakeshore. I need a cardiology appointment next week, a wheelchair van to get there, and my blood pressure monitor delivered.",
+    "parts": 3,
+    "at": "2026-12-26T18:30:53.797Z",
+    "seconds": 86,
+    "wrong": [],
+    "booked": 3,
+    "repair": {
+      "from": "2026-12-28T10:30",
+      "to": "2026-12-29T14:00",
+      "moved": 1,
+      "fits": true
+    },
+    "messages": 2,
+    "calls": 17,
+    "tokensIn": 79385,
+    "tokensOut": 5574,
+    "failedCalls": 0,
+    "limited": false,
+    "problems": [],
+    "plan": [
+      {
+        "role": "health_care",
+        "title": "Appointment with Dr. Hana Sato",
+        "startsAt": "2026-12-29T14:00",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "transport",
+        "title": "Accessible van",
+        "startsAt": "2026-12-29T13:15",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "pharmacy",
+        "title": "1 × Talking blood pressure monitor",
+        "startsAt": "2026-12-28T12:00",
+        "status": "ordered",
+        "verified": true
+      }
+    ]
+  },
+  {
+    "number": 2,
+    "says": "My mother needs an eye doctor next week, an assisted ride from Old Town, and paracetamol delivered.",
+    "parts": 3,
+    "at": "2026-12-26T18:32:24.390Z",
+    "seconds": 83,
+    "wrong": [],
+    "booked": 3,
+    "repair": {
+      "from": "2026-12-30T09:30",
+      "to": "2026-12-30T11:30",
+      "moved": 2,
+      "fits": true
+    },
+    "messages": 2,
+    "calls": 15,
+    "tokensIn": 65699,
+    "tokensOut": 4907,
+    "failedCalls": 0,
+    "limited": false,
+    "problems": [],
+    "plan": [
+      {
+        "role": "health_care",
+        "title": "Appointment with Dr. Priya Raman",
+        "startsAt": "2026-12-30T11:30",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "transport",
+        "title": "Assisted care ride",
+        "startsAt": "2026-12-30T10:45",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "pharmacy",
+        "title": "1 × Paracetamol 500 mg",
+        "startsAt": "2026-12-30T15:00",
+        "status": "ordered",
+        "verified": true
+      }
+    ]
+  },
+  {
+    "number": 3,
+    "says": "I need a physiotherapist next week, a ride from Hillcrest because I stay in my wheelchair, and eye drops for dry eyes delivered to my home.",
+    "parts": 3,
+    "at": "2026-12-26T18:33:53.119Z",
+    "seconds": 69,
+    "wrong": [],
+    "booked": 3,
+    "repair": {
+      "from": "2026-12-28T09:00",
+      "to": "2026-12-28T14:30",
+      "moved": 2,
+      "fits": true
+    },
+    "messages": 2,
+    "calls": 14,
+    "tokensIn": 62836,
+    "tokensOut": 4995,
+    "failedCalls": 0,
+    "limited": false,
+    "problems": [],
+    "plan": [
+      {
+        "role": "health_care",
+        "title": "Appointment with Dr. Mateo Silva",
+        "startsAt": "2026-12-28T14:30",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "transport",
+        "title": "Accessible van",
+        "startsAt": "2026-12-28T13:00",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "pharmacy",
+        "title": "1 × Lubricating eye drops",
+        "startsAt": "2026-12-28T09:00",
+        "status": "ordered",
+        "verified": true
+      }
+    ]
+  },
+  {
+    "number": 4,
+    "says": "Book me a heart doctor next week and a van that takes my wheelchair.",
+    "parts": 2,
+    "at": "2026-12-26T18:35:07.711Z",
+    "seconds": 104,
+    "wrong": [],
+    "booked": 2,
+    "repair": {
+      "from": "2026-12-28T10:30",
+      "to": "2026-12-29T14:30",
+      "moved": 1,
+      "fits": true
+    },
+    "messages": 3,
+    "calls": 17,
+    "tokensIn": 81716,
+    "tokensOut": 5952,
+    "failedCalls": 0,
+    "limited": false,
+    "problems": [],
+    "plan": [
+      {
+        "role": "health_care",
+        "title": "Appointment with Dr. Hana Sato",
+        "startsAt": "2026-12-29T14:30",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "transport",
+        "title": "Accessible van",
+        "startsAt": "2026-12-29T13:45",
+        "status": "booked",
+        "verified": true
+      }
+    ]
+  },
+  {
+    "number": 5,
+    "says": "I need a check-up with a general doctor next week, a ride there from Eastgate, and a weekly pill organizer delivered.",
+    "parts": 3,
+    "at": "2026-12-26T18:36:54.720Z",
+    "seconds": 77,
+    "wrong": [],
+    "booked": 3,
+    "repair": {
+      "from": "2026-12-28T09:30",
+      "to": "2026-12-28T11:30",
+      "moved": 2,
+      "fits": true
+    },
+    "messages": 2,
+    "calls": 15,
+    "tokensIn": 69462,
+    "tokensOut": 4782,
+    "failedCalls": 0,
+    "limited": false,
+    "problems": [],
+    "plan": [
+      {
+        "role": "health_care",
+        "title": "Appointment with Dr. Lucas Moreau",
+        "startsAt": "2026-12-28T11:30",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "transport",
+        "title": "Standard car",
+        "startsAt": "2026-12-28T10:45",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "pharmacy",
+        "title": "1 × Weekly pill organizer, large print",
+        "startsAt": "2026-12-28T15:00",
+        "status": "ordered",
+        "verified": true
+      }
+    ]
+  },
+  {
+    "number": 6,
+    "says": "Can you get me an eye exam next week and a normal ride there? I live in Northside.",
+    "parts": 2,
+    "at": "2026-12-26T18:38:17.809Z",
+    "seconds": 62,
+    "wrong": [],
+    "booked": 2,
+    "repair": {
+      "from": "2026-12-28T09:00",
+      "to": "2026-12-29T14:00",
+      "moved": 1,
+      "fits": true
+    },
+    "messages": 2,
+    "calls": 13,
+    "tokensIn": 52909,
+    "tokensOut": 3217,
+    "failedCalls": 1,
+    "limited": false,
+    "problems": [],
+    "plan": [
+      {
+        "role": "health_care",
+        "title": "Appointment with Dr. Priya Raman",
+        "startsAt": "2026-12-29T14:00",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "transport",
+        "title": "Standard car",
+        "startsAt": "2026-12-29T13:15",
+        "status": "booked",
+        "verified": true
+      }
+    ]
+  },
+  {
+    "number": 7,
+    "says": "I live in Hillcrest. I need a heart doctor next week, a ride with a driver who helps me to the door, and vitamin D delivered.",
+    "parts": 3,
+    "at": "2026-12-26T18:39:24.267Z",
+    "seconds": 93,
+    "wrong": [],
+    "booked": 3,
+    "repair": {
+      "from": "2026-12-28T10:30",
+      "to": "2026-12-29T15:00",
+      "moved": 1,
+      "fits": true
+    },
+    "messages": 2,
+    "calls": 16,
+    "tokensIn": 72342,
+    "tokensOut": 6620,
+    "failedCalls": 0,
+    "limited": false,
+    "problems": [],
+    "plan": [
+      {
+        "role": "health_care",
+        "title": "Appointment with Dr. Hana Sato",
+        "startsAt": "2026-12-29T15:00",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "pharmacy",
+        "title": "1 × Vitamin D3 1000 IU",
+        "startsAt": "2026-12-28T12:00",
+        "status": "ordered",
+        "verified": true
+      },
+      {
+        "role": "transport",
+        "title": "Standard car",
+        "startsAt": "2026-12-29T14:15",
+        "status": "booked",
+        "verified": true
+      }
+    ]
+  },
+  {
+    "number": 8,
+    "says": "I need a physiotherapy appointment next week and ibuprofen delivered to Eastgate.",
+    "parts": 2,
+    "at": "2026-12-26T18:41:01.588Z",
+    "seconds": 77,
+    "wrong": [],
+    "booked": 2,
+    "messages": 2,
+    "calls": 14,
+    "tokensIn": 63389,
+    "tokensOut": 3969,
+    "failedCalls": 0,
+    "limited": false,
+    "problems": [],
+    "plan": [
+      {
+        "role": "health_care",
+        "title": "Appointment with Dr. Mateo Silva",
+        "startsAt": "2026-12-28T15:00",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "pharmacy",
+        "title": "1 × Ibuprofen 200 mg",
+        "startsAt": "2026-12-29T09:00",
+        "status": "ordered",
+        "verified": true
+      }
+    ]
+  },
+  {
+    "number": 9,
+    "says": "I use a wheelchair and live in Old Town. A doctor for my eyes next week, a van, and lubricating eye drops at home please.",
+    "parts": 3,
+    "at": "2026-12-26T18:42:19.598Z",
+    "seconds": 75,
+    "wrong": [],
+    "booked": 3,
+    "repair": {
+      "from": "2026-12-28T09:00",
+      "to": "2026-12-29T14:30",
+      "moved": 1,
+      "fits": true
+    },
+    "messages": 2,
+    "calls": 15,
+    "tokensIn": 66177,
+    "tokensOut": 4946,
+    "failedCalls": 0,
+    "limited": false,
+    "problems": [],
+    "plan": [
+      {
+        "role": "health_care",
+        "title": "Appointment with Dr. Priya Raman",
+        "startsAt": "2026-12-29T14:30",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "transport",
+        "title": "Accessible van",
+        "startsAt": "2026-12-29T13:15",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "pharmacy",
+        "title": "1 × Lubricating eye drops",
+        "startsAt": "2026-12-28T12:00",
+        "status": "ordered",
+        "verified": true
+      }
+    ]
+  },
+  {
+    "number": 10,
+    "says": "My knee hurts when I walk. Get me a physio next week, a car from Lakeshore, and allergy tablets, loratadine, delivered.",
+    "parts": 3,
+    "at": "2026-12-26T18:43:38.752Z",
+    "seconds": 78,
+    "wrong": [],
+    "booked": 3,
+    "repair": {
+      "from": "2026-12-28T10:00",
+      "to": "2026-12-28T16:00",
+      "moved": 1,
+      "fits": true
+    },
+    "messages": 2,
+    "calls": 16,
+    "tokensIn": 72596,
+    "tokensOut": 5168,
+    "failedCalls": 0,
+    "limited": false,
+    "problems": [],
+    "plan": [
+      {
+        "role": "health_care",
+        "title": "Appointment with Dr. Mateo Silva",
+        "startsAt": "2026-12-28T16:00",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "transport",
+        "title": "Standard car",
+        "startsAt": "2026-12-28T15:15",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "pharmacy",
+        "title": "1 × Loratadine 10 mg",
+        "startsAt": "2026-12-28T12:00",
+        "status": "ordered",
+        "verified": true
+      }
+    ]
+  },
+  {
+    "number": 11,
+    "says": "heart doctor next week, wheelchair van from eastgate, pill organizer delivered",
+    "parts": 3,
+    "at": "2026-12-26T18:45:01.148Z",
+    "seconds": 120,
+    "wrong": [],
+    "booked": 3,
+    "repair": {
+      "from": "2026-12-28T09:00",
+      "to": "2026-12-29T11:00",
+      "moved": 1,
+      "fits": true
+    },
+    "messages": 4,
+    "calls": 23,
+    "tokensIn": 116424,
+    "tokensOut": 7918,
+    "failedCalls": 0,
+    "limited": false,
+    "problems": [],
+    "plan": [
+      {
+        "role": "health_care",
+        "title": "Appointment with Dr. Hana Sato",
+        "startsAt": "2026-12-29T11:00",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "transport",
+        "title": "Accessible van",
+        "startsAt": "2026-12-29T10:15",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "pharmacy",
+        "title": "1 × Weekly pill organizer, large print",
+        "startsAt": "2026-12-28T12:00",
+        "status": "ordered",
+        "verified": true
+      }
+    ]
+  },
+  {
+    "number": 12,
+    "says": "Good morning dear. I would like to see a general doctor next week, and somebody to drive me there in a wheelchair van. I live in Hillcrest.",
+    "parts": 2,
+    "at": "2026-12-26T18:47:05.505Z",
+    "seconds": 79,
+    "wrong": [],
+    "booked": 2,
+    "repair": {
+      "from": "2026-12-28T09:00",
+      "to": "2026-12-29T13:30",
+      "moved": 1,
+      "fits": true
+    },
+    "messages": 2,
+    "calls": 14,
+    "tokensIn": 72979,
+    "tokensOut": 4818,
+    "failedCalls": 0,
+    "limited": false,
+    "problems": [],
+    "plan": [
+      {
+        "role": "health_care",
+        "title": "Appointment with Dr. Amara Okafor",
+        "startsAt": "2026-12-29T13:30",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "transport",
+        "title": "Accessible van",
+        "startsAt": "2026-12-29T12:30",
+        "status": "booked",
+        "verified": true
+      }
+    ]
+  },
+  {
+    "number": 13,
+    "says": "I can't see well. I need the eye doctor next week and a driver who walks me to the door. I'm in Eastgate. Also vitamin D to my house.",
+    "parts": 3,
+    "at": "2026-12-26T18:48:29.226Z",
+    "seconds": 86,
+    "wrong": [],
+    "booked": 3,
+    "repair": {
+      "from": "2026-12-29T10:00",
+      "to": "2026-12-29T15:00",
+      "moved": 2,
+      "fits": true
+    },
+    "messages": 2,
+    "calls": 17,
+    "tokensIn": 77303,
+    "tokensOut": 5630,
+    "failedCalls": 0,
+    "limited": false,
+    "problems": [],
+    "plan": [
+      {
+        "role": "health_care",
+        "title": "Appointment with Dr. Priya Raman",
+        "startsAt": "2026-12-29T15:00",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "pharmacy",
+        "title": "1 × Vitamin D3 1000 IU",
+        "startsAt": "2026-12-30T09:00",
+        "status": "ordered",
+        "verified": true
+      },
+      {
+        "role": "transport",
+        "title": "Accessible van",
+        "startsAt": "2026-12-29T14:15",
+        "status": "booked",
+        "verified": true
+      }
+    ]
+  },
+  {
+    "number": 14,
+    "says": "Please arrange a cardiology visit next week, a standard car to take me there, and a blood pressure monitor sent home.",
+    "parts": 3,
+    "at": "2026-12-26T18:50:00.555Z",
+    "seconds": 106,
+    "wrong": [],
+    "booked": 3,
+    "repair": {
+      "from": "2026-12-28T10:00",
+      "to": "2026-12-28T13:00",
+      "moved": 1,
+      "fits": true
+    },
+    "messages": 3,
+    "calls": 16,
+    "tokensIn": 79416,
+    "tokensOut": 6722,
+    "failedCalls": 0,
+    "limited": false,
+    "problems": [],
+    "plan": [
+      {
+        "role": "health_care",
+        "title": "Appointment with Dr. Elias Brandt",
+        "startsAt": "2026-12-28T13:00",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "transport",
+        "title": "Standard car",
+        "startsAt": "2026-12-28T12:15",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "pharmacy",
+        "title": "1 × Talking blood pressure monitor",
+        "startsAt": "2026-12-28T15:00",
+        "status": "ordered",
+        "verified": true
+      }
+    ]
+  },
+  {
+    "number": 15,
+    "says": "My father uses a wheelchair and lives in Northside. He needs a check-up next week, a van to the clinic and paracetamol delivered.",
+    "parts": 3,
+    "at": "2026-12-26T18:51:50.236Z",
+    "seconds": 81,
+    "wrong": [],
+    "booked": 3,
+    "repair": {
+      "from": "2026-12-28T09:00",
+      "to": "2026-12-29T14:30",
+      "moved": 1,
+      "fits": true
+    },
+    "messages": 2,
+    "calls": 15,
+    "tokensIn": 67791,
+    "tokensOut": 5631,
+    "failedCalls": 0,
+    "limited": false,
+    "problems": [],
+    "plan": [
+      {
+        "role": "health_care",
+        "title": "Appointment with Dr. Amara Okafor",
+        "startsAt": "2026-12-29T14:30",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "transport",
+        "title": "Accessible van",
+        "startsAt": "2026-12-29T12:45",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "pharmacy",
+        "title": "1 × Paracetamol 500 mg",
+        "startsAt": "2026-12-28T12:00",
+        "status": "ordered",
+        "verified": true
+      }
+    ]
+  },
+  {
+    "number": 16,
+    "says": "I need a doctor for my heart next week and my loratadine delivered. I live in Lakeshore. My daughter drives me.",
+    "parts": 2,
+    "at": "2026-12-26T18:53:15.846Z",
+    "seconds": 133,
+    "wrong": [
+      "a ride nobody asked for"
+    ],
+    "booked": 2,
+    "messages": 3,
+    "calls": 21,
+    "tokensIn": 104197,
+    "tokensOut": 8304,
+    "failedCalls": 0,
+    "limited": false,
+    "problems": [],
+    "plan": [
+      {
+        "role": "pharmacy",
+        "title": "1 × Loratadine 10 mg",
+        "startsAt": "2026-12-28T15:00",
+        "status": "ordered",
+        "verified": true
+      },
+      {
+        "role": "transport",
+        "title": "Accessible van",
+        "startsAt": "2026-12-28T08:45",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "health_care",
+        "title": "Cardiology with Dr. Hana Sato",
+        "startsAt": "2026-12-28T09:30",
+        "status": "booked",
+        "verified": true
+      }
+    ]
+  },
+  {
+    "number": 17,
+    "says": "Physiotherapy next week, and a wheelchair-accessible van from Old Town so I arrive on time.",
+    "parts": 2,
+    "at": "2026-12-26T18:55:30.485Z",
+    "seconds": 65,
+    "wrong": [],
+    "booked": 2,
+    "repair": {
+      "from": "2026-12-29T09:30",
+      "to": "2026-12-29T11:30",
+      "moved": 1,
+      "fits": true
+    },
+    "messages": 2,
+    "calls": 13,
+    "tokensIn": 58583,
+    "tokensOut": 3918,
+    "failedCalls": 0,
+    "limited": false,
+    "problems": [],
+    "plan": [
+      {
+        "role": "health_care",
+        "title": "Appointment with Dr. Mateo Silva",
+        "startsAt": "2026-12-29T11:30",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "transport",
+        "title": "Accessible van",
+        "startsAt": "2026-12-29T10:45",
+        "status": "booked",
+        "verified": true
+      }
+    ]
+  },
+  {
+    "number": 18,
+    "says": "I live in Northside. General check-up next week, a regular car there and lubricating eye drops delivered.",
+    "parts": 3,
+    "at": "2026-12-26T18:56:39.309Z",
+    "seconds": 90,
+    "wrong": [],
+    "booked": 3,
+    "repair": {
+      "from": "2026-12-28T09:00",
+      "to": "2026-12-29T15:30",
+      "moved": 1,
+      "fits": true
+    },
+    "messages": 2,
+    "calls": 16,
+    "tokensIn": 71729,
+    "tokensOut": 6497,
+    "failedCalls": 0,
+    "limited": false,
+    "problems": [],
+    "plan": [
+      {
+        "role": "health_care",
+        "title": "Appointment with Dr. Amara Okafor",
+        "startsAt": "2026-12-29T15:30",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "transport",
+        "title": "Standard car",
+        "startsAt": "2026-12-29T14:45",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "pharmacy",
+        "title": "1 × Lubricating eye drops",
+        "startsAt": "2026-12-28T12:00",
+        "status": "ordered",
+        "verified": true
+      }
+    ]
+  },
+  {
+    "number": 19,
+    "says": "An eye test next week for my wife, who uses a wheelchair. We live in Hillcrest. We need a van, and a weekly pill box delivered.",
+    "parts": 3,
+    "at": "2026-12-26T18:58:12.769Z",
+    "seconds": 90,
+    "wrong": [],
+    "booked": 3,
+    "repair": {
+      "from": "2026-12-29T10:00",
+      "to": "2026-12-29T16:00",
+      "moved": 2,
+      "fits": true
+    },
+    "messages": 2,
+    "calls": 16,
+    "tokensIn": 70715,
+    "tokensOut": 5884,
+    "failedCalls": 0,
+    "limited": false,
+    "problems": [],
+    "plan": [
+      {
+        "role": "health_care",
+        "title": "Appointment with Dr. Priya Raman",
+        "startsAt": "2026-12-29T16:00",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "transport",
+        "title": "Accessible van",
+        "startsAt": "2026-12-29T15:15",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "pharmacy",
+        "title": "1 × Weekly pill organizer, large print",
+        "startsAt": "2026-12-29T09:00",
+        "status": "ordered",
+        "verified": true
+      }
+    ]
+  },
+  {
+    "number": 20,
+    "says": "Necesito un cardiólogo la semana que viene, una camioneta para mi silla de ruedas desde Lakeshore y vitamina D a domicilio.",
+    "parts": 3,
+    "at": "2026-12-26T18:59:47.761Z",
+    "seconds": 73,
+    "wrong": [],
+    "booked": 3,
+    "repair": {
+      "from": "2026-12-29T09:30",
+      "to": "2026-12-29T11:30",
+      "moved": 2,
+      "fits": true
+    },
+    "messages": 2,
+    "calls": 15,
+    "tokensIn": 69443,
+    "tokensOut": 4992,
+    "failedCalls": 0,
+    "limited": false,
+    "problems": [],
+    "plan": [
+      {
+        "role": "health_care",
+        "title": "Appointment with Dr. Hana Sato",
+        "startsAt": "2026-12-29T11:30",
+        "status": "booked",
+        "verified": true
+      },
+      {
+        "role": "pharmacy",
+        "title": "1 × Vitamin D3 1000 IU",
+        "startsAt": "2026-12-29T15:00",
+        "status": "ordered",
+        "verified": true
+      },
+      {
+        "role": "transport",
+        "title": "Accessible van",
+        "startsAt": "2026-12-29T10:45",
+        "status": "booked",
+        "verified": true
+      }
+    ]
+  }
+]

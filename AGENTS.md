@@ -321,7 +321,10 @@ enters when scrolling reaches it (`RevealWords` does a heading word by word). Th
 visible; only the script hides what is below the screen, and never with reduced motion or Pause.
 Do not mark anything inside the assistant.
 
-**The hero's city** (`apps/careroute/src/components/city`) must look and run the same on every
+**The hero's city** (`apps/careroute/src/components/city`) tells the whole errand in 21 seconds, with no click: one request, the doctor, the van, the
+medicine, then the clinic moves the visit and the rest moves too. `SCENES` in `city-stage.ts` sets when, `CAPTIONS` in `CityHero.tsx` says it, and the
+new times come from `errand-rules.js` through `lib/sample-errand.ts` ("See an example" uses the same). The repair is one part of the story, not
+all of it (the team's choice). It must look and run the same on every
 computer, with or without a graphics card, and never slow the assistant. So the page draws
 it in plain 2D from images (`city*.webp`), which `scripts/render-city.mjs` photographs from
 the three.js scene in `city-3d.ts`. The page never loads three.js: live 3D looked different
@@ -498,7 +501,14 @@ To do, in order:
 the zone is unknown, because the model once made one up). After the visit's code, the coordinator calls transport and pharmacy in one step. The partners' `request_*`
 actions need no quote or lookup first: the clinic takes doctor, date and time; the rides window offers the closest earlier van; the pharmacy lists its product ids in the schema.
 `node scripts/measure-errands.mjs` runs 20 real errands on the local sites, checks each booking against the request, moves the visit and accepts the repairs;
-results in `docs/errand-runs.md`. It costs about one cent an errand. Do not edit app files while it runs: the pages reload.
+results in `docs/errand-runs.md`. It costs about one cent an errand. Do not edit app files while it runs: the pages reload. Run it in one process (two at once hit the
+limit of 20 writes per address) and on a real Postgres, not PGlite.
+Rules in code, each from a mistake seen in those runs: `live-state.js` tells the model when the zone or the needs are unknown, and which parts the visitor did not ask for;
+`BookingKeeper.mustNotStart` stops a second booking of the same thing, or one nobody asked for, until the visitor speaks again; the rides and pharmacy windows, and `previewChange` (`instead`), offer
+the closest free vehicle or delivery window instead of a refusal.
+
+**Public reads of CareRoute** (`apps/careroute/public/bridge/bridge-actions.js`): `get_careroute_info` and `check_times_fit` (do these visit, ride and delivery times fit?).
+Any site may call them. They run in the caller's browser with no model, so they cost nothing, and they never read the visitor's plan or profile.
 
 **The errand repairs itself** (Dec 25, 2026). Protocol `careroute-bookings/v1`, for any business: docs/join-careroute.md.
 Each partner site answers `/.well-known/careroute-bookings.json`, `GET /api/bookings/status` (CORS `*`, by booking code, nothing personal,
@@ -534,7 +544,7 @@ Without it visitors bring a key, as before. Always give that key a spending limi
 **Nightly jobs** on the three partner sites (`CRON_SECRET`): the pharmacy restocks, the clinic adds days, and all erase personal
 details seven days after the visit. **Shared limits** are counted in `guard.counters` (migration 0003); without that table they fall back to memory.
 
-**Tests:** `npm run test:unit`; `npm run test:e2e` with the four sites and the local database up (it refuses any other host).
+**Tests:** `npm run test:unit`; `npm run test:e2e` with the four sites and the local database up (it refuses any other host); `SHOTS=1` also takes the README's pictures.
 Actions: `.github/workflows/check.yml` on every push, `live.yml` every morning.
 
 ## 8. Known gotchas
@@ -552,7 +562,8 @@ Actions: `.github/workflows/check.yml` on every push, `live.yml` every morning.
 
 - PGlite is one session for every connection, so when two sites query it at the same moment it can answer
   "No booking has that code" for one that exists (Dec 25, 2026). `npm run test:e2e` fails now and then because of
-  it on a local machine, at a different step each time; GitHub Actions uses a real Postgres and does not. Judge by Actions.
+  it on a local machine, at a different step each time; GitHub Actions uses a real Postgres and does not. Judge by Actions, or run a real
+  Postgres without installing it: `npm i @embedded-postgres/windows-x64` in a temporary folder, then its `initdb` and `pg_ctl`.
 
 ## 9. Git workflow
 

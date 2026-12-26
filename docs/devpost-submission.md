@@ -39,13 +39,22 @@ there, and my blood pressure monitor delivered."
   sites" reads the public list and connects the ones that work now.
 - **It includes the family**, with a read-only link and a calendar file.
 
-**And when one booking moves, the rest follows.** Most assistants stop at "booked". If the clinic
+**And when one booking moves, the rest follows.** Booking is the easy part. If the clinic
 moves the appointment, the van and the delivery are now wrong. CareRoute notices, says so aloud and
 offers the moves that make the errand fit again, each confirmed on that service's page.
 
 ## Does it work? Twenty real errands
 
-@@RESULTS@@
+We sent twenty differently worded requests to the real assistant with a real model, on December 26,
+2026, and checked every booking against what was asked.
+
+- **19 of 20** errands were booked right, start to finish.
+- **18 of 18** times the clinic then moved the visit, the ride and the delivery were moved to fit.
+- **83 seconds** is the median time, with about one cent of AI for each errand. A script did the clicking,
+  so a person takes longer.
+
+The one mistake: "my daughter drives me", and it booked a van. Code now stops a part nobody asked for,
+and that errand was right when we ran it again.
 
 Every request, time and mistake: docs/errand-runs.md in the repository.
 

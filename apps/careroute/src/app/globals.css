@@ -101,6 +101,29 @@ main > section:not(.board) {
   mask-image: linear-gradient(#000 80%, transparent 99%);
 }
 
+.city {
+  --clash: #b3541e;
+}
+
+[data-theme="dark"] .city {
+  --clash: #f2a772;
+}
+
+/* What the city is telling now. The errand is a sample: the city says so below. */
+.city-caption {
+  position: relative;
+  z-index: 2;
+  min-height: 1.5em;
+  margin: 26px 20px 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.city-caption span {
+  display: inline-block;
+  animation: word-in 0.45s both;
+}
+
 /* Day turns into night, or back. */
 .city-scene[data-changing] canvas {
   opacity: 0;
@@ -128,6 +151,20 @@ main > section:not(.board) {
 
 .pin.on {
   opacity: 1;
+}
+
+.pin strong {
+  color: var(--green);
+  font-weight: 600;
+}
+
+/* A time that stopped fitting, and one that fits again. The words say it too. */
+.pin[data-state="clash"] {
+  outline: 2px solid var(--clash);
+}
+
+.pin[data-state="fits"] {
+  outline: 2px solid var(--green);
 }
 
 .pin b,
@@ -159,6 +196,10 @@ main > section:not(.board) {
 @media (max-width: 600px) {
   .city {
     height: 350px;
+  }
+  .city-caption {
+    margin-inline: 8px;
+    font-size: 1.05rem;
   }
   .pin {
     padding: 8px 13px 8px 8px;

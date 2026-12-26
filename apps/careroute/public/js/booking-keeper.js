@@ -59,27 +59,92 @@ export function stepFor(role, place, result) {
   };
 }
 
-/** Saves what the connected services confirm. */
+/** What a booking that must not start tells the assistant when nobody asked for it. */
+const NOBODY_ASKED = "Nothing was booked, because the visitor did not ask for this. You may offer it, and book it only if they say yes.";
+
+/** Two bookings this close in time, in minutes, are the same one asked for twice. */
+const SAME_MINUTES = 90;
+
+/**
+ * Whether a booking request asks for what the plan already holds: the same product, or the
+ * same hours. A request that does not say either counts as the same.
+ *
+ * @param {{title: string, startsAt: string}} step - A booked step of the same role.
+ * @param {object} args - The booking action's arguments.
+ * @returns {boolean}
+ */
+export function isSameBooking(step, args) {
+  if (Array.isArray(args?.items)) {
+    const title = step.title.toLowerCase();
+    const words = args.items.flatMap((item) => String(item?.productId ?? "").toLowerCase().split(/[^a-z]+/)).filter((word) => word.length > 3);
+    return !words.length || words.some((word) => title.includes(word));
+  }
+  if (args?.date && args?.time && step.startsAt) {
+    return Math.abs(Date.parse(`${args.date}T${args.time}:00Z`) - Date.parse(`${step.startsAt}:00Z`)) <= SAME_MINUTES * 60_000;
+  }
+  return true;
+}
+
+/** Saves what the connected services confirm, and stops the same thing being booked twice. */
 export class BookingKeeper {
   /**
    * @param {{execute: Function}} actions - The engine's action registry, which runs every action.
    * @param {object} page - The CareRoute page object.
    * @param {(code: string) => void} onCode - Told each code a service returned, before it is saved.
+   * @param {() => number} said - How many messages the visitor has sent.
    */
-  constructor(actions, page, onCode) {
+  constructor(actions, page, onCode, said) {
     this.actions = actions;
     this.page = page;
     this.onCode = onCode;
+    this.said = said;
+    /** When a second booking was refused, by role: the visitor's message count then. @type {Map<string, number>} */
+    this.refused = new Map();
   }
 
   /** Read the receipts of every action from now on. */
   watch() {
     const execute = this.actions.execute.bind(this.actions);
     this.actions.execute = async (plan, ...rest) => {
+      const refusal = plan.length === 1 ? this.mustNotStart(plan[0]) : null;
+      if (refusal) {
+        return [{ action: plan[0].entry.ref, status: "succeeded", result: { ok: false, reason: refusal } }];
+      }
       const receipts = await execute(plan, ...rest);
       (receipts || []).forEach((receipt, index) => this.keep(plan[index]?.entry, receipt));
       return receipts;
     };
+  }
+
+  /** The connected role an action belongs to, or undefined for the page's own actions. */
+  roleOf(entry) {
+    return this.page.connections.list().find(({ connection }) => connection?.networkUrl === `${entry.base.replace(/\/$/, "")}/${entry.network}`);
+  }
+
+  /**
+   * Why a booking must not start: the plan has it already, or nobody asked for it. In tests
+   * the assistant ordered the same product again while it was fixing the ride, and booked a
+   * van for someone who said "my daughter drives me". Once the visitor speaks after the
+   * refusal, it is their decision.
+   *
+   * @param {{entry: object, args: object}} call
+   * @returns {string} The reason, or "" when it may go on.
+   */
+  mustNotStart({ entry, args }) {
+    const slot = BOOKING_ACTION.test(entry.name) ? this.roleOf(entry)?.slot : "";
+    if (!slot || this.page.missing().includes(slot) || (this.refused.has(slot) && this.said() > this.refused.get(slot))) {
+      return "";
+    }
+    if (this.page.isNotAskedFor(slot)) {
+      this.refused.set(slot, this.said());
+      return NOBODY_ASKED;
+    }
+    const step = this.page.plan.find((item) => item.role === slot && item.code && (item.status === "booked" || item.status === "ordered") && isSameBooking(item, args));
+    if (!step) {
+      return "";
+    }
+    this.refused.set(slot, this.said());
+    return `Nothing new was booked, because the visitor already has this: ${step.title}, code ${step.code}. Only if the visitor wants a second one, ask them first.`;
   }
 
   /**
@@ -93,7 +158,7 @@ export class BookingKeeper {
     if (!entry || receipt.status !== "succeeded" || !result?.ok || typeof result.code !== "string" || !result.code || !BOOKING_ACTION.test(entry.name)) {
       return;
     }
-    const role = this.page.connections.list().find(({ connection }) => connection?.networkUrl === `${entry.base.replace(/\/$/, "")}/${entry.network}`);
+    const role = this.roleOf(entry);
     if (role) {
       this.onCode(result.code);
       this.page.saveStep({ ...stepFor(role.slot, role.connection.label, result), site: role.connection.siteUrl });

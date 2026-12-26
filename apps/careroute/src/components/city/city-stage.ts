@@ -9,11 +9,19 @@ import { BLOCK_S, BLOCK_T, isPark, Projection, random, river, Route, STOPS, TILT
 import { CityPicture } from "./city-picture";
 
 /** Seconds of one full trip. */
-const LOOP = 13.5;
-/** When each stop's label appears, and when the next one may replace it on a phone. */
-const SHOW_AT = [0.3, 4.6, 9.4] as const;
-const REPLACED_AT = [4.2, 9, LOOP] as const;
-const FADE_AT = 12.7;
+const LOOP = 21.2;
+/**
+ * When each part of the story starts: the visitor asks, the doctor, the van and the
+ * medicine are booked, the clinic moves the visit, the rest moves too, and the van leaves.
+ */
+const SCENES = [0, 2.4, 4.2, 6, 8.2, 11, 13.6] as const;
+/** The label each part is about: a phone has room for one at a time. */
+const FOCUS = [1, 1, 0, 2, 1, 0, 1] as const;
+/** The part in which each label appears. */
+const SHOWN_FROM = [2, 1, 3] as const;
+/** When the van reaches each stop. */
+const REACHED_AT = [0.3, 16.2, 19.4] as const;
+const FADE_AT = 20.4;
 
 /** The colors of the ground and the route, by day and by night. */
 const DAY = {
@@ -58,6 +66,8 @@ export interface StageElements {
   route: HTMLCanvasElement;
   solid: HTMLCanvasElement;
   labels: HTMLElement[];
+  /** Told the part of the story that starts, from 0 to 6. */
+  onScene: (scene: number) => void;
 }
 
 /** Ease in and out, from 0 to 1. */
@@ -71,6 +81,7 @@ export class CityStage {
   private ratio = 1;
   private readonly path = new Route();
   private clock: number;
+  private scene = -1;
   private running = 0;
   private last = 0;
   private request = 0;
@@ -98,7 +109,7 @@ export class CityStage {
   ) {
     this.night = night;
     this.colors = night ? NIGHT : DAY;
-    this.clock = paused ? 11 : 0;
+    this.clock = paused ? 19.8 : 0;
     this.resizing = new ResizeObserver(() => this.resize());
     this.resizing.observe(elements.frame);
     // Larger text makes the labels wider: keep them inside the frame.
@@ -330,8 +341,14 @@ export class CityStage {
     const now = this.clock;
     const leg = (from: number, to: number) => ease(clamp((now - from) / (to - from)));
     const { path, colors } = this;
-    const travelled = leg(1.2, 4.6) * path.clinicAt + leg(6, 9.4) * (path.total - path.clinicAt);
+    const travelled = leg(13.8, 16.2) * path.clinicAt + leg(17, 19.4) * (path.total - path.clinicAt);
     const fade = 1 - clamp((now - FADE_AT) / 0.8);
+
+    const scene = SCENES.findLastIndex((start) => now >= start);
+    if (scene !== this.scene) {
+      this.scene = scene;
+      this.elements.onScene(scene);
+    }
 
     c.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
     c.clearRect(0, 0, width, height);
@@ -344,7 +361,7 @@ export class CityStage {
     if (travelled > 0) this.drawRoute(c, travelled, colors.route, small ? 4 : 5);
 
     STOPS.forEach((stop, index) => {
-      const reached = now > SHOW_AT[index]!;
+      const reached = now > REACHED_AT[index]!;
       const [x, y] = this.xy(stop.s, stop.t);
       if (reached) {
         const ring = (now * 0.7) % 1;
@@ -363,8 +380,7 @@ export class CityStage {
       c.strokeStyle = colors.route;
       c.lineWidth = 2.5;
       c.stroke();
-      // A phone has room for one label at a time.
-      const shown = reached && now < FADE_AT && (width > 760 || now < REPLACED_AT[index]!);
+      const shown = scene >= SHOWN_FROM[index]! && now < FADE_AT && (width > 760 || FOCUS[scene] === index);
       this.elements.labels[index]?.classList.toggle("on", shown);
     });
 

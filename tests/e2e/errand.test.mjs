@@ -27,7 +27,7 @@ let partnerCall;
 
 before(async () => {
   browser = await openBrowser();
-  context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  context = await browser.newContext({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: process.env.SHOTS ? 2 : 1 });
   requests = await scriptModel(context, ({ tools, last }) => {
     if (partnerCall.says) {
       return { text: partnerCall.says };
@@ -71,6 +71,21 @@ async function book(call, fill) {
   await frame.locator('form:has([name="phone"]) button[type="submit"]').click();
   const role = call.role;
   await page.waitForFunction((slot) => JSON.parse(localStorage.getItem("careroute.plan.v1") || "[]").some((step) => step.role === slot && step.code && step.kind), role, { timeout: 20_000, polling: 250 });
+}
+
+/** With SHOTS=1, photograph a part of the page for the README (docs/images). */
+async function shoot(target, name, width) {
+  if (!process.env.SHOTS) return;
+  // Out of its scrolling panel, so all of it is in the picture.
+  const css = await target.evaluate((element, wide) => {
+    const before = element.style.cssText;
+    element.style.cssText += `;position:fixed;top:8px;left:8px;z-index:99999;width:${wide}px;margin:0;padding:28px;background:#fff`;
+    document.querySelector("header.nav, .nav, body > header")?.style.setProperty("visibility", "hidden");
+    return before;
+  }, width);
+  await target.screenshot({ path: `docs/images/${name}.png` });
+  await target.evaluate((element, before) => (element.style.cssText = before), css);
+  await page.evaluate(() => document.querySelector("header.nav, .nav, body > header")?.style.removeProperty("visibility"));
 }
 
 /** Another zone and day each run: a zone takes only three deliveries in a window. */
@@ -132,6 +147,7 @@ test("books the doctor, the ride and the medicine, and checks each signature", {
   const steps = await plan();
   assert.deepEqual(steps.map((step) => step.kind).sort(), ["appointment", "delivery", "ride"]);
   assert.ok(steps.every((step) => step.verified), "every receipt's signature was checked");
+  await shoot(page.locator("section.card:has(#plan-heading)"), "errand", 370);
 });
 
 test("no name, phone or address ever reached a model or CareRoute", async () => {
@@ -168,6 +184,7 @@ test("the clinic moves the appointment and CareRoute repairs the ride and the de
   // The offer is still there after the page is loaded again.
   await page.reload();
   await page.waitForFunction(() => document.querySelector(".errand-repair:not(.done)"), null, { timeout: 25_000 });
+  await shoot(card, "repair", 560);
   for (const what of ["ride", "delivery"]) {
     const before = (await plan()).find((step) => step.kind === what);
     const opened = context.waitForEvent("page");

@@ -13,7 +13,7 @@ const PARTS = [
     role: "health_care",
     words: /\b(doctors?|appointments?|clinic|check-?ups?|visit|cardiolog\w*|ophthalmolog\w*|physiotherap\w*|physio|gp|specialist|dentist|(heart|eye) (doctor|specialist))\b/i,
   },
-  { role: "transport", words: /\b(rides?|vans?|taxis?|cabs?|transport(ation)?|car to|pick me up|lift to)\b/i },
+  { role: "transport", words: /\b(rides?|vans?|taxis?|cabs?|transport(ation)?|an? (\w+ ){0,2}car|car to|drivers?|pick me up|lift to)\b/i },
   {
     role: "pharmacy",
     words: /\b(pharmacy|medicines?|medications?|pills?|tablets?|prescriptions?|deliver(ed|y)?|eye drops|blood pressure monitor|monitor|paracetamol|ibuprofen)\b/i,
@@ -115,6 +115,19 @@ function satisfied(want, plan, now) {
 export function missingParts(wants, plan, now = Date.now()) {
   const open = wants.filter((want) => now - want.askedAt < WANT_MS && !satisfied(want, plan, now)).map(({ role }) => role);
   return PARTS.map(({ role }) => role).filter((role) => open.includes(role));
+}
+
+/**
+ * The parts the visitor's words did not ask for, once they asked for something: the model
+ * adds a ride to an appointment by itself unless it is told.
+ *
+ * @param {Array<{role: string}>} wants
+ * @param {Array<{role: string}>} plan
+ * @returns {string[]} The parts' names, such as "Ride".
+ */
+export function notAskedFor(wants, plan) {
+  const known = new Set([...wants, ...plan].map(({ role }) => role));
+  return wants.length ? Object.keys(PART_WORDS).filter((role) => !known.has(role)).map((role) => PART_WORDS[role].name) : [];
 }
 
 /** Words that say a part is done: "is booked", "Locked in", "I've arranged". */

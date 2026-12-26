@@ -20,6 +20,9 @@ const EVERY_MS = 20_000;
 /** How long a service may take to answer, in milliseconds: one that hangs must not stop the rest. */
 const ANSWER_MS = 8_000;
 
+/** A service that fails is asked once more after this long, in milliseconds. */
+const RETRY_MS = 1_500;
+
 /** The protocol a service must publish to be asked. */
 const PROTOCOL = "careroute-bookings/v1";
 
@@ -145,7 +148,13 @@ export class ErrandWatch {
     try {
       const url = new URL(about.status, step.site);
       url.searchParams.set("input", JSON.stringify({ code: step.code }));
-      answer = await (await fetch(url, { cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(ANSWER_MS) })).json();
+      const ask = () => fetch(url, { cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(ANSWER_MS) });
+      let response = await ask();
+      if (response.status >= 500) {
+        await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+        response = await ask();
+      }
+      answer = await response.json();
     } catch {
       return;
     }
