@@ -51,8 +51,8 @@ We sent twenty differently worded requests to the real assistant with a real mod
 - **83 seconds** is the median time, with about one cent of AI for each errand. A script did the clicking,
   so a person takes longer.
 
-The one mistake: "my daughter drives me", and it booked a van. Code now stops a part nobody asked for,
-and that errand was right when we ran it again.
+The one mistake is already fixed. The visitor said "my daughter drives me", and it booked a van anyway.
+Code now stops any booking nobody asked for, and the same errand was right when we ran it again.
 
 Every request, time and mistake is in [docs/errand-runs.md](docs/errand-runs.md), and
 `node scripts/measure-errands.mjs` runs them again.
