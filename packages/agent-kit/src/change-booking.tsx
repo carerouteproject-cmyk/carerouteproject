@@ -10,7 +10,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { importPublicModule } from "./react";
 
-/** A preview or a finished change, as the site's API answers. */
+/**
+ * A preview or a finished change, as the site's API answers. A refused preview may hold
+ * values that would work instead, such as an earlier time.
+ */
 type Answer = { ok: true; current?: string; next: string } | { ok: false; reason: string };
 
 /** Props of {@link ChangeBooking}. */
@@ -51,6 +54,8 @@ export function ChangeBooking({ siteName, what, api, fields, children, words = S
   const [busy, setBusy] = useState(false);
   /** True while the site checks the time just chosen: the button waits for the answer. */
   const [checking, setChecking] = useState(false);
+  /** Why the time below is not the one asked for. */
+  const [replaced, setReplaced] = useState("");
   const spoken = useRef(false);
   const button = useRef<HTMLButtonElement>(null);
   const focused = useRef(false);
@@ -84,6 +89,12 @@ export function ChangeBooking({ siteName, what, api, fields, children, words = S
     fetch(`${api}?input=${encodeURIComponent(JSON.stringify(values))}`, { cache: "no-store", signal: stop.signal })
       .then((response) => response.json())
       .then((body) => {
+        // The time that fits the errand is taken: offer the site's own closest one, once.
+        if (!body.ok && body.instead && !spoken.current && !replaced) {
+          setReplaced("Nothing is free at that time. This is the closest one that is.");
+          setValues({ ...values, ...body.instead });
+          return;
+        }
         const shown = read(body);
         setAnswer(shown);
         setChecking(false);
@@ -91,7 +102,7 @@ export function ChangeBooking({ siteName, what, api, fields, children, words = S
           spoken.current = true;
           void sayThroughOpener(
             shown.ok
-              ? `${siteName}. Your ${what} is now ${shown.current}. Move it to ${shown.next}? Press Enter to move it, or close this window to leave it.`
+              ? `${siteName}. ${replaced ? `${replaced} ` : ""}Your ${what} is now ${shown.current}. Move it to ${shown.next}? Press Enter to move it, or close this window to leave it.`
               : `${siteName}. ${shown.reason}`,
           );
         }
@@ -144,6 +155,7 @@ export function ChangeBooking({ siteName, what, api, fields, children, words = S
     <div className="change-card">
       <h1>Move your {what}</h1>
       <p>Code {values.code}. Nothing changes until you press the button.</p>
+      {replaced && answer?.ok ? <p>{replaced}</p> : null}
       {answer?.ok ? (
         <dl className="change-times" role="status">
           <div>
@@ -161,7 +173,10 @@ export function ChangeBooking({ siteName, what, api, fields, children, words = S
       {answer && !answer.ok ? <p role="alert">{answer.reason}</p> : null}
       <fieldset className="change-fields">
         <legend>Choose another time</legend>
-        {children(values, (name, value) => setValues({ ...values, [name]: value }))}
+        {children(values, (name, value) => {
+          setReplaced("");
+          setValues({ ...values, [name]: value });
+        })}
       </fieldset>
       {/* Drawn once the change is known to be possible, so its focus means "ready". */}
       {answer?.ok ? (

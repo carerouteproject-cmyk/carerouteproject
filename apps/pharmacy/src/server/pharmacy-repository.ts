@@ -313,9 +313,28 @@ async function planChange(input: DeliveryChangeInput, now: Date, executor: Execu
  * @param input - The order's code, new day and window.
  * @param now - The current instant; injectable for tests.
  */
-export async function previewChange(input: DeliveryChangeInput, now: Date = new Date()): Promise<Result<{ current: string; next: string }>> {
+export async function previewChange(
+  input: DeliveryChangeInput,
+  now: Date = new Date(),
+): Promise<Result<{ current: string; next: string }> & { instead?: { date: string; deliveryWindow: DeliveryWindowId } }> {
   const planned = await planChange(input, now, getDb());
-  return planned.ok ? succeed({ current: planned.current, next: planned.next }) : planned;
+  if (planned.ok) {
+    return succeed({ current: planned.current, next: planned.next });
+  }
+  if (planned.field !== "deliveryWindow") {
+    return planned;
+  }
+  // The next window with room, so the page can offer it.
+  const noon = new Date(`${input.date}T12:00:00Z`).getTime();
+  for (let day = 0; day <= 3; day += 1) {
+    const date = new Date(noon + day * 86_400_000).toISOString().slice(0, 10);
+    for (const deliveryWindow of day ? DELIVERY_WINDOW_IDS : DELIVERY_WINDOW_IDS.slice(DELIVERY_WINDOW_IDS.indexOf(input.deliveryWindow) + 1)) {
+      if ((await planChange({ ...input, date, deliveryWindow }, now, getDb())).ok) {
+        return { ...planned, instead: { date, deliveryWindow } };
+      }
+    }
+  }
+  return planned;
 }
 
 /**

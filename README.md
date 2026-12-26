@@ -1,113 +1,132 @@
 # CareRoute
 
-**One assistant, many websites, any ability.** CareRoute is an AI assistant that helps
-older people and people with low vision or reduced mobility run errands that span several
-independent websites, by voice or written chat. It books the doctor, arranges an
-accessible ride that arrives on time and orders the medicine, while each website keeps
-its own rules and the visitor's personal details stay on the site they belong to.
+**One assistant, many websites, any ability.** CareRoute is an AI assistant for older people
+and people with low vision or reduced mobility. You ask once, by voice or in writing: *"a heart
+doctor next week, a wheelchair van to get there, and my blood pressure monitor delivered."*
+CareRoute arranges it with each business's own website, and keeps it together afterwards.
+
+**Try it: https://careroute-tau.vercel.app** (no account, no key)
+
+![CareRoute's page: the assistant and the errand it booked](docs/images/errand.png)
 
 Built for the [Cognizant Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/)
-on the [Open Agentic Web](https://github.com/cognizant-ai-labs/agentic-web) runtime: every
-agent runs in the visitor's browser.
+on the [Open Agentic Web](https://github.com/cognizant-ai-labs/agentic-web) runtime: every agent
+runs in the visitor's browser.
+
+## What it does
+
+1. **Understands one request with several parts**, spoken or typed.
+2. **Asks each business's own agent**, after you allow the contact: the clinic for free times
+   with a step-free room, the ride service for a van that arrives 15 minutes early, the
+   pharmacy for a delivery after the visit.
+3. **Books in that business's own window.** You type your name, phone and address there.
+   CareRoute and the AI get back only a code.
+4. **Keeps the errand in one place**, with signed bookings, a calendar file and a read-only
+   link for family.
+5. **Works without looking and without a mouse.** Voice mode is the first Tab stop: everything is
+   read aloud, you choose by voice and confirm with Enter. Large text, dark mode and phone
+   layouts are on every site.
+6. **Connects to any business.** Each role (health care, transport, pharmacy, benefits,
+   documents…) can be filled by any Open Agentic Web site, ours or another team's.
+
+### When one booking moves, the rest follows
+
+Most assistants stop at "booked". In real life the clinic calls and moves the appointment, and
+the van and the delivery are now wrong. CareRoute asks each service about its own booking, sees
+the change, says it aloud and offers the moves that make the errand fit again. You confirm each
+one on that service's page. This is plain, tested code, not the model's judgment, so it does not
+depend on the AI being right.
+
+![After the clinic moves the visit, CareRoute offers to move the ride and the delivery](docs/images/repair.png)
+
+## Measured, not promised
+
+@@RESULTS@@
+
+Every request, time and mistake is in [docs/errand-runs.md](docs/errand-runs.md), and
+`node scripts/measure-errands.mjs` runs them again.
 
 ## The demo city
 
-| Site | What its assistant does |
-| --- | --- |
-| Riverbend Health Clinic | Finds doctors (languages, step-free rooms) and books appointments |
-| Riverbend Rides | Prices and books rides, including wheelchair vans, with "arrive by" planning |
-| Riverbend Pharmacy | Finds products, fills a shared basket, orders for pickup or delivery |
-| CareRoute | Coordinates them for one errand, and connects to any other agentic website |
-
 Riverbend and everyone in it are fictional. No real appointments, rides or orders are made.
 
-## Live demo
-
-Open **https://careroute-tau.vercel.app** and ask for an errand. The partner sites:
-[clinic](https://riverbend-clinic.vercel.app), [rides](https://riverbend-rides.vercel.app),
-[pharmacy](https://riverbend-pharmacy.vercel.app).
+| Site | What its own assistant does |
+| --- | --- |
+| [CareRoute](https://careroute-tau.vercel.app) | Coordinates one errand across the others, or across any other agentic website |
+| [Riverbend Health Clinic](https://riverbend-clinic.vercel.app) | Finds doctors by need, language and step-free room, and books |
+| [Riverbend Rides](https://riverbend-rides.vercel.app) | Prices and books rides, wheelchair vans included, to arrive by a time |
+| [Riverbend Pharmacy](https://riverbend-pharmacy.vercel.app) | Finds products, fills a basket, orders for pickup or delivery |
 
 ## For judges: a five-minute tour
 
-1. Open **https://careroute-tau.vercel.app**. No key and no account: the site pays for a daily
-   allowance. To use your own model instead, press **Connect with Otari** or paste a key (OpenAI,
-   Anthropic, Google, Groq or any OpenAI-compatible endpoint) under "AI model settings".
-2. Press **▶ Try the demo errand** under the greeting. CareRoute asks the clinic for free
-   times with a step-free room, then a wheelchair van that arrives 15 minutes early, then
-   the pharmacy for a home delivery. It shows a consent card before contacting each site.
-3. Each booking opens in that site's own window, where you type the patient's details.
-   CareRoute and the AI never see them; the chat gets only the booking code.
-4. In **My errand**, press **See it at the clinic's front desk** and move the appointment to a
-   later time. Go back to CareRoute: it notices, says so, and offers to move the ride and the
-   delivery. Each move is confirmed on that service's own page.
-5. Open **https://careroute-tau.vercel.app/spec**: CareRoute runs the spec's seven
-   interoperability checks (§6) on itself, in your browser.
-6. Try **🎧 Voice mode** (first Tab stop, or Alt+V): everything is read aloud, you answer by
-   voice, and you confirm a booking with Enter.
+1. Open **https://careroute-tau.vercel.app**. The site pays for a daily allowance of AI. To use your
+   own model, open "AI model settings": **Connect with Otari**, or a key from OpenAI, Anthropic,
+   Google, Groq or any OpenAI-compatible endpoint.
+2. Press **▶ Try the demo errand**. Allow each contact, pick a time, and fill in the form in each
+   service's window (any name will do).
+3. In **My errand**, press **See it at the clinic's front desk** and move the appointment to a later
+   time. Go back to CareRoute: it offers to move the ride and the delivery.
+   Short of time? **See an example** under "How it works" shows a repair with no booking.
+4. Try **🎧 Voice mode** (first Tab stop, or Alt+V).
+5. Open **https://careroute-tau.vercel.app/spec**: CareRoute runs the spec's seven interoperability
+   checks (§6) on itself, in your browser.
 
-## What makes it agentic
+## How it is built
 
-- Four independent Open Agentic Web sites, each with its own `agent-manifest.json`,
-  agent network and browser runtime. All four pass Cognizant's `check_site.mjs`.
-- CareRoute's network coordinates the others through link slots (health care, transport,
-  pharmacy, medication safety, care support, benefits, documents, any other site). A
-  visitor can bind any slot to **any** agentic website, not only Riverbend.
-- **The errand repairs itself.** Services change bookings. CareRoute asks each one about its own
-  booking, checks the signature on the answer, and works out in code, not with the model,
-  what no longer fits.
-- A second agent, `errand_checker`, explains whether the whole errand fits together.
-- **Every listed business can be found:** "Find care sites" reads Cognizant's public list
-  shows the sites about care, checks which ones work now, and connects them.
-- Every agent runs in the visitor's browser. Our servers serve pages, agent files and each
-  business's own API. With the free AI they also pass the model's requests on to Otari.
+- **Four independent Open Agentic Web sites**, each with its own `agent-manifest.json`, agent
+  network (Neuro SAN HOCON) and browser runtime. All four pass Cognizant's `check_site.mjs`.
+- **Two agents in the coordinator.** `careroute_assistant` runs the errand; `errand_checker`
+  explains whether it all fits. The clinic, rides and pharmacy each have their own.
+- **Link slots, not fixed partners.** "Find care sites" reads Cognizant's public list, checks which
+  sites work now, and connects them.
+- **Code decides, the model talks.** What was booked, what is still missing, which codes and
+  prices are real and what no longer fits are all worked out in code.
+- **The servers do what only they can:** serve pages and agent files, run each business's API
+  (transactions with locks, so two people never get the same slot) and pass the free AI's requests
+  on to [Otari](https://otari.ai).
+- Next.js 16, React 19, TypeScript, Postgres on Supabase with Drizzle, Vercel.
 
 ## Security and privacy
 
-- **No irreversible action without the visitor.** Bookings and orders are marked
-  irreversible and open a confirmation in the providing site's own window. By voice, the
-  visitor chooses, then confirms with a key; "always allow" is never accepted by voice.
+- **Nothing irreversible without the visitor.** Every booking and order is confirmed in the
+  providing site's own window. By voice, "always allow" is never accepted.
 - **Consent before contacting a site**, showing the request CareRoute will send.
-- **Injection resistance.** Replies from partner sites and tool results are treated as
-  data, not instructions; a partner can return facts but cannot trigger a booking on its
-  own, because the runtime still asks the visitor.
-- **Personal details stay in the booking window.** When CareRoute books, the visitor types
-  their name, phone and address only in that business's own window, and no model gets them:
-  results return codes. What a visitor writes in a chat does go to the AI provider.
-- **"Booked" is decided by code, not by the model.** The page notes what the visitor asked for
-  and crosses a part off only when a service returned a code. Anything else shows "not booked
-  yet" with a button to book it.
+- **Personal details stay in the booking window.** Agents plan with zones, dates and times. A browser
+  test fails if a name, phone or address reaches a model. What a visitor writes in the chat does
+  go to the AI provider.
+- **"Booked" needs a code.** The page notes what was asked for and crosses a part off only when its
+  service returned a code. Anything else shows "Not booked yet", with a button to book it.
 - **A booking cannot be made up.** Each Riverbend site signs its bookings (ES256); the plan shows
   "Verified" only after CareRoute checked the signature with the site's published key.
-- **Where a chat goes.** With the free AI, messages pass through our server to Otari and its
-  model provider; we do not store them, and the chat goes when the tab closes. With the
-  visitor's own key, they go straight from the browser to their provider, and the chat is kept
-  in that browser under that key.
-- **Tested against a hostile service.** For security reviewers: a test service we run answers every
-  question with a prompt injection. Connected as "Other service", CareRoute passes on its facts and
-  follows none of its orders. Address and results: [docs/devpost-submission.md](docs/devpost-submission.md).
-- **Personal details expire:** each site erases names, phones and addresses seven days after the visit.
-- **Keys:** the visitor's key goes from the browser straight to the provider or Otari,
-  never to our servers.
+- **Partners' answers are data, not instructions.** We run a test service whose every answer is a
+  prompt injection. Connected as "Other service", CareRoute passes on its facts and follows none of
+  its orders. Address and results: [docs/devpost-submission.md](docs/devpost-submission.md).
+- **Where a chat goes.** With the free AI, messages pass through our server to Otari and its model
+  provider; we do not store them, and the chat goes when the tab closes. With the visitor's own
+  key they go straight from the browser to their provider, and the chat stays in that browser.
+- **Personal details expire:** each site erases names, phones and addresses seven days after the
+  visit.
 
-## Built for the community
+## For other builders
 
-- **Voice layer for any agentic site:** `packages/a11y` adds reading aloud, hands-free
-  dictation, spoken choices and keyboard-first navigation to any site built on Cognizant's
-  runtime, with one script tag: `https://careroute-tau.vercel.app/a11y/careroute-a11y.js`.
-- **Accessible booking window:** `packages/agent-kit/browser/partner-window.js`, the window
-  a site opens when another site's assistant books there. Personal details stay on the
-  providing site, and the window is read aloud through the page that opened it.
-
-- **`careroute-bookings/v1`:** two public addresses that let any site's bookings be verified and
-  moved by an assistant. How to add them: [docs/join-careroute.md](docs/join-careroute.md).
+- **A voice for any agentic site.** `packages/a11y` adds reading aloud, dictation, spoken choices and
+  keyboard-first use to any site on Cognizant's runtime:
+  `https://careroute-tau.vercel.app/a11y/careroute-a11y.js`.
+- **`careroute-bookings/v1`.** Two public addresses that let any assistant verify a site's bookings
+  and offer to move them. How to add them: [docs/join-careroute.md](docs/join-careroute.md).
+- **An accessible booking window**, `packages/agent-kit/browser/partner-window.js`, for the moment
+  another site's assistant books on yours. It is read aloud through the page that opened it.
 
 ## Tests
 
-`npm run test:unit` runs the business rules, the write and model limits, the receipts and the
-repair rules. `npm run test:e2e` books, moves and repairs a whole errand in Chrome on the four
-sites, and fails if a name, phone or address reaches a model. The model's answers are
-scripted there, so it needs no key. GitHub Actions runs both on every push, and Cognizant's
-check on the live sites every morning.
+| Command | What it does |
+| --- | --- |
+| `npm run test:unit` | Business rules, write and model limits, receipts, repair rules |
+| `npm run test:e2e` | Books, moves and repairs a whole errand in Chrome on the four sites, with a scripted model |
+| `node scripts/measure-errands.mjs` | Twenty errands with a real model, checked against each request |
+
+GitHub Actions runs the first two on every push, and Cognizant's check on the live sites every
+morning.
 
 ## Run it
 

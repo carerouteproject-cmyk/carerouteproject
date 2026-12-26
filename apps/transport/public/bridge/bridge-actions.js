@@ -58,7 +58,7 @@ class BridgeActions {
     return {
       name: "quote_ride",
       description:
-        "Price a ride between two zones and check a vehicle is free. Returns the pickup and arrival times, travel minutes and the fixed fare, or ok false with a reason. Changes nothing. For an appointment, use timeMeans \"arrive-by\" with its start time.",
+        "Price a ride between two zones and check a vehicle is free. Returns the pickup and arrival times, travel minutes and the fixed fare, or ok false with a reason and what is free instead: one call is enough. Changes nothing. For an appointment, use timeMeans \"arrive-by\" with its start time.",
       effect: "read",
       availability: "bridge",
       callerOrigins: EVERY_SITE,
@@ -68,7 +68,7 @@ class BridgeActions {
         required: RIDE_REQUEST_REQUIRED,
         properties: rideRequestProperties(info),
       },
-      execute: (args) => RidesApi.quote({ passengers: 1, ...args }),
+      execute: (args) => RideWindow.quote({ passengers: 1, ...args }, info),
     };
   }
 }

@@ -2,9 +2,10 @@
  * Runs real errands with a real AI model and writes down what happened, failures included.
  *
  *   node scripts/measure-errands.mjs [from] [to]     one or more of the ERRANDS below
+ *   TRACE=1 node scripts/measure-errands.mjs 4 4     also print every tool the models call
  *
  * It opens CareRoute in Chrome and does what a person would: sends the request, allows each
- * contact, picks the first time offered, and fills the form in each service's own window.
+ * contact, picks one of the times offered, and fills the form in each service's own window.
  * Then it checks the bookings against the request, moves the appointment at the clinic's
  * front desk, and accepts the repairs CareRoute offers.
  *
@@ -66,8 +67,8 @@ const MESSAGE_LIMIT = 8;
 
 /** One visitor, in a clean browser, with one errand. */
 class Visitor {
-  constructor(context, page, errand) {
-    Object.assign(this, { context, page, errand, calls: 0, messages: 0, refused: 0, tokensIn: 0, tokensOut: 0, asked: {}, problems: [] });
+  constructor(context, page, errand, number) {
+    Object.assign(this, { context, page, errand, number, calls: 0, messages: 0, refused: 0, tokensIn: 0, tokensOut: 0, asked: {}, problems: [] });
     page.on("requestfinished", (request) => this.countCall(request));
     this.confirming = (popup) => this.confirm(popup);
     context.on("page", this.confirming);
@@ -92,6 +93,7 @@ class Visitor {
       }
     }
     for (const { name, args } of pieces.filter(Boolean)) {
+      if (process.env.TRACE) console.log(`   ${name} ${args.slice(0, 400)}`);
       if (/^website_request_/.test(name)) this.asked[name.replace("website_request_", "")] = JSON.parse(args || "{}");
     }
   }
@@ -161,10 +163,13 @@ class Visitor {
     const until = Date.now() + ERRAND_LIMIT;
     await this.type(errand.says);
     while (!(await this.done()) && this.messages < MESSAGE_LIMIT && !this.refused && Date.now() < until) {
-      const option = page.locator("#ns-msgs .ns-widget:not(.not-booked, .about-you, .errand-repair, .done) .ns-w-choice:enabled").first();
+      const options = page.locator("#ns-msgs .ns-widget:not(.not-booked, .about-you, .errand-repair, .done)").last().locator(".ns-w-choice:enabled");
+      const choices = await options.count();
+      // People do not all take the first time offered.
+      const option = options.nth(choices && this.messages === 1 ? this.number % choices : 0);
       const skipped = page.locator(".not-booked .ns-w-choice").first();
       const answer = await page.locator("#ns-msgs .ns-msg.bot").last().innerText();
-      if (await option.count()) await this.turn(() => option.click());
+      if (choices) await this.turn(() => option.click());
       else if (/neighbou?rhood|zone|area|barrio|zona/i.test(answer)) await this.type(errand.zone);
       else if (await skipped.count()) await this.turn(() => skipped.click());
       else await this.type("Yes, please go ahead and book it.");
@@ -271,7 +276,7 @@ async function measure(browser, number, specialties) {
   const context = await browser.newContext({ viewport: { width: 1366, height: 900 } });
   context.setDefaultTimeout(15_000);
   const page = await context.newPage();
-  const visitor = new Visitor(context, page, errand);
+  const visitor = new Visitor(context, page, errand, number);
   const result = { number, says: errand.says, parts: visitor.roles.length, at: new Date().toISOString() };
   try {
     await page.goto(SITES.careroute);
@@ -327,7 +332,7 @@ for (let number = from; number <= to; number += 1) {
   const all = [...runs.filter((run) => run.number !== number), result].sort((a, b) => a.number - b.number);
   writeFileSync(RESULTS, `${JSON.stringify(all, null, 2)}\n`);
   if (existsSync(REPORT)) writeReport(all);
-  console.log(`${number}: ${result.booked ?? 0}/${result.parts} booked, ${result.seconds}s, ${result.calls} calls, wrong: ${result.wrong.join("; ") || "nothing"}, repair: ${JSON.stringify(result.repair)}, refused ${result.refused}, tokens ${result.tokensIn}+${result.tokensOut}, ${result.problems.join("; ")}`);
+  console.log(`${number}: ${result.booked ?? 0}/${result.parts} booked, ${result.seconds}s, ${result.calls} calls, wrong: ${result.wrong.join("; ") || "nothing"}, repair: ${JSON.stringify(result.repair) ?? "none"}, refused ${result.refused}, tokens ${result.tokensIn}+${result.tokensOut}, ${result.problems.join("; ")}`);
   if (result.refused) break;
 }
 await browser.close();

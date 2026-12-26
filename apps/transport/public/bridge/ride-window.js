@@ -13,6 +13,12 @@ import { RIDE_REQUEST_REQUIRED, rideRequestProperties } from "../js/ride-schema.
 /** How much earlier than asked a ride may arrive, in minutes. */
 const MOST_EARLIER = 60;
 
+/** A ride type that does everything another does, to offer when that one is taken. */
+const ALSO_DOES = { "accessible-van": "assisted-care" };
+
+/** Said to the assistant with other vehicles, so it does not try them one by one. */
+const ANSWER_NOW = "Do not quote again. Say now, in one short text, that nothing is booked and which of these alternatives are free, with the fare.";
+
 /**
  * Shares one write: booking a ride, with this site's own rules.
  */
@@ -26,7 +32,7 @@ export class RideWindow {
     return {
       name: "request_ride",
       description:
-        "Book a ride. No quote is needed first: when no vehicle is free to arrive by the time asked, the window offers the closest earlier one, up to an hour. A window opens on the Riverbend Rides site, where the visitor sees the fare, checks the ride and types the addresses, name and phone, so never ask for them. It returns once the visitor has confirmed or cancelled there: with ok true, the ride is booked. Returns the ride code, pickup and arrival times, vehicle and fare, or ok false with the reason, such as the visitor cancelling.",
+        "Book a ride. No quote is needed first: when no vehicle is free to arrive by the time asked, the window offers the closest earlier one, up to an hour, or for a wheelchair van an assisted care ride. A window opens on the Riverbend Rides site, where the visitor sees the fare, checks the ride and types the addresses, name and phone, so never ask for them. It returns once the visitor has confirmed or cancelled there: with ok true, the ride is booked. Returns the ride code, pickup and arrival times, vehicle and fare, or ok false with the reason, such as the visitor cancelling.",
       effect: "irreversible",
       availability: "bridge",
       callerOrigins: WRITE_CALLERS,
@@ -46,6 +52,10 @@ export class RideWindow {
             type: "string",
             maxLength: 120,
             description: "Only when the drop-off is a public place, such as a clinic, its address from that site's info. Never a home address.",
+          },
+          sameZone: {
+            type: "boolean",
+            description: "True only when the request itself says that the pickup and the drop-off are in one zone. Leave it out otherwise.",
           },
           assistance: {
             type: "array",
@@ -110,6 +120,47 @@ export class RideWindow {
   }
 
   /**
+   * Vehicles for the same trip, when the one asked for is taken: priced here in one
+   * go, so the assistant does not have to try them one by one.
+   *
+   * @param {object} asked - The ride as asked.
+   * @param {object} info - The service info.
+   * @returns {Promise<object[]>}
+   */
+  static async alternatives(asked, info) {
+    const needsRamp = info.rideTypes.find((type) => type.id === asked.rideTypeId)?.wheelchairAccessible;
+    // The type asked for too: an earlier one may be free.
+    const others = info.rideTypes.filter((type) => type.wheelchairAccessible || !needsRamp);
+    const offers = await Promise.all(others.map((type) => RideWindow.closest({ ...asked, rideTypeId: type.id })));
+    return offers
+      .filter(({ priced }) => priced.ok)
+      .map(({ request, priced: { quote } }) => ({ rideTypeId: request.rideTypeId, name: quote.rideTypeName, time: request.time, pickupAt: quote.pickupAt.label, arrivalAt: quote.arrivalAt.label, fare: quote.fare.label }));
+  }
+
+  /**
+   * A refusal with what is free instead.
+   *
+   * @param {object} asked - The ride as asked.
+   * @param {{reason: string, field?: string}} priced - The refused quote.
+   * @param {object} info - The service info.
+   */
+  static async refusal(asked, priced, info) {
+    const { reason, field } = priced;
+    return field === "time" ? { ok: false, reason, field, alternatives: await RideWindow.alternatives(asked, info), next: ANSWER_NOW } : { ok: false, reason, field };
+  }
+
+  /**
+   * Price a ride for a partner's assistant. Changes nothing.
+   *
+   * @param {object} asked - The ride as asked.
+   * @param {object} info - The service info.
+   */
+  static async quote(asked, info) {
+    const priced = await RidesApi.quote(asked);
+    return priced.ok ? priced : RideWindow.refusal(asked, priced, info);
+  }
+
+  /**
    * Price the ride with this site's rules, then ask the visitor in this window.
    *
    * @param {object} args - The validated request.
@@ -126,10 +177,26 @@ export class RideWindow {
       timeMeans: args.timeMeans,
       passengers: args.passengers ?? 1,
     };
-    const { request, priced } = await RideWindow.closest(asked);
+    // An assistant once put the visitor's own zone in both places.
+    if (asked.fromZone === asked.toZone && !args.sameZone) {
+      return {
+        ok: false,
+        field: "toZone",
+        reason: "Nothing was booked: that ride starts and ends in the same zone. Use the zone of the place the visitor goes to, or ask which it is.",
+      };
+    }
+    let { request, priced } = await RideWindow.closest(asked);
+    const stronger = ALSO_DOES[asked.rideTypeId];
+    if (!priced.ok && priced.field === "time" && stronger) {
+      const offer = await RideWindow.closest({ ...asked, rideTypeId: stronger });
+      if (offer.priced.ok) {
+        ({ request, priced } = offer);
+      }
+    }
     const earlier = request.time !== asked.time;
+    const other = request.rideTypeId !== asked.rideTypeId;
     if (!priced.ok) {
-      return { ok: false, reason: priced.reason };
+      return RideWindow.refusal(asked, priced, info);
     }
     const { quote } = priced;
     // Said on screen and aloud, so a wrong number of people is noticed before booking.
@@ -139,8 +206,9 @@ export class RideWindow {
       title: "Book your ride",
       callerOrigin: context?.callerOrigin,
       pageUrl: RideWindow.pageUrlOf(request, args),
-      task: `${earlier ? "No vehicle was free for the time asked: this is the closest earlier one. " : ""}The trip and the vehicle, for ${people}, are already chosen on the page below: check them, type the addresses, name and phone, and press Book.`,
+      task: `${other ? "No accessible van was free: this is an assisted care ride, a wheelchair van with a trained driver. " : ""}${earlier ? "No vehicle was free for the time asked: this is the closest earlier one. " : ""}The trip and the vehicle, for ${people}, are already chosen on the page below: check them, type the addresses, name and phone, and press Book.`,
       summaryLines: [
+        ...(other ? ["No accessible van was free, so this is an assisted care ride: a wheelchair van with a trained driver."] : []),
         ...(earlier ? ["No vehicle was free for the time asked, so this is the closest earlier one."] : []),
         `Pickup ${quote.pickupAt.label} in ${quote.fromZone}, arriving about ${quote.arrivalAt.label} in ${quote.toZone}.`,
         `${quote.rideTypeName}, fixed fare ${quote.fare.label}, paid to the driver.`,
@@ -158,6 +226,7 @@ export class RideWindow {
         fare: receipt.fare,
         driverHelp: receipt.assistance,
         pickupAdvice: receipt.pickupAdvice,
+        ...(other ? { otherVehicle: "No accessible van was free. The visitor accepted an assisted care ride: a wheelchair van with a trained driver." } : {}),
         ...(earlier ? { earlierThanAsked: "No vehicle was free for the time asked. The visitor accepted this earlier one." } : {}),
         note: "Booked. The visitor typed the addresses and details on the Riverbend Rides page, in its window.",
       }),

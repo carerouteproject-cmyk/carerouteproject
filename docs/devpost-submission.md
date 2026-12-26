@@ -7,8 +7,8 @@ try the site, and they can search entries by keyword, so the key terms are kept 
 
 ## Tagline
 
-One assistant, many websites, any ability: an accessible, voice-first agent that runs a
-care errand across independent Open Agentic Web sites.
+One assistant, many websites, any ability: a voice-first agent that books a care errand across
+independent websites, and keeps it together when one of them changes.
 
 ## Inspiration
 
@@ -17,34 +17,49 @@ transportation, and they are more often older and poorer (Wallace et al., 2005,
 https://doi.org/10.3141/1924-10). The websites do not help: 95.9% of the million most
 visited home pages have accessibility errors a machine can find (WebAIM Million, 2026).
 
-"See a heart doctor" is three of those websites: a clinic, an accessible ride and a
-pharmacy. The open agentic web lets each business keep its own site and rules while one
+"See a heart doctor" is really three websites: a clinic, an accessible ride and a pharmacy. For
+someone who sees little, or cannot use a mouse, that is three forms to fight, and three times that
+have to fit. The open agentic web lets each business keep its own site and rules while one
 assistant coordinates them. No single company has to own the clinic, the van and the pharmacy.
 
 ## What it does
 
-- You ask once, by voice or chat: "a cardiology appointment next week, a wheelchair van to
-  get there, and my blood pressure monitor delivered."
-- CareRoute asks each business's own agent, after a consent card, and books in that
-  business's own window. You type your name there; CareRoute and the AI only get the code.
-- **When a service changes something, the errand repairs itself.** The clinic moves the
-  appointment; CareRoute notices, says so aloud, and offers to move the van and the
-  delivery. Each move is one key press on that service's page.
-- Voice mode is the first Tab stop. Everything is read aloud. You choose by voice and
-  confirm with a key.
-- Family get a read-only link, and the errand goes to any calendar.
+You ask once, by voice or in writing: "a cardiology appointment next week, a wheelchair van to get
+there, and my blood pressure monitor delivered."
+
+- **It asks each business's own agent**, after you allow the contact: a free time with a step-free
+  room, a van that arrives 15 minutes early, a delivery after the visit.
+- **It books in each business's own window.** You type your name there. CareRoute and the AI only
+  get the code.
+- **It works without looking and without a mouse.** Voice mode is the first Tab stop. Everything is
+  read aloud, you choose by voice and confirm with Enter.
+- **It is honest about what is booked.** Code, not the model, decides. A part with no code from its
+  service shows "Not booked yet", with a button to book it.
+- **It connects to any business.** Each role can be filled by any Open Agentic Web site; "Find care
+  sites" reads the public list and connects the ones that work now.
+- **It includes the family**, with a read-only link and a calendar file.
+
+**And when one booking moves, the rest follows.** Most assistants stop at "booked". If the clinic
+moves the appointment, the van and the delivery are now wrong. CareRoute notices, says so aloud and
+offers the moves that make the errand fit again, each confirmed on that service's page.
+
+## Does it work? Twenty real errands
+
+@@RESULTS@@
+
+Every request, time and mistake: docs/errand-runs.md in the repository.
 
 ## Against the four criteria
 
-- **Technological implementation.** Four independent sites, two agents in the coordinator, all
-  seven §6 interoperability checks run live at /spec. Signed bookings, transactions with
-  locks, and a browser test of the whole errand on every push.
-- **Design.** A finished product, not a workbench: four designed sites, dark mode, large text,
-  phone layouts, and a voice layer made to be used without looking.
-- **Potential impact.** Older people and people with low vision or reduced mobility, on the errand
+- **Technological implementation.** Four independent sites, each with its own agents, passing
+  Cognizant's check; the seven §6 interoperability checks run live at /spec; signed bookings,
+  transactions with locks, a browser test of the whole errand on every push.
+- **Design.** Four finished sites with one design system: dark mode, large text, phone layouts, and a
+  voice made to be used without looking.
+- **Potential impact.** Older people and people with low vision or reduced mobility, on an errand
   where missing one part loses the rest. (Add here what the people who tried it said, only if they did.)
-- **Quality of the idea.** Agents that keep an errand whole after the booking, when real life
-  moves one part of it.
+- **Quality of the idea.** One errand across businesses that do not know each other, kept whole after
+  the booking, when real life moves one part of it.
 
 ## How we built it
 
@@ -98,17 +113,35 @@ assistant coordinates them. No single company has to own the clinic, the van and
 - An accessible partner booking window that keeps personal details on the providing site
   and is read aloud through the page that opened it.
 
-## Challenges
+## Challenges we ran into
 
-- Speech recognition dropped numbers ("10 AM") in its final pass; we keep the live words.
-- Browsers forbid speech before a key press, so a blind visitor needs a first Tab stop
-  that turns voice on, and new windows must speak through their opener.
-- Keeping the coordinator's instructions under the 5,000-character budget.
+- **A model that says "booked" when nothing is.** We stopped trying to prompt it away. Code reads the
+  receipts each service returns, and the page shows only those.
+- **Six minutes for one errand.** Each model call takes a few seconds, and an errand took about 50. The
+  plan now goes into the instructions instead of a call, partners accept a booking without a quote
+  first, and the ride and the pharmacy are asked at the same time.
+- **A voice before the first click.** Browsers forbid speech until a key is pressed, so voice mode is the
+  first Tab stop, and booking windows speak through the page that opened them.
+- **Numbers lost in dictation.** Speech recognition dropped "10 AM" in its final pass; we keep the live
+  words.
+
+## Accomplishments we are proud of
+
+- The repair works with no AI at all: the rules are plain functions with tests, so a wrong answer from
+  the model cannot break it.
+- The voice layer, the booking window and the booking protocol work on any site on the runtime, not
+  only ours.
+
+## What we learned
+
+- Let the model talk and let code decide. Each time we moved a decision from the prompt to code, the
+  errand got faster and more reliable.
+- An assistant's job does not end at the booking.
 
 ## What's next
 
-Spanish and other languages, more real partner sites connected through link slots, and
-publishing the voice layer as a package.
+Spanish and other languages in voice mode, more businesses answering `careroute-bookings/v1`, and the
+voice layer as a package.
 
 ## Otari
 

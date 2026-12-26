@@ -27,6 +27,9 @@ import {
 } from "@careroute/domain/transport";
 import type { RideQuote, RideReceipt, RidesInfo } from "./rides-types";
 
+/** How much earlier than asked a moved ride may arrive, in minutes, when no vehicle is free. */
+const MOST_EARLIER = 60;
+
 /** Something that can run a select: the database or an open transaction. */
 type Executor = Pick<Database, "select">;
 
@@ -203,9 +206,26 @@ async function planChange(input: RideChangeInput, now: Date, executor: Executor)
  * @param input - The ride's code and when it is needed now.
  * @param now - The current instant; injectable for tests.
  */
-export async function previewChange(input: RideChangeInput, now: Date = new Date()): Promise<Result<{ current: RideQuote; next: RideQuote }>> {
+export async function previewChange(
+  input: RideChangeInput,
+  now: Date = new Date(),
+): Promise<Result<{ current: RideQuote; next: RideQuote }> & { instead?: { time: string } }> {
   const planned = await planChange(input, now, getDb());
-  return planned.ok ? succeed({ current: planned.current, next: planned.next }) : planned;
+  if (planned.ok) {
+    return succeed({ current: planned.current, next: planned.next });
+  }
+  if (planned.field !== "time" || input.timeMeans !== "arrive-by") {
+    return planned;
+  }
+  // A vehicle that is free a little earlier still arrives on time, so the page can offer it.
+  const [hours = 0, minutes = 0] = input.time.split(":").map(Number);
+  for (let at = hours * 60 + minutes - 15; at >= Math.max(0, hours * 60 + minutes - MOST_EARLIER); at -= 15) {
+    const time = `${String(Math.floor(at / 60)).padStart(2, "0")}:${String(at % 60).padStart(2, "0")}`;
+    if ((await planChange({ ...input, time }, now, getDb())).ok) {
+      return { ...planned, instead: { time } };
+    }
+  }
+  return planned;
 }
 
 /**
