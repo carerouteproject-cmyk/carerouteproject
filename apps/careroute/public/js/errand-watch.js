@@ -12,7 +12,7 @@
 // service publishes and shows "Verified" on the step (protocol careroute-bookings/v1, see
 // packages/agent-kit/src/bookings.ts).
 
-import { clockLabel, dayLabel, localTime, repairsFor } from "./errand-rules.js";
+import { clockLabel, dayLabel, localTime, timeWords } from "./errand-rules.js";
 
 /** How often the services are asked while the page is in view, in milliseconds. */
 const EVERY_MS = 20_000;
@@ -65,6 +65,12 @@ export class ErrandWatch {
     /** What each site publishes about its bookings, read once per visit. @type {Map<string, Promise<object | null>>} */
     this.sites = new Map();
     this.checking = false;
+    /** The live card that offers repairs, and which ones. @type {{node: HTMLElement, key: string} | null} */
+    this.card = null;
+    // Screen readers without voice mode hear the news too: the chat itself is not a live region.
+    this.live = Object.assign(document.createElement("p"), { className: "visually-hidden" });
+    this.live.setAttribute("role", "status");
+    root.append(this.live);
   }
 
   /** Start asking: now, on every return to the page, and every EVERY_MS while it is in view. */
@@ -77,7 +83,10 @@ export class ErrandWatch {
     this.page.subscribe(() => {
       if (this.page.plan.length > steps) check();
       steps = this.page.plan.length;
+      this.sync();
     });
+    // A repair the visitor had not settled when the page closed is offered again.
+    this.sync();
     setInterval(check, EVERY_MS);
     check();
   }
@@ -163,31 +172,57 @@ export class ErrandWatch {
     }
     this.page.learnBooking(step.id, facts);
     // The first answer completes the step; a later, different one is a move.
-    if (before.kind && before.startsAt !== facts.startsAt) {
-      this.tell(before, facts);
+    // sync() speaks for an appointment, from what the plan kept.
+    if (before.kind && before.startsAt !== facts.startsAt && facts.kind !== "appointment") {
+      const words = { ride: "Your ride now picks you up", delivery: "Your delivery now comes from", pickup: "Your order is now ready" }[facts.kind];
+      this.say(`${words} ${dayLabel(facts.startsAt)} at ${clockLabel(facts.startsAt)}. I updated your errand.`);
     }
   }
 
   /**
-   * Say that a booking moved, and offer to move what no longer fits.
-   *
-   * @param {object} before - The step as it was.
-   * @param {{kind: string, startsAt: string}} facts - What the service says now.
+   * Keep the offer in step with the plan. An appointment that moved keeps its first time
+   * (`was`) until everything fits again or the visitor leaves it, so the offer comes back
+   * after a reload, and a second move replaces the first one's buttons.
    */
-  tell(before, facts) {
-    const when = `${dayLabel(facts.startsAt)} at ${clockLabel(facts.startsAt)}`;
-    if (facts.kind !== "appointment") {
-      const words = { ride: "Your ride now picks you up", delivery: "Your delivery now comes from", pickup: "Your order is now ready" }[facts.kind];
-      this.say(`${words} ${when}. I updated your errand.`);
+  sync() {
+    const moved = this.page.plan.filter((step) => step.was && step.kind === "appointment" && step.status !== "cancelled");
+    if (!moved.length) {
+      this.retire();
       return;
     }
-    const repairs = repairsFor(this.page.plan, { stepId: before.id, oldStart: before.startsAt, oldEnd: before.endsAt });
-    const news = `${before.place || "The clinic"} moved your appointment to ${when}. It was ${dayLabel(before.startsAt)} at ${clockLabel(before.startsAt)}.`;
+    const { repairs } = this.page.getSnapshot();
+    const key = JSON.stringify([moved.map((step) => [step.id, step.startsAt]), repairs.map((repair) => [repair.stepId, repair.label])]);
+    if (this.card?.key === key) {
+      return;
+    }
+    const offered = this.card !== null;
+    this.retire();
     if (!repairs.length) {
-      this.say(`${news} The rest of your errand still fits.`);
+      this.say(offered ? "Everything in your errand fits again." : `${ErrandWatch.news(moved)} The rest of your errand still fits.`);
+      this.page.settleMoves();
       return;
     }
-    this.offer(`${news} ${[...new Set(repairs.map((repair) => repair.why))].join(" ")}`, repairs);
+    const rows = moved.map((step) => ["Visit", timeWords(step.was.startsAt, step.startsAt), timeWords(step.startsAt, step.was.startsAt)]);
+    const text = `${ErrandWatch.news(moved)} ${[...new Set(repairs.map((repair) => repair.why))].join(" ")}`;
+    const node = this.offer(text, repairs, { title: "Your visit was moved", rows: [...rows, ...repairs.map(({ name, before, after }) => [name, before, after])] });
+    this.card = { node, key };
+    this.live.textContent = text;
+  }
+
+  /** Close the live card: its buttons belong to times that are no longer right. */
+  retire() {
+    if (this.card) {
+      this.card.node.querySelectorAll("button").forEach((button) => (button.disabled = true));
+      this.card.node.classList.add("done");
+      this.card = null;
+    }
+  }
+
+  /** What moved, in words. */
+  static news(moved) {
+    return moved
+      .map(({ by, place, startsAt, was }) => `${by || place || "The clinic"} moved your appointment to ${dayLabel(startsAt)} at ${clockLabel(startsAt)}. It was ${dayLabel(was.startsAt)} at ${clockLabel(was.startsAt)}.`)
+      .join(" ");
   }
 
   /**
@@ -218,15 +253,27 @@ export class ErrandWatch {
    *
    * @param {string} text - What happened.
    * @param {import("./errand-rules.js").Repair[]} repairs
+   * @param {object} [look]
+   * @param {string} [look.title]
+   * @param {string[][]} [look.rows] - What changes: name, time before, time after.
+   * @returns {HTMLElement} The card.
    */
-  offer(text, repairs) {
+  offer(text, repairs, { title = "Your errand needs a change", rows = [] } = {}) {
     const card = document.createElement("div");
     card.className = "ns-widget errand-repair";
     card.setAttribute("role", "group");
     const make = (tag, className, words) => Object.assign(document.createElement(tag), { className, textContent: words });
-    const title = make("div", "ns-w-head", "Your errand needs a change");
-    title.id = `repair-${crypto.randomUUID()}`;
-    card.setAttribute("aria-labelledby", title.id);
+    const heading = make("div", "ns-w-head", title);
+    heading.id = `repair-${crypto.randomUUID()}`;
+    card.setAttribute("aria-labelledby", heading.id);
+    const changes = make("dl", "repair-rows", "");
+    for (const [name, before, after] of rows) {
+      const row = document.createElement("div");
+      const times = document.createElement("dd");
+      times.append(make("s", "", before), make("span", "visually-hidden", " changes to "), make("b", "", after));
+      row.append(make("dt", "", name), times);
+      changes.append(row);
+    }
     const choices = make("div", "ns-w-choices", "");
     const button = (label, act) => {
       const choice = make("button", "ns-w-choice", "");
@@ -238,37 +285,29 @@ export class ErrandWatch {
     };
     for (const repair of repairs) {
       const step = this.page.plan.find((item) => item.id === repair.stepId);
+      if (!step?.changeUrl) {
+        choices.append(make("p", "ns-w-desc", `Ask ${step?.place || "the service"} to move this one: ${repair.label.replace(/^Move my /, "")}.`));
+        continue;
+      }
       const choice = button(repair.label, () => {
-        const url = new URL(step.changeUrl);
-        // In the hash, so the code never reaches a server log.
-        url.hash = new URLSearchParams({ code: step.code, ...repair.change }).toString();
-        if (!window.open(url.href, "_blank", "popup,width=720,height=820")) {
+        if (!this.page.openRepair(repair)) {
           this.say("Your browser blocked the window. Press Enter on the button to open it.");
           choice.focus();
         }
       });
-      // Done when the service says the booking moved.
-      const stop = this.page.subscribe(() => {
-        const now = this.page.plan.find((item) => item.id === repair.stepId);
-        if (!now || now.startsAt !== step.startsAt) {
-          choice.disabled = true;
-          choice.classList.add("chosen");
-          stop();
-          if (!choices.querySelector("button:not(:disabled):not([data-leave])")) {
-            leave.disabled = true;
-            card.classList.add("done");
-          }
-        }
-      });
     }
-    const leave = button("Leave it as it is", () => {
+    button("Leave it as it is", () => {
       card.querySelectorAll("button").forEach((item) => (item.disabled = true));
       card.classList.add("done");
       this.say("All right, I changed nothing else.");
+      if (this.card?.node === card) {
+        this.card = null;
+        this.page.settleMoves();
+      }
     });
-    leave.dataset.leave = "";
-    card.append(title, make("div", "ns-w-desc", text), choices);
+    card.append(heading, make("div", "ns-w-desc", text), ...(rows.length ? [changes] : []), choices);
     this.add(card);
+    return card;
   }
 
   /** Add one of CareRoute's own lines to the chat. Voice mode reads it like any reply. */
@@ -280,7 +319,10 @@ export class ErrandWatch {
   add(node) {
     const messages = this.root.querySelector("#ns-msgs");
     messages.append(node);
-    // On the next frame, when the card has its full height.
-    requestAnimationFrame(() => (messages.scrollTop = messages.scrollHeight));
+    // On the next frame, when it has its full height. One taller than the chat shows its top.
+    requestAnimationFrame(() => {
+      const top = node.getBoundingClientRect().top - messages.getBoundingClientRect().top + messages.scrollTop;
+      messages.scrollTop = Math.min(messages.scrollHeight, node.offsetHeight > messages.clientHeight ? top - 12 : messages.scrollHeight);
+    });
   }
 }

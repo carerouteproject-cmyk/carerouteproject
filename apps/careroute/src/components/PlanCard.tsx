@@ -5,7 +5,7 @@
  * and share a read-only copy with family (see src/lib/family-share.ts).
  */
 import { useState } from "react";
-import type { CarePageObject, PlanStep } from "@/lib/careroute-page-types";
+import type { CarePageObject, MissingPart, PlanStep, Repair } from "@/lib/careroute-page-types";
 import { calendarFile, downloadCalendar, type CalendarStep } from "@/lib/calendar";
 import { familyLink } from "@/lib/family-share";
 import { Icon, roleIcon } from "./Icon";
@@ -16,17 +16,21 @@ export interface PlanCardProps {
   plan: PlanStep[];
   /** What does not fit together, worked out by code (public/js/errand-rules.js). */
   conflicts: string[];
+  /** The moves that would make it fit. */
+  repairs: Repair[];
+  /** What the visitor asked for and no service has booked. */
+  missing: MissingPart[];
   todayLabel: string;
   /** Today's date, YYYY-MM-DD, stamped on a family link. */
   todayIso: string;
 }
 
-export function PlanCard({ page, plan, conflicts, todayLabel, todayIso }: PlanCardProps) {
+export function PlanCard({ page, plan, conflicts, repairs, missing, todayLabel, todayIso }: PlanCardProps) {
   return (
     <section className="card" aria-labelledby="plan-heading">
       <div className="card-head">
         <h2 id="plan-heading">My errand</h2>
-        {plan.length ? (
+        {plan.length || missing.length ? (
           <button type="button" className="link-button" onClick={() => page.clearPlan()}>
             Clear list
           </button>
@@ -41,7 +45,37 @@ export function PlanCard({ page, plan, conflicts, todayLabel, todayIso }: PlanCa
               <li key={conflict}>{conflict}</li>
             ))}
           </ul>
+          {repairs
+            .filter((repair) => plan.find((step) => step.id === repair.stepId)?.changeUrl)
+            .map((repair) => (
+              <button key={repair.label} type="button" className="btn btn-dark btn-small" onClick={() => page.openRepair(repair)}>
+                {repair.label}
+              </button>
+            ))}
         </div>
+      ) : null}
+      {missing.length ? (
+        <ul className="list missing" aria-label="Not booked yet">
+          {missing.map(({ role, name, book, ask }) => (
+            <li key={role} className="step-row">
+              <Icon name={roleIcon(role)} boxed />
+              <div>
+                <p>
+                  <strong>{name}</strong>
+                </p>
+              </div>
+              <span className="status status-missing">Not booked yet</span>
+              <div className="missing-actions">
+                <button type="button" className="btn btn-dark btn-small" onClick={() => page.askAssistant(ask)}>
+                  {book}
+                </button>
+                <button type="button" className="link-button" onClick={() => page.dropWant(role)}>
+                  I don&apos;t need it<span className="visually-hidden">: {name}</span>
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
       ) : null}
       {plan.length ? (
         <ol className="timeline" aria-live="polite">
@@ -59,7 +93,7 @@ export function PlanCard({ page, plan, conflicts, todayLabel, todayIso }: PlanCa
                 </p>
                 {step.verified ? (
                   <p className="verified">
-                    <Icon name="shield" /> Verified: signed by {step.place || "the service"}
+                    <Icon name="shield" /> Verified: signed by {step.by || step.roleTitle}
                   </p>
                 ) : null}
                 {step.kind === "appointment" && step.site?.includes("clinic") ? (
@@ -88,7 +122,7 @@ export function PlanCard({ page, plan, conflicts, todayLabel, todayIso }: PlanCa
           <AddToCalendar steps={plan.map((step) => ({ ...step, service: step.roleTitle }))} />
           <FamilyShare plan={plan} todayIso={todayIso} />
         </>
-      ) : (
+      ) : missing.length ? null : (
         <p className="empty">Nothing planned yet. Tell the assistant what you need, by voice or by typing.</p>
       )}
     </section>

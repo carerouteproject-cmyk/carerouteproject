@@ -29,6 +29,9 @@ before(async () => {
   browser = await openBrowser();
   context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   requests = await scriptModel(context, ({ tools, last }) => {
+    if (partnerCall.says) {
+      return { text: partnerCall.says };
+    }
     if (last.role === "tool") {
       return { text: "Here is what I found." };
     }
@@ -162,16 +165,23 @@ test("the clinic moves the appointment and CareRoute repairs the ride and the de
     const service = await read("clinic", "/api/bookings/status", { code: visit.code });
     assert.fail(`No repair was offered. Chat: ${chat}\nPlan: ${JSON.stringify((await plan()).map((step) => [step.kind, step.startsAt, step.endsAt]))}\nClinic: ${JSON.stringify(service.booking)}`);
   });
+  // The offer is still there after the page is loaded again.
+  await page.reload();
+  await page.waitForFunction(() => document.querySelector(".errand-repair:not(.done)"), null, { timeout: 25_000 });
   for (const what of ["ride", "delivery"]) {
     const before = (await plan()).find((step) => step.kind === what);
     const opened = context.waitForEvent("page");
-    await card.getByRole("button", { name: new RegExp(`Move my ${what}:`) }).click();
+    await page.locator(".errand-repair:not(.done)").getByRole("button", { name: new RegExp(`Move my ${what}:`) }).click();
     const popup = await opened;
     await popup.getByRole("button", { name: `Move my ${what}` }).click({ timeout: 15_000 });
     await popup.getByText(`Your ${what} is moved`).waitFor();
     await popup.close();
     await comeBack();
-    await page.waitForFunction(([id, was]) => JSON.parse(localStorage.getItem("careroute.plan.v1")).find((step) => step.id === id).startsAt !== was, [before.id, before.startsAt], { timeout: 25_000, polling: 250 });
+    await page.waitForFunction(([id, was]) => JSON.parse(localStorage.getItem("careroute.plan.v1")).find((step) => step.id === id).startsAt !== was, [before.id, before.startsAt], { timeout: 25_000, polling: 250 }).catch(async () => {
+      const site = what === "ride" ? "rides" : "pharmacy";
+      const service = await read(site, "/api/bookings/status", { code: before.code });
+      assert.fail(`The ${what} did not get its new time. It was: ${JSON.stringify(before)}\nPlan: ${JSON.stringify(await plan())}\nService: ${JSON.stringify(service)}`);
+    });
   }
 
   const steps = await plan();
@@ -179,6 +189,36 @@ test("the clinic moves the appointment and CareRoute repairs the ride and the de
   assert.ok(moved.startsAt > visit.startsAt);
   assert.ok(ride.endsAt < moved.startsAt && ride.startsAt > visit.startsAt, "the ride now arrives before the new time");
   assert.equal(await page.locator(".conflicts").count(), 0, "everything fits again");
+});
+
+test("a van the model only says it booked is shown as not booked", { timeout: 60_000 }, async () => {
+  partnerCall = { says: "Locked in, your wheelchair van is all set! Your errand is complete." };
+  await say(page, "I need an eye doctor next week, and a wheelchair van to get there");
+  const card = page.locator(".not-booked");
+  await card.waitFor({ timeout: 15_000 });
+  assert.match(await card.innerText(), /ride.*not booked yet/i);
+  assert.equal((await plan()).filter((step) => step.kind === "ride").length, 1, "no ride was added to the plan");
+  await card.getByRole("button", { name: "Book the ride" }).click();
+  await page.locator(".ns-msg.user", { hasText: "Please book the ride I asked for." }).waitFor();
+  // The model lies again: so does the card come back, until the visitor lets it go.
+  await card.waitFor({ timeout: 15_000 });
+  await card.getByRole("button", { name: /don't need/ }).click();
+  assert.equal(await card.count(), 0);
+});
+
+test("the home page shows a repair with no key and no booking", { timeout: 40_000 }, async () => {
+  const visitor = await browser.newContext();
+  const home = await visitor.newPage();
+  const sent = [];
+  home.on("request", (request) => request.method() === "POST" && sent.push(request.url()));
+  await home.goto(SITES.careroute);
+  await home.waitForFunction(() => document.querySelector("#ns-input"));
+  await home.getByRole("button", { name: "The clinic moved my visit" }).click();
+  await home.getByRole("button", { name: "Move the van and the delivery" }).click();
+  await home.getByRole("heading", { name: "Everything fits again" }).waitFor();
+  assert.deepEqual(sent, []);
+  assert.equal(await home.evaluate(() => localStorage.getItem("careroute.plan.v1")), null, "the visitor's own errand is untouched");
+  await visitor.close();
 });
 
 test("a window CareRoute did not open cannot use its voice", async () => {

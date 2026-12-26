@@ -13,7 +13,7 @@ const PROMISES: Array<{ icon: IconName; title: string; text: string }> = [
   { icon: "shield", title: "Nothing without your yes", text: "You confirm every booking yourself, on that site's own page." },
   { icon: "link", title: "It asks before it contacts", text: "You see what CareRoute will ask each site, and you can say no." },
   { icon: "document", title: "Signed bookings", text: "CareRoute checks each site's signature before it shows “Verified”." },
-  { icon: "heart", title: "Your chats are yours", text: "They go when you close the tab, or stay in this browser under your own AI key." },
+  { icon: "heart", title: "What the AI reads", text: "What you write in the chat goes to an AI provider. We store no chats. Type your name, phone and address only in the booking window." },
 ];
 
 /** How long each label travels, in seconds: three details, then the code, then again. */
@@ -36,11 +36,11 @@ export function DataPaths() {
   return (
     <>
       <p className="visually-hidden">
-        Your name, phone and address go only to the site you book with. CareRoute and the AI get the booking code and the time.
+        What you type in the booking window, such as your name, phone and address, goes only to the site you book with. CareRoute and the AI get the booking code and the time.
       </p>
       <div className="paths" aria-hidden="true" data-reveal="up">
         <div className="path-card path-you">
-          <strong>You type</strong>
+          <strong>You type in its window</strong>
           {DETAILS.map((detail) => (
             <div key={detail} className="path-field">
               {detail}
@@ -58,7 +58,7 @@ export function DataPaths() {
         <div className="path-card path-end">
           <Icon name="shield" boxed />
           <strong>CareRoute and the AI</strong>
-          <p>Get the code and the time. Never your details.</p>
+          <p>Get the code and the time, not what you typed there.</p>
         </div>
       </div>
       <ul className="promises">

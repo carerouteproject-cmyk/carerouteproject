@@ -1182,7 +1182,10 @@ export class VoiceLayer {
    */
   focusGroup(buttons) {
     const live = buttons.filter((button) => !button.disabled);
-    if (!this.voiceMode || !live.length) {
+    // Someone who is writing a message keeps the keyboard; Tab still reaches the card.
+    const { input } = this.elements;
+    const writing = document.activeElement === input && input.value.trim() !== "";
+    if (!this.voiceMode || !live.length || writing) {
       return;
     }
     live.forEach((button, index) => {

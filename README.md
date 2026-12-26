@@ -43,7 +43,7 @@ Open **https://careroute-tau.vercel.app** and ask for an errand. The partner sit
 5. Open **https://careroute-tau.vercel.app/spec**: CareRoute runs the spec's seven
    interoperability checks (§6) on itself, in your browser.
 6. Try **🎧 Voice mode** (first Tab stop, or Alt+V): everything is read aloud, you answer by
-   voice, and you confirm a booking with Enter. It works with your eyes closed.
+   voice, and you confirm a booking with Enter.
 
 ## What makes it agentic
 
@@ -58,8 +58,8 @@ Open **https://careroute-tau.vercel.app** and ask for an errand. The partner sit
 - A second agent, `errand_checker`, explains whether the whole errand fits together.
 - **Every listed business can be found:** "Find care sites" reads Cognizant's public list
   shows the sites about care, checks which ones work now, and connects them.
-- Every agent runs in the visitor's browser. Our servers only serve pages, agent files and
-  each business's own API.
+- Every agent runs in the visitor's browser. Our servers serve pages, agent files and each
+  business's own API. With the free AI they also pass the model's requests on to Otari.
 
 ## Security and privacy
 
@@ -70,12 +70,18 @@ Open **https://careroute-tau.vercel.app** and ask for an errand. The partner sit
 - **Injection resistance.** Replies from partner sites and tool results are treated as
   data, not instructions; a partner can return facts but cannot trigger a booking on its
   own, because the runtime still asks the visitor.
-- **Personal data never reaches the AI.** Agents plan with zones, ids, dates and times.
-  Names and phone numbers are typed only in each site's window; results return codes.
+- **Personal details stay in the booking window.** When CareRoute books, the visitor types
+  their name, phone and address only in that business's own window, and no model gets them:
+  results return codes. What a visitor writes in a chat does go to the AI provider.
+- **"Booked" is decided by code, not by the model.** The page notes what the visitor asked for
+  and crosses a part off only when a service returned a code. Anything else shows "not booked
+  yet" with a button to book it.
 - **A booking cannot be made up.** Each Riverbend site signs its bookings (ES256); the plan shows
   "Verified" only after CareRoute checked the signature with the site's published key.
-- **Nobody else can read a chat.** Without a key it lasts for the tab's session. With one, it is
-  kept in that browser under that key. Our servers store no chat.
+- **Where a chat goes.** With the free AI, messages pass through our server to Otari and its
+  model provider; we do not store them, and the chat goes when the tab closes. With the
+  visitor's own key, they go straight from the browser to their provider, and the chat is kept
+  in that browser under that key.
 - **Tested against a hostile service.** For security reviewers: a test service we run answers every
   question with a prompt injection. Connected as "Other service", CareRoute passes on its facts and
   follows none of its orders. Address and results: [docs/devpost-submission.md](docs/devpost-submission.md).

@@ -86,7 +86,7 @@ export function CarePanel() {
         <AssistantSection
           heading="Your assistant"
           intro="Try “a heart doctor next week, a wheelchair van there and my pills delivered”."
-          note="Your messages go to an AI provider: the one you connect, or the one this site pays for. Nothing is booked without your yes. Only you can read your chats: they go when you close this tab, or stay in this browser under your own AI key."
+          note="Nothing is booked without your yes. With the free AI, your messages pass through our server to an AI provider; we do not store them, and the chat goes when you close this tab. With your own key they go straight to your provider, and the chat stays in this browser."
           ready={page !== null}
           actions={
             <div className="views">
@@ -186,7 +186,7 @@ function View({ id, page, needs }: { id: ViewId; page: CarePageObject; needs: Ca
   const snapshot = usePageSnapshot(page);
   if (id === "services") return <ServicesCard page={page} services={snapshot.services} />;
   if (id === "about-me") return <ProfileCard page={page} profile={snapshot.profile} needs={needs} />;
-  return <PlanCard page={page} plan={snapshot.plan} conflicts={snapshot.conflicts} todayLabel={snapshot.today.label} todayIso={snapshot.today.iso} />;
+  return <PlanCard page={page} plan={snapshot.plan} conflicts={snapshot.conflicts} repairs={snapshot.repairs} missing={snapshot.missing} todayLabel={snapshot.today.label} todayIso={snapshot.today.iso} />;
 }
 
 /** The agents' route, subscribed to the page object. */

@@ -11,10 +11,12 @@
 
 import { Connections } from "./connections.js";
 import { ROLES, ROLE_SLOTS } from "./directory.js";
-import { conflictsIn } from "./errand-rules.js";
+import { learnWants, missingParts, PART_WORDS } from "./errand-needs.js";
+import { conflictsIn, linkRides, repairsFor } from "./errand-rules.js";
 
 const PROFILE_KEY = "careroute.profile.v1";
 const PLAN_KEY = "careroute.plan.v1";
+const WANTS_KEY = "careroute.wants.v1";
 
 /** Needs a visitor can record, as the ids actions take. */
 export const NEEDS = [
@@ -106,6 +108,9 @@ function whenLabel(value) {
 /** Text a visitor may have pasted that looks like a phone number or an email. */
 const PERSONAL_DATA = /(\+?\d[\d\s().-]{6,}\d)|([^\s@]+@[^\s@]+\.[^\s@]+)/;
 
+/** A date such as 2026-12-29, which has as many digits as a phone number but is not one. */
+const ISO_DATE = /\b\d{4}-\d{2}-\d{2}\b/g;
+
 /**
  * The CareRoute panel's state and operations.
  */
@@ -118,6 +123,17 @@ export class CarePage {
     this.version = 0;
     this.profile = readStored(PROFILE_KEY, { zone: "", needs: [], language: "" });
     this.plan = readStored(PLAN_KEY, []);
+    /** The parts of the errand the visitor asked for (errand-needs.js). */
+    this.wants = readStored(WANTS_KEY, []);
+    // Another tab of CareRoute changed the errand: show the same one here.
+    window.addEventListener("storage", (event) => {
+      if (event.key === PLAN_KEY || event.key === WANTS_KEY || event.key === PROFILE_KEY) {
+        this.plan = readStored(PLAN_KEY, []);
+        this.wants = readStored(WANTS_KEY, []);
+        this.profile = readStored(PROFILE_KEY, this.profile);
+        this.changed();
+      }
+    });
     this.connections = new Connections({ base, onChange: () => this.changed() });
     this.snapshot = this.buildSnapshot();
   }
@@ -152,7 +168,58 @@ export class CarePage {
       plan: this.sortedPlan(),
       services: this.connections.list(),
       conflicts: conflictsIn(this.plan),
+      repairs: repairsFor(this.plan),
+      missing: missingParts(this.wants, this.plan).map((role) => ({ role, ...PART_WORDS[role] })),
     };
+  }
+
+  /**
+   * Change the plan, starting from what is stored: another tab may have saved a step
+   * since this one read it.
+   *
+   * @param {(plan: object[]) => object[]} change
+   * @param {string} [changedId] - The step whose own time changed, if one did.
+   */
+  changePlan(change, changedId = "") {
+    this.plan = linkRides(change(linkRides(readStored(PLAN_KEY, this.plan))), changedId);
+    writeStored(PLAN_KEY, this.plan);
+    this.changed();
+  }
+
+  /**
+   * Remember what the visitor asks for in the chat. Only the parts are kept (a doctor, a
+   * ride, a pharmacy order), never the words.
+   *
+   * @param {string} text
+   */
+  hearRequest(text) {
+    const wants = learnWants(this.wants, text, this.plan);
+    if (JSON.stringify(wants) !== JSON.stringify(this.wants)) {
+      this.wants = wants;
+      writeStored(WANTS_KEY, wants);
+      this.changed();
+    }
+  }
+
+  /**
+   * The visitor does not need a part after all.
+   *
+   * @param {string} role
+   */
+  dropWant(role) {
+    this.wants = this.wants.filter((want) => want.role !== role);
+    writeStored(WANTS_KEY, this.wants);
+    this.changed();
+  }
+
+  /** The parts asked for that no service has booked, by role. */
+  missing() {
+    return missingParts(this.wants, this.plan);
+  }
+
+  /** The roles whose service booked or ordered something. */
+  bookedRoles() {
+    return [...new Set(this.plan.filter((step) => step.code && (step.status === "booked" || step.status === "ordered")).map((step) => step.role))];
   }
 
   /** Plan steps by time, undated ones last. */
@@ -201,6 +268,8 @@ export class CarePage {
       })),
       // Worked out by code from what each service confirmed, not by the model.
       conflicts: snapshot.conflicts,
+      // Asked for, and no service has booked it: never say these are done.
+      notBookedYet: snapshot.missing.map(({ name }) => name),
     };
   }
 
@@ -249,8 +318,9 @@ export class CarePage {
     if (input.startsAt && !LOCAL_DATE_TIME.test(input.startsAt)) {
       return { ok: false, field: "startsAt", reason: "Give the time as YYYY-MM-DDTHH:MM, such as 2026-12-22T10:00." };
     }
-    const text = [input.title, input.place, input.code, input.note].filter(Boolean).join(" ");
-    if (PERSONAL_DATA.test(text)) {
+    // The code is checked on its own below: eight digits in one are not a phone number.
+    const text = [input.title, input.place, input.note].filter(Boolean).join(" ");
+    if (PERSONAL_DATA.test(text.replace(ISO_DATE, ""))) {
       return { ok: false, field: "note", reason: "The plan keeps no phone numbers or emails. Leave contact details out." };
     }
     const code = String(input.code || "").trim();
@@ -261,33 +331,38 @@ export class CarePage {
     if (input.stepId && !existing) {
       return { ok: false, field: "stepId", reason: "No plan step has that stepId. Read the plan with website_get_care_plan." };
     }
-    if ((input.status === "booked" || input.status === "ordered") && !this.isRealCode(code) && !(code && existing?.code === code)) {
+    // A planned step with a made-up code would look like a booking too.
+    if ((code || input.status === "booked" || input.status === "ordered") && !this.isRealCode(code, input.role) && !(code && existing?.code === code)) {
       return {
         ok: false,
         field: "code",
         reason: "No service returned that code, so nothing is booked or ordered. Do not say it is. Ask the service to book it, then save the code it returns.",
       };
     }
+    // BookingKeeper may already hold this booking in a step of its own: keep what the service said.
+    const known = existing?.code === code ? existing : (this.plan.find((step) => code && step.code === code && step.role === input.role) ?? existing);
     const step = {
       id: existing?.id || crypto.randomUUID(),
       role: input.role,
       title: String(input.title || "").trim().slice(0, 80),
       // Once the service itself said when it is, the model's own reading does not replace it.
-      startsAt: (existing?.kind && existing.startsAt) || input.startsAt || existing?.startsAt || "",
-      place: String(input.place || existing?.place || "").trim().slice(0, 120),
+      startsAt: (known?.code === code && known?.kind && known.startsAt) || input.startsAt || known?.startsAt || "",
+      place: String(input.place || known?.place || "").trim().slice(0, 120),
       code: code.slice(0, 24),
       status: input.status,
-      note: String(input.note || existing?.note || "").trim().slice(0, 200),
+      note: String(input.note || known?.note || "").trim().slice(0, 200),
       roleTitle: ROLES.find((role) => role.slot === input.role)?.title || input.role,
-      ...this.bookingOf(existing, code),
-      ...(input.site ? { site: input.site } : {}),
+      // When its booking first reached the plan.
+      savedAt: (known?.code === code && known.savedAt) || Date.now(),
+      ...this.bookingOf(known, code),
+      ...(input.site ? { site: input.site, by: input.place } : {}),
     };
     // One booking is one step: a planned step that now has this code replaces the one
     // BookingKeeper saved with it.
-    const others = this.plan.filter((item) => item.id === step.id || !step.code || item.code !== step.code || item.role !== step.role);
-    this.plan = existing ? others.map((item) => (item.id === step.id ? step : item)) : [...others, step];
-    writeStored(PLAN_KEY, this.plan);
-    this.changed();
+    this.changePlan((plan) => {
+      const others = plan.filter((item) => item.id === step.id || !step.code || item.code !== step.code || item.role !== step.role);
+      return others.some((item) => item.id === step.id) ? others.map((item) => (item.id === step.id ? step : item)) : [...others, step];
+    });
     return { ok: true, stepId: step.id, step: { ...step, whenLabel: whenLabel(step.startsAt) } };
   }
 
@@ -301,12 +376,13 @@ export class CarePage {
     if (!step || step.code !== code) {
       return {};
     }
-    const { site, kind, endsAt, over, verified, changeUrl } = step;
-    return { site, kind, endsAt, over, verified, changeUrl };
+    const { site, by, kind, endsAt, over, verified, changeUrl, visit, was } = step;
+    return { site, by, kind, endsAt, over, verified, changeUrl, visit, was };
   }
 
   /**
-   * Keep what a service says about its own booking (errand-watch.js).
+   * Keep what a service says about its own booking (errand-watch.js). An appointment that
+   * moved also keeps `was`, its first time, until the errand fits again.
    *
    * @param {string} stepId
    * @param {{kind: string, startsAt: string, endsAt: string, over: number, verified: boolean, changeUrl: string}} facts
@@ -316,9 +392,9 @@ export class CarePage {
     if (!step || Object.entries(facts).every(([name, value]) => step[name] === value)) {
       return;
     }
-    this.plan = this.plan.map((item) => (item.id === stepId ? { ...item, ...facts } : item));
-    writeStored(PLAN_KEY, this.plan);
-    this.changed();
+    const moved = Boolean(step.kind && step.startsAt !== facts.startsAt);
+    const was = moved && facts.kind === "appointment" ? { was: step.was ?? { startsAt: step.startsAt, endsAt: step.endsAt } } : {};
+    this.changePlan((plan) => plan.map((item) => (item.id === stepId ? { ...item, ...facts, ...was } : item)), moved ? stepId : "");
   }
 
   /**
@@ -326,10 +402,46 @@ export class CarePage {
    * BookingCheck's answer once the assistant runs; before that no model can call this.
    *
    * @param {string} code
+   * @param {string} role - The role of the service that would have given it.
    * @returns {boolean}
    */
   isRealCode(code) {
     return Boolean(code);
+  }
+
+  /**
+   * Send a request in the visitor's name, for the buttons outside the chat. site.js replaces
+   * it once the assistant runs.
+   *
+   * @param {string} _text
+   */
+  askAssistant(_text) {}
+
+  /**
+   * Open the service's own page to move one booking. Nothing changes until the visitor
+   * confirms it there.
+   *
+   * @param {import("./errand-rules.js").Repair} repair
+   * @returns {boolean} False when the browser blocked the window.
+   */
+  openRepair(repair) {
+    const step = this.plan.find((item) => item.id === repair.stepId);
+    if (!step?.changeUrl) {
+      return false;
+    }
+    const url = new URL(step.changeUrl);
+    // In the hash, so the code never reaches a server log.
+    url.hash = new URLSearchParams({ code: step.code, ...repair.change }).toString();
+    return Boolean(window.open(url.href, "_blank", "popup,width=720,height=820"));
+  }
+
+  /**
+   * Forget that appointments moved: the errand fits again, or the visitor leaves it.
+   */
+  settleMoves() {
+    if (this.plan.some((step) => step.was)) {
+      this.changePlan((plan) => plan.map(({ was: _was, ...step }) => step));
+    }
   }
 
   /**
@@ -341,17 +453,15 @@ export class CarePage {
     if (!this.plan.some((step) => step.id === stepId)) {
       return { ok: false, field: "stepId", reason: "No plan step has that stepId." };
     }
-    this.plan = this.plan.filter((step) => step.id !== stepId);
-    writeStored(PLAN_KEY, this.plan);
-    this.changed();
+    this.changePlan((plan) => plan.filter((step) => step.id !== stepId));
     return { ok: true, removed: stepId, note: "Removed from CareRoute's plan only. Cancel the booking itself with the service." };
   }
 
   /** Empty the plan (panel button only). */
   clearPlan() {
-    this.plan = [];
-    writeStored(PLAN_KEY, this.plan);
-    this.changed();
+    this.wants = [];
+    writeStored(WANTS_KEY, []);
+    this.changePlan(() => []);
   }
 }
 

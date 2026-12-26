@@ -73,7 +73,8 @@ assistant coordinates them. No single company has to own the clinic, the van and
   email records away). Tested on Dec 21, 2026 with the demo label and with a neutral
   name: CareRoute relayed the hours and price, contacted no other site, asked for no
   card, and booked nothing.
-- Agents plan with zones, ids, dates and times, never names, phones or addresses.
+- When CareRoute books, names, phones and addresses are typed only in the business's own
+  window and never reach a model. Agents plan with zones, ids, dates and times.
 - Family share: a link holds a read-only copy of the errand (times, places, codes) in its
   fragment, which browsers never send to a server, so CareRoute still stores nothing.
   Both the errand and the family page offer "Add to calendar": an .ics file made in the
@@ -121,7 +122,7 @@ publishing the voice layer as a package.
 ## Video (under 2 minutes, your own voice)
 
 1. 0:00 The figure and the problem in one sentence.
-2. 0:10 Voice mode with Tab. Ask for the errand by voice, eyes closed.
+2. 0:10 Voice mode with Tab. Ask for the errand by voice.
 3. 0:30 Consent card, the clinic's times read aloud, pick one by voice, confirm with Enter.
 4. 0:50 Ride and pharmacy (sped up, say so). The plan, with its Verified marks.
 5. 1:05 The clinic's front desk moves the appointment. CareRoute speaks: the van would be early.

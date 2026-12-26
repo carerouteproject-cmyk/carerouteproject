@@ -13,6 +13,7 @@ import { FindSites } from "@/components/FindSites";
 import { ForBusinesses } from "@/components/ForBusinesses";
 import { HowItWorks } from "@/components/HowItWorks";
 import { Icon } from "@/components/Icon";
+import { RepairDemo } from "@/components/RepairDemo";
 import { CountUp } from "@careroute/agent-kit/count-up";
 import { RevealWords, ScrollReveal } from "@careroute/agent-kit/scroll-reveal";
 import { Logo, SiteNav } from "@/components/SiteNav";
@@ -66,9 +67,7 @@ export default function HomePage() {
               <a className="btn btn-dark" href="#assistant">
                 Start talking <Icon name="down" />
               </a>
-              <a className="btn btn-light" href="#how">
-                See how it works
-              </a>
+              <RepairDemo />
             </div>
           </div>
           <CityHero />

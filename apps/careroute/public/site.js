@@ -9,6 +9,7 @@ import { PeerNames } from "./js/peer-names.js";
 import { BookingCheck } from "./js/booking-check.js";
 import { BookingKeeper } from "./js/booking-keeper.js";
 import { ErrandWatch } from "./js/errand-watch.js";
+import { NotBooked } from "./js/not-booked.js";
 import { VisitorTime } from "./kit/visitor-time.js";
 import { AssistantLayout } from "./kit/assistant-layout.js";
 import { attachVoice } from "./a11y/careroute-a11y.js";
@@ -49,15 +50,26 @@ if (mount.engine) {
   page.connections.attach(mount.engine);
   // Partner cards name the connected site ("Riverbend Health Clinic"), not the slot.
   new PeerNames(root, page.connections).watch();
+  // What the visitor asked for and no service booked, said in the chat with a button.
+  const notBooked = new NotBooked(root, page);
+  notBooked.watch();
+  page.askAssistant = (text) => notBooked.ask(text);
   // A "booked" with a code no partner site returned gets a visible, spoken warning. So does
   // a price or a link that no service gave.
   const bookings = new BookingCheck(root, mount.engine.trace, {
     connectedSites: () => page.connections.list().flatMap(({ connection }) => (connection ? [connection.siteUrl, connection.networkUrl] : [])),
     savedPlan: JSON.stringify(page.getState?.() ?? ""),
+    errand: () => ({ missing: page.missing(), booked: page.bookedRoles() }),
+    warnMissing: (roles) => notBooked.warn(roles),
   });
   bookings.watch();
   // The plan refuses a "booked" step with a made-up code (a model once saved one).
-  page.isRealCode = (code) => bookings.wasGiven(code);
+  // Another team's site gives its codes in words; a site with booking actions, through them.
+  const isActionRole = (role) => {
+    const connection = page.connections.get(role);
+    return Boolean(connection?.sharesActions && !connection.external);
+  };
+  page.isRealCode = (code, role) => bookings.wasGiven(code, isActionRole(role));
   // What a service confirms goes into the plan even when the model forgets to save it.
   new BookingKeeper(mount.engine.actions, page, (code) => bookings.learnCodes(code)).watch();
   // When a service moves its booking, the rest of the errand is offered a new time.

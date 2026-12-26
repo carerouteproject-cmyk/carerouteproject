@@ -16,6 +16,8 @@
 // named a "Riverbend Home Care" site before any pharmacy was asked: a dollar amount or a
 // web address that no service, visitor or saved plan gave gets a note too.
 
+import { leftBehind, partsCalledDone, saysDone } from "./errand-needs.js";
+
 /**
  * A booking or order reference: "CL-7KQ2M9", or "CL-HZTWJQ", which has no digit. Without
  * the hyphen it needs a digit, so a word in capitals is not taken for one.
@@ -23,13 +25,7 @@
 const CODE = /\b(?:[A-Z]{2,3}-[A-Z0-9]{5,10}|(?=[A-Z0-9-]*\d)[A-Z]{1,4}-?[A-Z0-9]{4,10})\b/g;
 
 /** Words that say something already happened. */
-const CLAIM = /\b(booked|reserved|ordered|is confirmed|are confirmed|confirmation (code|number)|booking code|order (code|number))\b/i;
-
-/** Words that say it is done, for a message that gives no code. */
-const DONE = /(^|[.!:✅—-]\s*)((all|your|the) )?(\w+ )?(booked|reserved|ordered)\b|\b(is|are|was|were|has been|have been|it's|you're|i've|i have|we've|now|already)\s+(now |already |been |all )*(booked|reserved|ordered)\b/i;
-
-/** Words that say it is still to come: "once it is booked", "when you want it reserved". */
-const NOT_YET = /\b(when|once|before|after|until|if|want|would|will|can|not|nothing|no|never|yet)\b|n't\b/i;
+const CLAIM = /\b(booked|reserved|ordered|locked in|secured|is confirmed|are confirmed|confirmation (code|number)|booking code|order (code|number))\b/i;
 
 /** Words that say it did not happen, so there is nothing to check. */
 const DENIAL = /\b(nothing (was|is|has been) (booked|ordered)|not (been )?(booked|ordered)|(wasn't|was not|isn't|didn't|did not) (book|order)|no booking)\b/i;
@@ -72,20 +68,30 @@ export function isWindowClaimWithoutCard(text, cardShown) {
 }
 
 /**
- * Whether a message claims a booking that the codes seen so far do not back up.
+ * Whether a message claims a booking that no service backs up.
  *
  * @param {string} text - The assistant's message.
  * @param {Set<string>} seen - Codes that tools returned.
+ * @param {string[]} [booked] - The parts of the errand a service booked (their roles).
  * @returns {boolean}
  */
-export function isUnconfirmedClaim(text, seen) {
+export function isUnconfirmedClaim(text, seen, booked = []) {
+  // "Your van is all set", when no service booked a van, whatever else the message says.
+  const parts = partsCalledDone(text);
+  if (parts.some((role) => !booked.includes(role)) && !DENIAL.test(text)) {
+    const codes = text.match(CODE) || [];
+    // With a real code in the message, only a part that is named without a booking counts.
+    if (!codes.length || booked.length || codes.some((code) => !seen.has(code.toUpperCase()))) {
+      return true;
+    }
+  }
   if (!CLAIM.test(text) || DENIAL.test(text)) {
     return false;
   }
   const codes = text.match(CODE) || [];
   if (!codes.length) {
-    // "It is booked" with no code at all: only a real code backs a booking.
-    return text.split(/(?<=[.!?])\s+|\n+/).some((sentence) => DONE.test(sentence) && !NOT_YET.test(sentence));
+    // "It is booked" with no code and no part named: nothing in the plan could back it.
+    return !parts.length && !booked.length && text.split(/(?<=[.!?])\s+|\n+/).some((sentence) => CLAIM.test(sentence) && saysDone(sentence));
   }
   return codes.some((code) => !seen.has(code.toUpperCase()));
 }
@@ -159,8 +165,13 @@ export class BookingCheck {
    * @param {object} [options]
    * @param {() => string[]} [options.connectedSites] - Web addresses of the connected services.
    * @param {string} [options.savedPlan] - What the page kept from earlier visits, as text.
+   * @param {() => {missing: string[], booked: string[]}} [options.errand] - The parts asked for that
+   *   no service booked, and the parts one did.
+   * @param {(roles: string[]) => void} [options.warnMissing] - Shows that parts are not booked.
    */
-  constructor(root, trace, { connectedSites = () => [], savedPlan = "" } = {}) {
+  constructor(root, trace, { connectedSites = () => [], savedPlan = "", errand = () => ({ missing: [], booked: [] }), warnMissing = () => {} } = {}) {
+    this.errand = errand;
+    this.warnMissing = warnMissing;
     this.messages = root.querySelector("#ns-msgs");
     this.trace = trace;
     this.seen = new Set();
@@ -238,19 +249,23 @@ export class BookingCheck {
   }
 
   /**
-   * Whether a code came from a service or from the visitor, for the errand plan. Another
-   * team's site may use codes of any shape, so its assistant's words count here too.
+   * Whether a code came from a service or from the visitor, for the errand plan. A site that
+   * shares booking actions gives its codes only through them. Another team's site without
+   * them may use codes of any shape, so its assistant's words count.
    *
    * @param {string} code
+   * @param {boolean} [byAction] - Whether the service returns its codes from an action.
    * @returns {boolean}
    */
-  wasGiven(code) {
+  wasGiven(code, byAction = false) {
     const wanted = code.trim().toUpperCase();
     if (!wanted) {
       return false;
     }
     const typed = [...this.messages.querySelectorAll(".ns-msg.user")].map((said) => said.textContent).join(" ");
-    return this.seen.has(wanted) || `${this.serviceWords} ${typed}`.toUpperCase().includes(wanted);
+    // A whole word, so "10" or a piece of another code is not one.
+    const words = `${byAction ? "" : this.serviceWords} ${typed}`.toUpperCase().split(/[^A-Z0-9-]+/);
+    return this.seen.has(wanted) || (wanted.length >= 4 && /\d|-/.test(wanted) && words.includes(wanted));
   }
 
   /**
@@ -265,8 +280,13 @@ export class BookingCheck {
   /** Learn what the visitor wrote and what a reopened chat already said. */
   learnFromChat() {
     for (const said of this.messages.querySelectorAll(".ns-msg.user, [data-restored]")) {
-      this.learn(said.textContent || "");
-      if (said.dataset.restored !== undefined) {
+      const text = said.textContent || "";
+      this.learn(text);
+      if (said.matches(".user")) {
+        // People write "84.20" without the dollar sign.
+        this.learn((text.match(/\b\d+[.,]\d{2}\b/g) || []).map((price) => `$${price.replace(",", ".")}`).join(" "));
+      } else if (!said.matches(".booking-unconfirmed") && !said.nextElementSibling?.matches(".booking-unconfirmed")) {
+        // A message that was flagged when it was written teaches no codes.
         this.learnCodes(said.textContent || "");
       }
     }
@@ -313,7 +333,10 @@ export class BookingCheck {
     let warning = "";
     this.learnFromChat();
     const prices = unknownPrices(text, this.prices);
-    if (isUnconfirmedClaim(text, this.seen)) {
+    const { missing, booked } = this.errand();
+    const waiting = Boolean(message.parentElement.querySelector(".ns-widget:not(.done):not(.errand-repair):not(.not-booked) button:not(:disabled), .ns-consent button:not(:disabled), .ns-action-window button:not(:disabled)"));
+    const forgotten = leftBehind(text, missing, booked, waiting);
+    if (isUnconfirmedClaim(text, this.seen, booked)) {
       warning = UNCONFIRMED_NOTE;
     } else if (isWindowClaimWithoutCard(text, BookingCheck.windowCardSince(message))) {
       warning = NO_WINDOW_NOTE;
@@ -321,6 +344,10 @@ export class BookingCheck {
       warning = priceNote(prices);
     } else if (this.hasUnknownLink([text, ...[...message.querySelectorAll("a[href]")].map((link) => link.href)].join(" "))) {
       warning = UNKNOWN_LINK_NOTE;
+    }
+    // The card says which part is missing and offers to book it, so it comes last.
+    if (forgotten.length) {
+      queueMicrotask(() => this.warnMissing(forgotten));
     }
     if (!warning) {
       return;

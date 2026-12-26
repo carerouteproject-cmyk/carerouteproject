@@ -239,7 +239,8 @@ something before adding more.
 **CareRoute keeps no server data.** Care profile (zone, needs, language), errand plan and
 connections live in `localStorage`. We never ask for or write down names, phones or addresses there.
 
-**Nobody else can read a chat.** The visitor's own AI key is their only account: with one, chats survive closing the page and are listed only
+**Where a chat is kept.** Messages go to the AI provider (through `/api/model/v1` with the model we pay for), so never write that nobody
+else can read them; we store none. The visitor's own AI key is their only account: with one, chats survive closing the page and are listed only
 while that key is connected; with none (the site pays), they last for the tab's session.
 `packages/agent-kit/browser/chat-history.js` wraps the engine's turns and draws a kept chat again; `chat-store.js` keeps the list (`ChatStore.use(key)`:
 `localStorage` under `careroute.chats.v3.<part of the key's hash>`, or `sessionStorage` without a key; what was said, word for word, and the model's memory; 20 chats, 30 days each);
@@ -499,6 +500,17 @@ booked step on load, on focus and every 20 s, verifies the signature ("Verified"
 repairs that `public/js/errand-rules.js` works out (pure functions, tested in `tests/unit`). The model is not involved. A step's `site` is
 set only by BookingKeeper. The code gives access, so `/staff` shows only part of it; the plan links there with the whole code in the hash.
 `website_offer_move` shows the same button when the visitor asks for another time.
+
+The rules read only the saved plan: `linkRides` ties each ride to the visit it serves (`visit`), a moved visit keeps its first time (`was`), and
+`ErrandWatch.sync` draws the card from them, so the offer survives a reload and a second move until it fits or the visitor leaves it.
+
+**"Not booked yet" comes from code.** `public/js/errand-needs.js` notes which parts (doctor, ride, pharmacy) the visitor asked for in the chat
+(`careroute.wants.v1`, roles only, 12 hours) and crosses one off only when the plan holds a booking its service made after that. My errand lists
+the rest, and `not-booked.js` puts a red card in the chat, with a button, when the assistant skips one or says it is done. `BookingCheck` uses the
+same word lists. A site with booking actions gives codes only through them; words of its assistant do not count.
+
+**The hero's "The clinic moved my visit"** (`RepairDemo.tsx`) is a sample errand in a dialog, labelled as made up. It uses `errand-rules.js`, no AI,
+no request to a service, and never touches the visitor's plan.
 
 **Two agents.** `errand_checker` runs only when the visitor asks whether everything fits; the conflicts it reports come from code.
 `/spec` runs the seven §6 checks with the runtime's own functions (`public/js/spec-check.js`).

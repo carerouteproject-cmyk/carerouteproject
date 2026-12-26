@@ -15,7 +15,7 @@
       "sample_queries": [
         "Which cardiologists have a step-free room, and what languages do they speak?",
         "Show me free cardiology appointments next week on the page.",
-        "Book the 10:00 AM slot with Dr. Hana Sato on Tuesday for Maria Lopez, phone 555 0123, with wheelchair access.",
+        "Book the 10:00 AM slot with Dr. Hana Sato on Tuesday, with wheelchair access.",
         "Can you renew my prescription?"
       ]
     }

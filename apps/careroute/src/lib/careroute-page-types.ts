@@ -43,10 +43,37 @@ export interface PlanStep {
   note: string;
   /** What the service itself said about the booking (public/js/errand-watch.js). */
   site?: string;
+  /** The name of the service that gave the code: `place` may be the model's words. */
+  by?: string;
   kind?: "appointment" | "ride" | "delivery" | "pickup";
   endsAt?: string;
+  /** The service's page to move the booking. */
+  changeUrl?: string;
   /** True when the service's signature on its receipt was checked. */
   verified?: boolean;
+}
+
+/** One booking to move, and the time that fits (public/js/errand-rules.js). */
+export interface Repair {
+  stepId: string;
+  label: string;
+  why: string;
+  conflict: string;
+  name: string;
+  before: string;
+  after: string;
+  next: string;
+  change: Record<string, string>;
+}
+
+/** A part of the errand the visitor asked for that no service has booked (public/js/errand-needs.js). */
+export interface MissingPart {
+  role: string;
+  name: string;
+  /** The button's words. */
+  book: string;
+  /** The message the button sends. */
+  ask: string;
 }
 
 /** The panel's immutable snapshot. */
@@ -58,6 +85,9 @@ export interface CareSnapshot {
   services: ServiceRole[];
   /** What does not fit together, in plain sentences. */
   conflicts: string[];
+  /** The moves that would make it fit. */
+  repairs: Repair[];
+  missing: MissingPart[];
 }
 
 /** A refusal or success from a page operation. */
@@ -76,6 +106,10 @@ export interface CarePageObject extends PageStore<CareSnapshot> {
   updateProfile(changes: { zone?: string; needs?: string[]; language?: string }): PageResult;
   removeStep(stepId: string): PageResult;
   clearPlan(): void;
+  /** Open the service's own page to move a booking; false when the browser blocked it. */
+  openRepair(repair: Repair): boolean;
+  askAssistant(text: string): void;
+  dropWant(role: string): void;
 }
 
 /** The module's exports. */

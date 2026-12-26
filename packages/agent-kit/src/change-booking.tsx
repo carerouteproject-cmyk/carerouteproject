@@ -49,7 +49,20 @@ export function ChangeBooking({ siteName, what, api, fields, children, words = S
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [done, setDone] = useState("");
   const [busy, setBusy] = useState(false);
+  /** True while the site checks the time just chosen: the button waits for the answer. */
+  const [checking, setChecking] = useState(false);
   const spoken = useRef(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const focused = useRef(false);
+
+  // The first possible change puts the keyboard on its button, once: later, the visitor may
+  // be choosing another time, and the keyboard stays there.
+  useEffect(() => {
+    if (answer?.ok && !focused.current) {
+      focused.current = true;
+      button.current?.focus();
+    }
+  }, [answer]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.hash.slice(1));
@@ -67,12 +80,13 @@ export function ChangeBooking({ siteName, what, api, fields, children, words = S
       return;
     }
     const stop = new AbortController();
-    setAnswer(null);
+    setChecking(true);
     fetch(`${api}?input=${encodeURIComponent(JSON.stringify(values))}`, { cache: "no-store", signal: stop.signal })
       .then((response) => response.json())
       .then((body) => {
         const shown = read(body);
         setAnswer(shown);
+        setChecking(false);
         if (!spoken.current) {
           spoken.current = true;
           void sayThroughOpener(
@@ -82,7 +96,11 @@ export function ChangeBooking({ siteName, what, api, fields, children, words = S
           );
         }
       })
-      .catch(() => !stop.signal.aborted && setAnswer({ ok: false, reason: "The site did not answer. Please try again." }));
+      .catch(() => {
+        if (stop.signal.aborted) return;
+        setChecking(false);
+        setAnswer({ ok: false, reason: "The site did not answer. Please try again." });
+      });
     return () => stop.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [values]);
@@ -127,7 +145,7 @@ export function ChangeBooking({ siteName, what, api, fields, children, words = S
       <h1>Move your {what}</h1>
       <p>Code {values.code}. Nothing changes until you press the button.</p>
       {answer?.ok ? (
-        <dl className="change-times">
+        <dl className="change-times" role="status">
           <div>
             <dt>Now</dt>
             <dd>{answer.current}</dd>
@@ -147,7 +165,7 @@ export function ChangeBooking({ siteName, what, api, fields, children, words = S
       </fieldset>
       {/* Drawn once the change is known to be possible, so its focus means "ready". */}
       {answer?.ok ? (
-        <button type="button" className="btn btn-dark" autoFocus disabled={busy} onClick={confirm}>
+        <button ref={button} type="button" className="btn btn-dark" aria-disabled={busy || checking} onClick={() => !busy && !checking && confirm()}>
           {busy ? "Moving…" : `Move my ${what}`}
         </button>
       ) : null}
