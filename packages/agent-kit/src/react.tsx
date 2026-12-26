@@ -63,6 +63,24 @@ export function usePageSnapshot<Snapshot>(store: PageStore<Snapshot>): Snapshot 
   );
 }
 
+/**
+ * The note over a chat: the promise in one line, and where the messages go when opened.
+ * It says the same on every site, because they share the model and the chat's storage.
+ */
+export function MessagesNote({ promise }: { promise: string }) {
+  return (
+    <details>
+      <summary>
+        {promise} <span>Where your messages go</span>
+      </summary>
+      <p>
+        With the free AI, your messages pass through our server to an AI provider; we do not store them, and the chat goes when you
+        close this tab. With your own key they go straight to your provider, and the chat stays in this browser.
+      </p>
+    </details>
+  );
+}
+
 /** Props of {@link AssistantSection}. */
 export interface AssistantSectionProps {
   /** Visible heading, such as "Ask the clinic". */
@@ -117,14 +135,14 @@ export function AssistantSection({ heading, intro, bootScript = "/site.js", read
       )}
       {aside}
       <p>{intro}</p>
-      <p className="assistant-note">
+      <div className="assistant-note">
         {note ?? (
           <>
             Your messages and this page&apos;s data go to the AI provider you choose in the settings below. You confirm anything
             that cannot be undone before it happens.
           </>
         )}
-      </p>
+      </div>
       <p id="assistant-status" role="status">
         Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.
       </p>

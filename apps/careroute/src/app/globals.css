@@ -642,6 +642,10 @@ main > section:not(.board) {
   .board .assistant {
     padding: 18px;
   }
+  /* The demo button says the same, and the chat should be on the first screen. */
+  .board .assistant > .assistant-head + .side + p {
+    display: none;
+  }
   .views {
     width: 100%;
   }
@@ -1357,7 +1361,6 @@ main > section:not(.board) {
   from {
     opacity: 0;
     transform: translateY(0.5em);
-    filter: blur(8px);
   }
 }
 
@@ -1515,6 +1518,7 @@ main > section:not(.board) {
   padding: 0;
   display: grid;
   gap: 6px;
+  max-width: min(100%, 640px);
 }
 .board #agent-app .demo-errand-start {
   justify-self: start;
@@ -1587,6 +1591,18 @@ main > section:not(.board) {
 }
 
 /* A step whose service signed its receipt, and times that do not fit together. */
+.step-marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 6px 0;
+}
+
+.timeline:not(.family-card *) .step-row {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
 .step-row .verified {
   display: flex;
   align-items: center;

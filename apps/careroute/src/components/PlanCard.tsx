@@ -87,15 +87,19 @@ export function PlanCard({ page, plan, conflicts, repairs, missing, todayLabel, 
                   <strong>{step.title}</strong>
                 </p>
                 <p>
-                  <small>
-                    {[step.roleTitle, step.whenLabel, step.place, step.code ? `Code ${step.code}` : ""].filter(Boolean).join(" · ")}
-                  </small>
+                  {step.whenLabel}
                 </p>
-                {step.verified ? (
-                  <p className="verified">
-                    <Icon name="shield" /> Verified: signed by {step.by || step.roleTitle}
-                  </p>
-                ) : null}
+                <p>
+                  <small>{[step.place || step.roleTitle, step.code ? `Code ${step.code}` : ""].filter(Boolean).join(" · ")}</small>
+                </p>
+                <p className="step-marks">
+                  <span className={`status status-${step.status}`}>{step.status}</span>
+                  {step.verified ? (
+                    <span className="verified">
+                      <Icon name="shield" /> Verified<span className="visually-hidden">: signed by {step.by || step.roleTitle}</span>
+                    </span>
+                  ) : null}
+                </p>
                 {step.kind === "appointment" && step.site?.includes("clinic") ? (
                   <p>
                     <a className="link-button" href={`${step.site}staff#code=${step.code}`} target="_blank">
@@ -112,7 +116,6 @@ export function PlanCard({ page, plan, conflicts, repairs, missing, todayLabel, 
                   Remove from list<span className="visually-hidden">: {step.title}</span>
                 </button>
               </div>
-              <span className={`status status-${step.status}`}>{step.status}</span>
             </li>
           ))}
         </ol>

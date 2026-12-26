@@ -23,7 +23,7 @@ class BridgeActions {
     const catalog = await ClinicApi.catalog();
     actions.register(BridgeActions.getClinicInfoAction(catalog));
     actions.register(BridgeActions.findTimesAction(catalog));
-    actions.register(BookingWindow.definition());
+    actions.register(BookingWindow.definition(catalog.doctors.map((doctor) => doctor.id)));
   }
 
   /**
@@ -36,7 +36,7 @@ class BridgeActions {
     return {
       name: "get_clinic_info",
       description:
-        "Read the clinic's address, opening hours, accessibility, specialties, doctors (languages, step-free rooms), the access support it arranges and today's date. Changes nothing. Call it before answering about the clinic.",
+        "Read the clinic's address, opening hours, accessibility, specialties, doctors (languages, step-free rooms), the access support it arranges and today's date. Changes nothing. Not needed to find times or to book.",
       effect: "read",
       availability: "bridge",
       // Only what the public page shows, so every site may read it.
@@ -76,7 +76,7 @@ class BridgeActions {
     return {
       name: "find_appointment_times",
       description:
-        "Find free appointment times for a specialty or a doctor between two dates. Returns each time's slotId, doctor, start time, floor and whether the room is step-free, or ok false with a reason. Changes nothing. Use get_clinic_info first for ids and today's date.",
+        "Find free appointment times for a specialty or a doctor between two dates. Returns each time's slotId, doctor, start time, floor and whether the room is step-free, or ok false with a reason. Changes nothing. The ids are in the schema: no other call is needed first.",
       effect: "read",
       availability: "bridge",
       // Free times are public on the clinic's page.
@@ -101,7 +101,12 @@ class BridgeActions {
           stepFreeOnly: { type: "boolean", description: "True to keep only step-free rooms." },
         },
       },
-      execute: (args) => ClinicApi.searchSlots(args),
+      // Only another site's assistant gets here, and it cannot show this site's choice list:
+      // building one took ten seconds of the visitor's time.
+      execute: async (args) => ({
+        ...(await ClinicApi.searchSlots(args)),
+        next: "Answer now, in one short text, with at most four times: weekday, full date, time, doctor. No choice list, table or form: the other site cannot show them.",
+      }),
     };
   }
 }

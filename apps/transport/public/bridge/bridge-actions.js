@@ -33,7 +33,7 @@ class BridgeActions {
     return {
       name: "get_rides_info",
       description:
-        "Read the ride service's hours, phone, ride types (wheelchair access, passengers, fare rule), zones, the help drivers give and today's date. Changes nothing.",
+        "Read the ride service's hours, phone, ride types (wheelchair access, passengers, fare rule), zones, the help drivers give and today's date. Changes nothing. Not needed to quote or book.",
       effect: "read",
       availability: "bridge",
       callerOrigins: EVERY_SITE,

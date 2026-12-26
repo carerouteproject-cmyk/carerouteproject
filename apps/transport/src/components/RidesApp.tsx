@@ -6,7 +6,7 @@
  * same state.
  */
 import { Facts, PhoneLink } from "@careroute/agent-kit/partner-page";
-import { AssistantSection, importPublicModule, usePageObject, usePageSnapshot } from "@careroute/agent-kit/react";
+import { AssistantSection, MessagesNote, importPublicModule, usePageObject, usePageSnapshot } from "@careroute/agent-kit/react";
 import { ScrollReveal } from "@careroute/agent-kit/scroll-reveal";
 import { SiteNav } from "@careroute/agent-kit/site-nav";
 import type { RidesPage, RidesPageModule, Trip } from "@/lib/rides-page-types";
@@ -117,7 +117,7 @@ export function RidesApp({ info }: { info: RidesInfo }) {
           <AssistantSection
             heading="Ask Rides"
             intro="Ask about our rides, or let it find you one. Type or speak."
-            note="Nothing is booked without your yes. With the free AI, your messages pass through our server to an AI provider; we do not store them, and the chat goes when you close this tab. With your own key they go straight to your provider, and the chat stays in this browser."
+            note={<MessagesNote promise="Nothing is booked without your yes." />}
             ready={page !== null}
           />
         </section>

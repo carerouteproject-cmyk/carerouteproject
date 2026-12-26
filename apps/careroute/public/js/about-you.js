@@ -44,8 +44,6 @@ export class AboutYou {
       later: () => this.later(),
     });
     this.messages.append(this.card);
-    // A phone's chat is short: start at the question, not at the greeting.
-    this.messages.scrollTop += this.card.getBoundingClientRect().top - this.messages.getBoundingClientRect().top - 12;
     // The visitor started talking, or filled in the profile another way: no need to ask.
     new MutationObserver((_, observer) => {
       if (!this.card) {
@@ -139,7 +137,7 @@ export class AboutYou {
     card.setAttribute("aria-labelledby", "about-you-title");
     // Fixed text only: nothing here comes from the visitor or a site.
     card.innerHTML = `
-      <div class="ns-w-head" id="about-you-title">First, tell me a little about you?</div>
+      <div class="ns-w-head" id="about-you-title">Want to tell me a little about you?</div>
       <div class="ns-w-desc">Your area, your language and what helps you, such as a wheelchair. It stays in this browser.</div>
       <div class="ns-w-choices">
         <button type="button" class="ns-w-choice" data-answer="fill-in"><span class="ns-w-ctitle">Fill in About me</span></button>

@@ -10,6 +10,7 @@ import { BookingCheck } from "./js/booking-check.js";
 import { BookingKeeper } from "./js/booking-keeper.js";
 import { ErrandWatch } from "./js/errand-watch.js";
 import { NotBooked } from "./js/not-booked.js";
+import { keepStateInInstructions } from "./js/live-state.js";
 import { VisitorTime } from "./kit/visitor-time.js";
 import { AssistantLayout } from "./kit/assistant-layout.js";
 import { attachVoice } from "./a11y/careroute-a11y.js";
@@ -42,12 +43,14 @@ if (mount.engine) {
   new AssistantLayout(root, needsKey, mount.engine.byokKey, WELCOME).arrange();
   // Without a key, connecting a model is the first thing to do; the page reloads after it.
   if (!needsKey) {
-    new AboutYou(root, page).ask();
     // One button that starts the full demo scenario, for judges and first-time visitors.
     new DemoErrand(root).offer();
+    new AboutYou(root, page).ask();
   }
   // Bind every role in the live session, and keep doing so when the visitor changes one.
   page.connections.attach(mount.engine);
+  // The assistant starts each message knowing the plan, without a model call to read it.
+  keepStateInInstructions(mount.engine.top.network, () => page.getState());
   // Partner cards name the connected site ("Riverbend Health Clinic"), not the slot.
   new PeerNames(root, page.connections).watch();
   // What the visitor asked for and no service booked, said in the chat with a button.

@@ -5,7 +5,7 @@
  * through the shared page object, so the drawer and the assistant change the same state.
  */
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { AssistantSection, importPublicModule, usePageObject, usePageSnapshot } from "@careroute/agent-kit/react";
+import { AssistantSection, MessagesNote, importPublicModule, usePageObject, usePageSnapshot } from "@careroute/agent-kit/react";
 import type { CarePageModule, CarePageObject } from "@/lib/careroute-page-types";
 import { AgentRoute } from "./AgentRoute";
 import { CityToAssistant } from "./CityToAssistant";
@@ -86,7 +86,7 @@ export function CarePanel() {
         <AssistantSection
           heading="Your assistant"
           intro="Try “a heart doctor next week, a wheelchair van there and my pills delivered”."
-          note="Nothing is booked without your yes. With the free AI, your messages pass through our server to an AI provider; we do not store them, and the chat goes when you close this tab. With your own key they go straight to your provider, and the chat stays in this browser."
+          note={<MessagesNote promise="Nothing is booked without your yes." />}
           ready={page !== null}
           actions={
             <div className="views">

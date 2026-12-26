@@ -30,7 +30,7 @@ class SiteActions {
     return {
       name: "get_care_plan",
       description:
-        "Read today's date and time zone, the visitor's care profile (zone, needs, language), every role with the service connected to it (name, link, what it says it does) or connected false, and the errand plan with each step's stepId. Changes nothing. Call it first in every turn.",
+        "Read today's date and time zone, the visitor's care profile (zone, needs, language), every role with the service connected to it (name, link, what it says it does) or connected false, and the errand plan with each step's stepId. Changes nothing. The instructions already hold it as each message starts.",
       effect: "read",
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
       execute: () => App.page.getState(),

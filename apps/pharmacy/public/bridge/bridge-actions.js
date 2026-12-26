@@ -17,11 +17,11 @@ class BridgeActions {
    * @param {{register: (definition: object) => void}} actions - The runtime's registry.
    */
   static async registerActions(actions) {
-    const info = await PharmacyApi.info();
+    const [info, found] = await Promise.all([PharmacyApi.info(), PharmacyApi.searchProducts({})]);
     actions.register(BridgeActions.getPharmacyInfoAction(info));
     actions.register(BridgeActions.searchProductsAction(info));
     actions.register(BridgeActions.quoteOrderAction(info));
-    actions.register(OrderWindow.definition(info));
+    actions.register(OrderWindow.definition(info, found.products ?? []));
   }
 
   /**
@@ -34,7 +34,7 @@ class BridgeActions {
     return {
       name: "get_pharmacy_info",
       description:
-        "Read the pharmacy's address, hours, accessibility, prescription policy, product categories, delivery zones, windows and fee, and today's date. Changes nothing.",
+        "Read the pharmacy's address, hours, accessibility, prescription policy, product categories, delivery zones, windows and fee, and today's date. Changes nothing. Not needed to order.",
       effect: "read",
       availability: "bridge",
       callerOrigins: EVERY_SITE,

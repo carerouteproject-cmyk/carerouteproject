@@ -4,7 +4,7 @@
  * coming. Every operation goes through the shared page object, so the visitor's own
  * clicks and the assistant's actions change the same state.
  */
-import { AssistantSection, importPublicModule, usePageObject } from "@careroute/agent-kit/react";
+import { AssistantSection, MessagesNote, importPublicModule, usePageObject } from "@careroute/agent-kit/react";
 import { ScrollReveal } from "@careroute/agent-kit/scroll-reveal";
 import { SiteNav } from "@careroute/agent-kit/site-nav";
 import type { ClinicPageModule } from "@/lib/clinic-page-types";
@@ -58,7 +58,7 @@ export function ClinicApp({ catalog }: { catalog: ClinicCatalog }) {
           <AssistantSection
             heading="Ask the clinic"
             intro="Ask about our doctors, or let it find you a time. Type or speak."
-            note="Nothing is booked without your yes. With the free AI, your messages pass through our server to an AI provider; we do not store them, and the chat goes when you close this tab. With your own key they go straight to your provider, and the chat stays in this browser."
+            note={<MessagesNote promise="Nothing is booked without your yes." />}
             ready={page !== null}
           />
         </section>

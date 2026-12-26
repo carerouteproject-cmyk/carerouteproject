@@ -5,7 +5,7 @@
  * shared page object, so the visitor's own clicks and the assistant's actions fill the
  * same basket.
  */
-import { AssistantSection, importPublicModule, usePageObject, usePageSnapshot } from "@careroute/agent-kit/react";
+import { AssistantSection, MessagesNote, importPublicModule, usePageObject, usePageSnapshot } from "@careroute/agent-kit/react";
 import { ScrollReveal } from "@careroute/agent-kit/scroll-reveal";
 import { SiteNav } from "@careroute/agent-kit/site-nav";
 import type { PharmacyPage, PharmacyPageModule } from "@/lib/pharmacy-page-types";
@@ -75,7 +75,7 @@ export function PharmacyApp({ info, catalog }: Props) {
           <AssistantSection
             heading="Ask the pharmacy"
             intro="Find a product or fill your basket by asking. Type or speak."
-            note="Nothing is ordered without your yes. It gives no medical advice: for that, call the pharmacist. With the free AI, your messages pass through our server to an AI provider; we do not store them, and the chat goes when you close this tab. With your own key they go straight to your provider, and the chat stays in this browser."
+            note={<MessagesNote promise="Nothing is ordered without your yes. It gives no medical advice: for that, call the pharmacist." />}
             ready={page !== null}
           />
         </section>

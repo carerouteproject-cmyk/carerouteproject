@@ -55,7 +55,25 @@
 }
 
 .assistant .assistant-note {
+  margin-top: 6px;
+  color: var(--muted);
   font-size: 0.83rem;
+}
+
+.assistant-note summary {
+  min-height: 24px;
+  list-style: none;
+  cursor: pointer;
+}
+
+.assistant-note summary::-webkit-details-marker {
+  display: none;
+}
+
+.assistant-note summary > span {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 #assistant-status {
@@ -101,7 +119,7 @@
 }
 
 .board #agent-app.ns-composed-app [data-ns-slot="chat"] {
-  height: 560px;
+  height: 600px;
 }
 
 .board #agent-app .ns-chat {
@@ -224,8 +242,12 @@
 }
 
 @media (max-width: 600px) {
-  /* The voice buttons take several rows here. */
+  /* The chat, its box and its first buttons fit on a phone's screen together. */
   .board #agent-app:not([data-needs-key="true"]).ns-composed-app [data-ns-slot="chat"] {
+    height: clamp(480px, calc(100svh - 330px), 660px);
+  }
+  /* With the voice on, its buttons take several rows. */
+  .board #agent-app:not([data-needs-key="true"]).ns-composed-app [data-ns-slot="chat"]:has(.voice-button[aria-pressed="true"]) {
     height: 660px;
   }
 }
@@ -1061,7 +1083,12 @@ dialog.assistant-review::backdrop {
 }
 
 /* Without a model there is nothing to hear yet, unless the visitor turned the voice on. */
-.board-small #agent-app[data-needs-key="true"] .ns-inputbar:not(:has(.voice-button[aria-pressed="true"])) :is(.voice-button:not([data-icon="🎤"]), .voice-picker) {
+.board-small #agent-app[data-needs-key="true"] .ns-inputbar:not(:has(.voice-button[aria-pressed="true"])) .voice-button[data-icon="🔊"] {
+  display: none;
+}
+
+/* Speak and Read aloud are enough to start. The rest shows once the voice is on. */
+.board #agent-app .ns-inputbar:not(:has(.voice-button:is([aria-pressed="true"], .listening))) :is(.voice-button:not([data-icon="🎤"], [data-icon="🔊"]), .voice-picker) {
   display: none;
 }
 

@@ -154,14 +154,15 @@ export function leftBehind(text, missing, booked, waiting) {
   const claimed = partsCalledDone(text);
   const order = PARTS.map(({ role }) => role);
   const talkedAbout = partsIn(text).filter((role) => !claimed.includes(role));
-  const done = sentencesOf(text).some(saysDone);
   const ongoing = waiting || /\?/.test(text);
   // How far the errand got: a missing part before this was skipped.
   const reached = Math.max(-1, ...[...booked, ...talkedAbout].map((role) => order.indexOf(role)));
   return missing.filter((role) => {
     if (claimed.includes(role)) return true;
     if (talkedAbout.includes(role)) return false;
-    return ongoing || talkedAbout.length ? order.indexOf(role) < reached : done || booked.length > 0;
+    // Before the first booking nothing can have been skipped.
+    if (!booked.length) return false;
+    return ongoing || talkedAbout.length ? order.indexOf(role) < reached : true;
   });
 }
 

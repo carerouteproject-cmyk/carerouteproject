@@ -9,7 +9,7 @@
 
 /** The demo request, the manifest's first sample query. */
 export const DEMO_REQUEST =
-  "I need a cardiology appointment next week, a wheelchair van to get there, and my blood pressure monitor delivered.";
+  "I live in Lakeshore. I need a cardiology appointment next week, a wheelchair van to get there, and my blood pressure monitor delivered.";
 
 /** Shows the demo button until the visitor sends their first message. */
 export class DemoErrand {
@@ -65,7 +65,7 @@ export class DemoErrand {
     const note = document.createElement("p");
     note.id = "demo-errand-note";
     note.className = "demo-errand-note";
-    note.textContent = `Asks for: "${DEMO_REQUEST}" Riverbend is a fictional demo city: no real appointment, ride or order is made, and nothing is booked without your yes.`;
+    note.textContent = "A heart doctor, a wheelchair van and a delivery in Riverbend, a made-up city. Nothing real is booked.";
     box.append(button, note);
     return box;
   }

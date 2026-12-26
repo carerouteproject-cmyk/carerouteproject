@@ -493,6 +493,13 @@ To do, in order:
 2. **Restyle the partner sites** with CareRoute's design system (each keeps its brand color). Done on the three sites.
 3. README for judges, demo video, Devpost write-up.
 
+**A fast errand** (Dec 26, 2026: from about six minutes and 50 model calls to about 80 seconds and 17). Each model call takes 3 to 8 seconds, so speed is fewer calls.
+`public/js/live-state.js` writes the plan, profile and services into the coordinator's instructions before each message (no call to read them; it also says when
+the zone is unknown, because the model once made one up). After the visit's code, the coordinator calls transport and pharmacy in one step. The partners' `request_*`
+actions need no quote or lookup first: the clinic takes doctor, date and time; the rides window offers the closest earlier van; the pharmacy lists its product ids in the schema.
+`node scripts/measure-errands.mjs` runs 20 real errands on the local sites, checks each booking against the request, moves the visit and accepts the repairs;
+results in `docs/errand-runs.md`. It costs about one cent an errand. Do not edit app files while it runs: the pages reload.
+
 **The errand repairs itself** (Dec 25, 2026). Protocol `careroute-bookings/v1`, for any business: docs/join-careroute.md.
 Each partner site answers `/.well-known/careroute-bookings.json`, `GET /api/bookings/status` (CORS `*`, by booking code, nothing personal,
 signed with `RECEIPT_PRIVATE_JWK`) and has a `/change` page (`agent-kit/change-booking`). `public/js/errand-watch.js` asks about every

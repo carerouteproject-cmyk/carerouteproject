@@ -18,17 +18,22 @@ export class OrderWindow {
    * Describe the shared write.
    *
    * @param {object} info - The pharmacy info, for the schema's enums.
+   * @param {Array<{id: string, name: string, pack: string}>} products - The catalog, so an order needs no search first.
    */
-  static definition(info) {
+  static definition(info, products) {
+    const properties = orderRequestProperties(info);
+    if (products.length) {
+      properties.items = { ...properties.items, description: `The products and quantities. Products, by id: ${products.map(({ id, name, pack }) => `${id} = ${name}, ${pack}`).join("; ")}.` };
+    }
     return {
       name: "request_order",
       description:
-        "Place an order. Call quote_order first with the same values and tell the visitor the total. A window opens on the Riverbend Pharmacy site, where the visitor checks the order and types their name, phone and, for delivery, the address, so never ask for them. It returns once the visitor has confirmed or cancelled there. Returns the order code, total and when it is ready or delivered, or ok false with the reason, such as the visitor cancelling.",
+        "Place an order. No quote is needed first: an order that is not possible is refused. A window opens on the Riverbend Pharmacy site, where the visitor sees the total, checks the order and types their name, phone and, for delivery, the address, so never ask for them. It returns once the visitor has confirmed or cancelled there. Returns the order code, total and when it is ready or delivered, or ok false with the reason, such as the visitor cancelling.",
       effect: "irreversible",
       availability: "bridge",
       callerOrigins: WRITE_CALLERS,
       confirmsInWindow: true,
-      inputSchema: { type: "object", additionalProperties: false, required: ORDER_REQUEST_REQUIRED, properties: orderRequestProperties(info) },
+      inputSchema: { type: "object", additionalProperties: false, required: ORDER_REQUEST_REQUIRED, properties },
       execute: (args, context) => OrderWindow.start(args, context),
     };
   }

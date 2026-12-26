@@ -5,7 +5,7 @@ import { learnWants, leftBehind, missingParts, partsCalledDone, wantsIn } from "
 vi.stubGlobal("location", { origin: "http://careroute.localhost:3000", host: "careroute.localhost:3000" });
 const { isUnconfirmedClaim } = await import("../../apps/careroute/public/js/booking-check.js");
 
-const DEMO = "I need a cardiology appointment next week, a wheelchair van to get there, and my blood pressure monitor delivered.";
+const DEMO = "I live in Lakeshore. I need a cardiology appointment next week, a wheelchair van to get there, and my blood pressure monitor delivered.";
 const ALL = ["health_care", "transport", "pharmacy"];
 const NOW = 1_800_000_000_000;
 const booked = (role, savedAt = NOW + 1) => ({ role, code: "XX-123456", status: "booked", savedAt });
