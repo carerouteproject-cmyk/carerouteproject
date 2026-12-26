@@ -67,7 +67,9 @@ export default function HomePage() {
               <a className="btn btn-dark" href="#assistant">
                 Start talking <Icon name="down" />
               </a>
-              <RepairDemo />
+              <a className="btn btn-light" href="#how">
+                See how it works
+              </a>
             </div>
           </div>
           <CityHero />
@@ -110,6 +112,13 @@ export default function HomePage() {
             <RevealWords>From one request to a finished errand.</RevealWords>
           </h2>
           <HowItWorks />
+          <div className="what-if" data-reveal="up">
+            <div>
+              <h3>What if the clinic changes your appointment?</h3>
+              <p>CareRoute notices, and finds new times for your ride and your delivery.</p>
+            </div>
+            <RepairDemo />
+          </div>
         </section>
 
         <section id="access" className="section wrap" aria-labelledby="access-heading">

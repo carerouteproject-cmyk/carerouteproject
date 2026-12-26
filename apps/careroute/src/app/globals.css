@@ -2041,7 +2041,35 @@ main > section:not(.board) {
   margin: 12px 8px 0 0;
 }
 
-/* The sample errand the hero opens: RepairDemo.tsx. */
+/* Under How it works: what happens when a service changes a booking. */
+.what-if {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 32px;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: clamp(32px, 4vw, 56px);
+  padding: clamp(22px, 3vw, 36px);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+}
+
+.what-if > div {
+  flex: 1 1 20rem;
+}
+
+.what-if h3 {
+  margin: 0 0 6px;
+  font-size: clamp(1.25rem, 2.4vw, 1.6rem);
+  font-weight: 500;
+}
+
+.what-if p {
+  margin: 0;
+  color: var(--muted);
+}
+
+/* The sample errand it opens: RepairDemo.tsx. */
 .repair-demo {
   width: min(600px, calc(100vw - 32px));
   max-height: calc(100dvh - 32px);

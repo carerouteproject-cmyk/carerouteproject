@@ -213,7 +213,7 @@ test("the home page shows a repair with no key and no booking", { timeout: 40_00
   home.on("request", (request) => request.method() === "POST" && sent.push(request.url()));
   await home.goto(SITES.careroute);
   await home.waitForFunction(() => document.querySelector("#ns-input"));
-  await home.getByRole("button", { name: "The clinic moved my visit" }).click();
+  await home.getByRole("button", { name: "See an example" }).click();
   await home.getByRole("button", { name: "Move the van and the delivery" }).click();
   await home.getByRole("heading", { name: "Everything fits again" }).waitFor();
   assert.deepEqual(sent, []);

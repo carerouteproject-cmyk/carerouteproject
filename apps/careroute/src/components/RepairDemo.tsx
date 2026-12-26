@@ -1,7 +1,7 @@
 "use client";
 /**
- * "The clinic moved my visit": a hero button that opens a sample errand and shows how
- * CareRoute repairs it, in a few seconds, with no AI, no key and no booking.
+ * "See an example", under How it works: opens a sample errand whose visit the clinic moved
+ * and shows how CareRoute repairs it, in a few seconds, with no AI, no key and no booking.
  *
  * The errand is made up and says so. What clashes and which times fit is worked out by the
  * same rules a real errand uses (public/js/errand-rules.js), and the visitor's own plan is
@@ -95,8 +95,8 @@ export function RepairDemo() {
 
   return (
     <>
-      <button type="button" className="btn btn-light" onClick={() => void start()}>
-        The clinic moved my visit
+      <button type="button" className="btn btn-dark" aria-haspopup="dialog" onClick={() => void start()}>
+        See an example
       </button>
       <dialog ref={dialog} className="repair-demo" aria-labelledby="repair-demo-title" onClose={() => setOpen(false)}>
         <p className="label">Sample errand · {day}</p>

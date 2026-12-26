@@ -509,7 +509,7 @@ The rules read only the saved plan: `linkRides` ties each ride to the visit it s
 the rest, and `not-booked.js` puts a red card in the chat, with a button, when the assistant skips one or says it is done. `BookingCheck` uses the
 same word lists. A site with booking actions gives codes only through them; words of its assistant do not count.
 
-**The hero's "The clinic moved my visit"** (`RepairDemo.tsx`) is a sample errand in a dialog, labelled as made up. It uses `errand-rules.js`, no AI,
+**"What if the clinic changes your appointment?"**, under How it works (`RepairDemo.tsx`), opens a sample errand in a dialog, labelled as made up. It uses `errand-rules.js`, no AI,
 no request to a service, and never touches the visitor's plan.
 
 **Two agents.** `errand_checker` runs only when the visitor asks whether everything fits; the conflicts it reports come from code.
